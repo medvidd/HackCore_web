@@ -1,0 +1,6 @@
+@HackCoreBack_HostAddress = http://localhost:5238
+
+GET {{HackCoreBack_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
