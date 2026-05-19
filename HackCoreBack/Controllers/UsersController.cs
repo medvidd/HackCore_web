@@ -2,9 +2,13 @@
 using HackCoreBack.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace HackCoreBack.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class UsersController : ControllerBase
@@ -16,15 +20,15 @@ namespace HackCoreBack.Controllers
             _context = context;
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetProfile(Guid id)
+        [HttpGet("me")]
+        public async Task<IActionResult> GetMyProfile()
         {
-            var user = await _context.Users.FindAsync(id);
+            var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
+            var user = await _context.Users.FindAsync(userId);
 
-            if (user == null)
-                return NotFound(new { message = "User not found." });
+            if (user == null) return NotFound();
 
-            var profileDto = new UserProfileDto
+            return Ok(new UserProfileDto
             {
                 Id = user.Id,
                 FirstName = user.FirstName,
@@ -32,9 +36,7 @@ namespace HackCoreBack.Controllers
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 Birthday = user.Birthday
-            };
-
-            return Ok(profileDto);
+            });
         }
 
         [HttpPut("{id}")]

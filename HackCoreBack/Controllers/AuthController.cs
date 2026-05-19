@@ -1,6 +1,7 @@
 ﻿using BCrypt.Net;
 using HackCoreBack.DTOs;
 using HackCoreBack.Models;
+using HackCoreBack.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace HackCoreBack.Controllers
     public class AuthController : ControllerBase
     {
         private readonly DbConfig _context;
+        private readonly TokenService _tokenService;
 
-        public AuthController(DbConfig context)
+        public AuthController(DbConfig context, TokenService tokenService)
         {
             _context = context;
+            _tokenService = tokenService;
         }
 
         [HttpPost("register")]
@@ -22,7 +25,7 @@ namespace HackCoreBack.Controllers
         {
             if (await _context.Users.AnyAsync(u => u.Email == request.Email))
             {
-                return BadRequest(new { message = "Користувач з таким email вже існує." });
+                return BadRequest(new { message = "A user with this email already exists." });
             }
 
             var user = new User
@@ -37,31 +40,21 @@ namespace HackCoreBack.Controllers
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
+            var token = _tokenService.GenerateToken(user);
 
-            return Ok(new { message = "Реєстрація успішна!" });
+            return Ok(new { message = "Registration successful!", token });
         }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login(UserLoginDto request)
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
-            if (user == null)
-            {
-                return Unauthorized(new { message = "Невірний email або пароль." });
-            }
+            if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+                return Unauthorized(new { message = "Incorrect email or password." });
 
-            bool isPasswordValid = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
-            if (!isPasswordValid)
-            {
-                return Unauthorized(new { message = "Невірний email або пароль." });
-            }
+            var token = _tokenService.GenerateToken(user);
 
-            // TODO: Тут ми згодом додамо генерацію JWT токена
-            return Ok(new
-            {
-                message = "Вхід успішний!",
-                userId = user.Id
-            });
+            return Ok(new { message = "Login successful!", token });
         }
     }
 }
