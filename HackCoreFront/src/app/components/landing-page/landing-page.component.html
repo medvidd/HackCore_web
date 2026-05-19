@@ -1,0 +1,123 @@
+<main>
+  <section class="hero container">
+    <div class="hero-content">
+      <div class="badge-pill font-space-mono">
+        <span class="opacity-50"><</span> System Ready for Organizers & Hackers <span class="opacity-50">/></span>
+      </div>
+
+      <h1 class="font-orbitron">
+        HACKATHON.<br>UNDER.<br><span class="text-neon">CONTROL.</span>
+      </h1>
+
+      <div class="subtitle font-space-mono">THE ULTIMATE HACKATHON OS</div>
+
+      <p class="description">
+        Replace the chaos of spreadsheets and chats. <span class="text-white">HackCore</span> is your
+        <span class="text-neon">all-in-one digital command center</span> for matchmaking, Kanban tracking, judging, and live networking.
+      </p>
+
+      <a href="#signup" class="btn-launch font-space-mono">
+        LAUNCH WORKSPACE <span>→</span>
+      </a>
+
+      <div class="badge-square font-space-mono">
+        <span class="opacity-50">▸</span> system.status: READY
+      </div>
+    </div>
+
+    <div class="hero-visuals">
+      <div class="timer-card">
+        <div class="time-block font-space-mono">
+          <span class="number">{{ formatNumber(time.hours) }}</span>
+          <span class="label">HOURS</span>
+        </div>
+        <span class="colon text-neon font-space-mono">:</span>
+        <div class="time-block font-space-mono">
+          <span class="number">{{ formatNumber(time.minutes) }}</span>
+          <span class="label">MINUTES</span>
+        </div>
+        <span class="colon text-neon font-space-mono">:</span>
+        <div class="time-block font-space-mono">
+          <span class="number">{{ formatNumber(time.seconds) }}</span>
+          <span class="label">SECONDS</span>
+        </div>
+      </div>
+
+      <div class="orbit-node node-1"></div>
+      <div class="orbit-node node-2"></div>
+      <div class="orbit-node node-3"></div>
+      <div class="orbit-node node-4"></div>
+      <div class="orbit-node node-5"></div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="how-it-works">
+    <div class="container text-center">
+      <div class="badge-square font-space-mono mb-6">&lt;HOW_IT_WORKS /&gt;</div>
+
+      <h2 class="font-orbitron">YOUR PATH TO <span class="text-neon">VICTORY</span></h2>
+      <p class="section-desc">From team formation to final pitch, we have got you covered at every step of the hackathon journey.</p>
+
+      <div class="tab-switcher font-space-mono mb-16">
+        <button
+          (click)="setActiveTab('participants')"
+          [class.active]="activeTab === 'participants'">
+          For Participants
+        </button>
+        <button
+          (click)="setActiveTab('organizers')"
+          [class.active]="activeTab === 'organizers'">
+          For Organizers
+        </button>
+      </div>
+
+      <div class="steps-wrapper">
+        <div class="steps-connecting-line"></div>
+
+        <div class="steps-grid">
+          @for (step of currentSteps; track step.number) {
+            <div class="step-card">
+              <div class="step-number font-orbitron">{{ step.number }}</div>
+              <div class="step-icon text-neon">
+                @switch (step.title) {
+                  @case ('Match & Join') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  }
+                  @case ('Check-In & Unlock') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  }
+                  @case ('Build & Track') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  }
+                  @case ('Pitch & Win') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                  }
+                  @case ('Setup Event') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                  }
+                  @case ('Manage Teams') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+                  }
+                  @case ('Monitor Progress') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                  }
+                  @case ('Judge & Publish') {
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                  }
+                }
+              </div>
+              <h3 class="font-space-mono">{{ step.title }}</h3>
+              <p>{{ step.description }}</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="bottom-badge-wrapper mt-24">
+        <div class="badge-pill font-space-mono">
+          >>> Ready to streamline your hackathon? <<<
+        </div>
+      </div>
+    </div>
+  </section>
+</main>

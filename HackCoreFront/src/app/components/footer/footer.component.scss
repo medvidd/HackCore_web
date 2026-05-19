@@ -1,0 +1,180 @@
+//.footer {
+//  border-top: 1px solid rgba(0, 255, 102, 0.15);
+//  background: var(--dark-bg);
+//  padding: 3rem 0;
+//  margin-top: 6rem;
+//
+//  .container {
+//    max-width: 1200px;
+//    margin: 0 auto;
+//    padding: 0 1.5rem;
+//  }
+//}
+//
+//.footer-grid {
+//  display: flex;
+//  justify-content: space-between;
+//  align-items: center;
+//  margin-bottom: 2rem;
+//
+//  @media (max-width: 768px) {
+//    flex-direction: column;
+//    gap: 2rem;
+//    text-align: center;
+//  }
+//}
+//
+//.footer-info {
+//  display: flex;
+//  flex-direction: column;
+//  gap: 0.5rem;
+//
+//  .footer-logo {
+//    font-size: 1.5rem;
+//    font-weight: 700;
+//    display: flex;
+//    align-items: center;
+//    letter-spacing: 0.05em;
+//
+//    @media (max-width: 768px) { justify-content: center; }
+//
+//    .logo-accent {
+//      display: inline-block;
+//      width: 8px; height: 20px;
+//      background: var(--neon-green);
+//      margin-left: 6px;
+//    }
+//  }
+//
+//  .copyright {
+//    color: var(--gray-text);
+//    font-size: 0.875rem;
+//  }
+//
+//  .dev-love {
+//    color: rgba(160, 160, 160, 0.5);
+//    font-size: 0.75rem;
+//  }
+//}
+//
+//.social-links {
+//  display: flex;
+//  gap: 1rem;
+//
+//  .social-btn {
+//    width: 40px; height: 40px;
+//    border: 1px solid rgba(139, 146, 165, 0.3);
+//    border-radius: 8px;
+//    display: flex; align-items: center; justify-content: center;
+//    color: var(--gray-text);
+//    transition: all 0.3s;
+//
+//    &:hover {
+//      color: var(--neon-green);
+//      border-color: var(--neon-green);
+//    }
+//  }
+//}
+//
+//.footer-terminal {
+//  border-top: 1px solid rgba(0, 255, 102, 0.1);
+//  padding-top: 2rem;
+//  text-align: center;
+//
+//  .terminal-text {
+//    color: rgba(0, 255, 102, 0.5);
+//    font-size: 0.75rem;
+//  }
+//}
+
+
+// Змінні (якщо вони у вас ще не винесені в глобальний файл)
+$neon-green: #00FF66;
+$text-white: #FFFFFF;
+$text-gray: rgba(255, 255, 255, 0.7); // Зробив світлішим для кращої читабельності
+$text-muted: rgba(255, 255, 255, 0.45); // Трохи яскравіше, ніж було
+
+.footer {
+  // Верхня лінія футера, як у вашому макеті
+  border-top: 1px solid rgba(0, 255, 102, 0.2);
+  padding: 3rem 0 2rem 0;
+  margin-top: 6rem;
+  width: 100%;
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+}
+
+.footer-top {
+  display: flex;
+  align-items: center;
+  position: relative; // Важливо для центрування тексту
+  margin-bottom: 2rem;
+
+  // Адаптивність для телефонів
+  @media (max-width: 768px) {
+    flex-direction: column;
+    gap: 1.5rem;
+    text-align: center;
+  }
+}
+
+.footer-logo {
+  font-size: 1.5rem; // 24px
+  font-weight: 400;
+  letter-spacing: 1.2px;
+  display: flex;
+  align-items: center;
+
+  .text-white { color: $text-white; }
+  .text-neon { color: $neon-green; }
+
+  .logo-accent {
+    display: inline-block;
+    width: 8px;
+    height: 20px;
+    background: $neon-green;
+    margin-left: 6px;
+  }
+}
+
+.footer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: center;
+
+  // Трюк для ідеального центрування тексту на десктопі
+  @media (min-width: 769px) {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .copyright {
+    color: $text-gray;
+    font-size: 0.875rem; // 14px
+    margin: 0;
+  }
+
+  .dev-love {
+    color: $text-muted;
+    font-size: 0.75rem; // 12px
+    margin: 0;
+  }
+}
+
+.footer-terminal {
+  border-top: 1px solid rgba(0, 255, 102, 0.1);
+  padding-top: 1.5rem;
+  text-align: center;
+
+  .terminal-text {
+    // Збільшив opacity до 0.6, щоб зелений текст легше читався на темному фоні
+    color: rgba(0, 255, 102, 0.6);
+    font-size: 0.75rem; // 12px
+  }
+}
