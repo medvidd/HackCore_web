@@ -1,0 +1,124 @@
+<div class="auth-container">
+
+  <div class="auth-visuals">
+
+    <a routerLink="/" class="logo font-orbitron">
+      <span class="text-white">HACK</span><span class="text-neon">CORE</span>
+      <span class="cursor-blink"></span>
+    </a>
+
+    <div class="grid-background"></div>
+
+    <div class="brackets-container">
+      <div class="bracket top-left"></div>
+      <div class="bracket top-right"></div>
+      <div class="bracket bottom-left"></div>
+      <div class="bracket bottom-right"></div>
+
+      <div class="radar-globe">
+        <div class="circle lat-1"></div>
+        <div class="circle lat-2"></div>
+        <div class="circle lat-3"></div>
+        <div class="circle lat-4"></div>
+        <div class="circle lat-5"></div>
+        <div class="orbit long-1"></div>
+        <div class="orbit long-2"></div>
+        <div class="orbit long-3"></div>
+        <div class="orbit long-4"></div>
+
+        <div class="center-pulse">
+          <div class="core"></div>
+          <div class="wave"></div>
+        </div>
+
+        <div class="node n1"></div>
+        <div class="node n2"></div>
+        <div class="node n3"></div>
+        <div class="node n4"></div>
+        <div class="node n5"></div>
+      </div>
+
+      <div class="system-status font-space-mono">
+        <div class="status-title text-neon">
+          <span class="status-dot"></span> SYSTEM STATUS: ONLINE
+        </div>
+        <div class="status-log">> Global network synchronized</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="auth-form-section">
+    <div class="form-wrapper">
+
+      <a routerLink="/" class="back-link font-space-mono">
+        <span class="arrow">←</span> Back to Home
+      </a>
+
+      <div class="header-section">
+        <div class="badge font-space-mono">&lt;Authenticate /&gt;</div>
+        <h1 class="font-orbitron">
+          System<br />
+          <span class="text-neon">Login</span>
+        </h1>
+        <p class="subtitle font-main">Access your hackathon command center</p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+
+        <div class="form-group">
+          <label class="font-space-mono">
+            <span class="text-neon">></span> EMAIL_ADDR
+          </label>
+          <div class="input-wrapper" [class.error]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched">
+            <span class="prompt text-neon">></span>
+            <input type="email" formControlName="email" class="font-space-mono" placeholder="_">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="font-space-mono">
+            <span class="text-neon">></span> PASSWORD
+          </label>
+          <div class="input-wrapper" [class.error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+            <span class="prompt text-neon">></span>
+            <input [type]="passwordVisible ? 'text' : 'password'" formControlName="password" class="font-space-mono" placeholder="_">
+            <button type="button" class="eye-btn" (click)="togglePasswordVisibility()">
+              <svg *ngIf="!passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg *ngIf="passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-container font-space-mono">
+            <input type="checkbox" formControlName="rememberMe">
+            <span class="checkmark"></span>
+            Remember me
+          </label>
+          <a routerLink="/forgot-password" class="forgot-link font-space-mono">Forgot sequence?</a>
+        </div>
+
+        <button type="submit" class="submit-btn font-space-mono">ACCESS MAINFRAME</button>
+
+      </form>
+
+      <div class="footer-link font-space-mono">
+        New to the system? <a routerLink="/signup" class="text-neon">Sign Up</a>
+      </div>
+
+      <div class="status-tag font-space-mono">
+        [ STATUS: SECURE ] • v.1.0.4
+      </div>
+
+    </div>
+  </div>
+
+</div>
