@@ -1,1 +1,29 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Orbitron:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --neon-green: #00FF66;
+  --dark-bg: #0D0D12;
+  --dark-card: #1A1A24;
+  --gray-text: #8B92A5;
+  --border-color: rgba(139, 146, 165, 0.15);
+
+  --font-main: 'Inter', sans-serif;
+  --font-orbitron: 'Orbitron', monospace;
+  --font-space-mono: 'Space Mono', monospace;
+}
+
+body {
+  margin: 0;
+  background-color: var(--dark-bg);
+  color: #FFFFFF;
+  font-family: var(--font-main);
+  overflow-x: hidden;
+}
+
+.font-orbitron { font-family: var(--font-orbitron); }
+.font-space-mono { font-family: var(--font-space-mono); }
+.text-neon { color: var(--neon-green); }
+
+.text-white {
+  color: #FFFFFF !important;
+}

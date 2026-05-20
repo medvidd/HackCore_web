@@ -1,0 +1,151 @@
+<div class="auth-container">
+
+  <div class="auth-left">
+    <div class="form-wrapper">
+
+      <a routerLink="/" class="back-link font-space-mono">
+        <span class="arrow">←</span> Back to Home
+      </a>
+
+      <div class="header-section">
+        <div class="badge font-space-mono">&lt;Initialize_User /&gt;</div>
+        <h1 class="font-orbitron">
+          Create your<br />
+          <span class="text-neon">Profile</span>
+        </h1>
+        <p class="subtitle font-main">Join the hackathon revolution and unlock your potential</p>
+      </div>
+
+      <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="signup-form">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="font-space-mono">
+              <span class="text-neon">></span> FIRST_NAME
+            </label>
+            <div class="input-wrapper" [class.error]="signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched">
+              <span class="prompt text-neon">></span>
+              <input type="text" formControlName="firstName" class="font-space-mono" placeholder="_">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="font-space-mono">
+              <span class="text-neon">></span> LAST_NAME
+            </label>
+            <div class="input-wrapper" [class.error]="signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched">
+              <span class="prompt text-neon">></span>
+              <input type="text" formControlName="lastName" class="font-space-mono" placeholder="_">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="font-space-mono">
+            <span class="text-neon">></span> EMAIL_ADDR
+          </label>
+          <div class="input-wrapper" [class.error]="signupForm.get('email')?.invalid && signupForm.get('email')?.touched">
+            <span class="prompt text-neon">></span>
+            <input type="email" formControlName="email" class="font-space-mono" placeholder="_">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="font-space-mono">
+            <span class="text-neon">></span> PASSWORD
+          </label>
+          <div class="input-wrapper" [class.error]="signupForm.get('password')?.invalid && signupForm.get('password')?.touched">
+            <span class="prompt text-neon">></span>
+            <input [type]="passwordVisible ? 'text' : 'password'" formControlName="password" class="font-space-mono" placeholder="_">
+            <button type="button" class="eye-btn" (click)="togglePasswordVisibility()">
+              <svg *ngIf="!passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg *ngIf="passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="font-space-mono">
+            <span class="text-neon">></span> PHONE_NUMBER <span class="optional">(Optional)</span>
+          </label>
+          <div class="input-wrapper">
+            <span class="prompt text-neon">></span>
+            <input type="tel" formControlName="phoneNumber" class="font-space-mono" placeholder="_">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="font-space-mono">
+            <span class="text-neon">></span> BIRTHDAY <span class="optional">(Optional)</span>
+          </label>
+          <div class="input-wrapper">
+            <span class="prompt text-neon">></span>
+            <input type="date" formControlName="birthday" class="font-space-mono custom-date-input">
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn font-space-mono">COMPILE PROFILE</button>
+
+      </form>
+
+      <div class="footer-link font-space-mono">
+        Already have access? <a routerLink="/login" class="text-neon">Log In</a>
+      </div>
+
+      <div class="status-tag font-space-mono">
+        [ STATUS: SECURE ] • v.1.0.4
+      </div>
+
+    </div>
+  </div>
+
+  <div class="auth-right">
+
+    <a routerLink="/" class="logo font-orbitron">
+      <span class="text-white">HACK</span><span class="text-neon">CORE</span>
+      <span class="cursor-blink"></span>
+    </a>
+
+    <div class="grid-background"></div>
+    <div class="circle-deco circle-top"></div>
+    <div class="circle-deco circle-bottom"></div>
+
+    <div class="terminal-window">
+
+      <div class="terminal-header">
+        <div class="mac-buttons">
+          <div class="mac-btn close"></div>
+          <div class="mac-btn minimize"></div>
+          <div class="mac-btn maximize"></div>
+        </div>
+        <div class="terminal-title font-space-mono">hackcore://system/init</div>
+      </div>
+
+      <div class="terminal-body font-space-mono">
+        <div class="line text-neon anim-line-1">> Initializing secure connection... <span class="cursor">_</span></div>
+        <div class="line anim-line-2">> Loading encryption protocols... OK</div>
+        <div class="line anim-line-3">> Verifying SSL certificates... OK</div>
+        <div class="line anim-line-4">> Establishing WebSocket tunnel... OK</div>
+        <div class="line mt-4 text-neon anim-line-5">> System ready for registration</div>
+        <div class="line mt-4 anim-line-6">> Features unlocked:</div>
+        <div class="list anim-list">
+          <div>• Smart team matchmaking</div>
+          <div>• Real-time collaboration tools</div>
+          <div>• Integrated Kanban boards</div>
+          <div>• Live judging system</div>
+          <div>• Mentor request tickets</div>
+        </div>
+        <div class="line mt-6 text-neon anim-line-7">> Awaiting user credentials... <span class="cursor blink">_</span></div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

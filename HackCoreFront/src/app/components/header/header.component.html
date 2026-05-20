@@ -1,0 +1,25 @@
+<header class="header">
+  <div class="container">
+    <a href="#" class="logo font-orbitron">
+      <span class="text-white">HACK</span><span class="text-neon">CORE</span>
+      <span class="cursor-blink"></span>
+    </a>
+
+    <nav class="nav-links font-space-mono">
+      <button (click)="scrollToSection('how-it-works')" class="nav-btn">How it works</button>
+      <div class="auth-buttons" *ngIf="!isLoggedIn">
+        <a href="/login" class="nav-btn">Log In</a>
+        <a href="/signup" class="btn-primary">Sign Up</a>
+      </div>
+
+      <div class="user-menu" *ngIf="isLoggedIn">
+        <a routerLink="/profile" class="user-profile-btn">
+          <div class="avatar-gradient">
+            <span class="initials">{{ user.initials }}</span>
+          </div>
+          <span class="user-name">{{ user.firstName }}</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+</header>

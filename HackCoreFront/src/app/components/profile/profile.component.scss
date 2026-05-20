@@ -1,0 +1,306 @@
+$neon-green: #00FF66;
+$neon-cyan: #00E5FF;
+$dark-bg: #0D0D12;
+$dark-card: #1A1A24;
+$gray-text: #8B92A5;
+$red-text: #FF3366;
+$border-color: rgba(139, 146, 165, 0.15);
+
+.profile-container {
+  display: flex;
+  min-height: calc(100vh - 73px); /* Висота екрану мінус Header */
+  background-color: $dark-bg;
+  color: #fff;
+
+  @media (max-width: 968px) {
+    flex-direction: column;
+  }
+}
+
+/* ================= ЛІВА ПАНЕЛЬ (SIDEBAR) ================= */
+.sidebar {
+  width: 380px;
+  border-right: 1px solid $border-color;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  @media (max-width: 968px) {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid $border-color;
+  }
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+
+  .avatar-large {
+    width: 128px;
+    height: 128px;
+    background: linear-gradient(135deg, #00FF66 0%, #00CC52 50%, #00FF66 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    span {
+      color: $dark-bg;
+      font-size: 3rem;
+      font-weight: 700;
+    }
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .email {
+    color: $gray-text;
+    font-size: 0.875rem;
+    margin: 0;
+  }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  .stat-box {
+    background: $dark-card;
+    border: 1px solid rgba(0, 255, 102, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+
+    .stat-number {
+      color: $neon-green;
+      font-size: 1.875rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-label {
+      color: $gray-text;
+      font-size: 0.75rem;
+    }
+  }
+}
+
+.sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  button {
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .btn-settings {
+    background: $dark-card;
+    border: 1px solid rgba(139, 146, 165, 0.3);
+    color: #fff;
+
+    &:hover { border-color: $neon-green; }
+  }
+
+  .btn-logout {
+    background: transparent;
+    border: 1px solid rgba(255, 51, 102, 0.3);
+    color: $red-text;
+
+    &:hover { background: rgba(255, 51, 102, 0.05); }
+  }
+}
+
+/* ================= ПРАВА ПАНЕЛЬ (MAIN CONTENT) ================= */
+.main-content {
+  flex: 1;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.main-header {
+  h1 {
+    font-size: 1.875rem;
+    font-weight: 500;
+    margin: 0;
+  }
+}
+
+.controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  .filters {
+    display: flex;
+    gap: 0.5rem;
+
+    button {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: $dark-card;
+      border: 1px solid rgba(139, 146, 165, 0.3);
+      color: $gray-text;
+      cursor: pointer;
+      transition: all 0.3s;
+
+      &:hover { border-color: $neon-green; color: #fff; }
+      &.active {
+        background: $neon-green;
+        color: $dark-bg;
+        border-color: $neon-green;
+        font-weight: 700;
+      }
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+
+    button {
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s;
+    }
+
+    .btn-outline-neon {
+      background: transparent;
+      border: 1px solid $neon-green;
+      color: $neon-green;
+      &:hover { background: rgba(0, 255, 102, 0.1); }
+    }
+
+    .btn-solid-neon {
+      background: $neon-green;
+      border: none;
+      color: $dark-bg;
+      &:hover { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
+    }
+  }
+}
+
+/* ================= СПИСОК ХАКАТОНІВ ================= */
+.hackathons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: $gray-text;
+  }
+}
+
+.hack-card {
+  background: $dark-card;
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  transition: all 0.3s;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $neon-green;
+    h3 { color: $neon-green; }
+  }
+
+  .hack-info {
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 0 0 0.75rem 0;
+      transition: color 0.3s;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 1.5rem;
+      color: $gray-text;
+      font-size: 0.875rem;
+
+      .meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+    }
+  }
+
+  .hack-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+
+    span {
+      padding: 0.25rem 0.75rem;
+      border-radius: 50px;
+      font-size: 0.75rem;
+    }
+
+    /* Статуси */
+    .upcoming {
+      color: $neon-cyan;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+    }
+    .progress {
+      color: $neon-green;
+      background: rgba(0, 255, 102, 0.1);
+      border: 1px solid rgba(0, 255, 102, 0.3);
+    }
+    .completed {
+      color: $gray-text;
+      background: rgba(139, 146, 165, 0.1);
+      border: 1px solid rgba(139, 146, 165, 0.3);
+    }
+
+    /* Ролі */
+    .organizer {
+      color: $neon-green;
+      background: rgba(0, 255, 102, 0.1);
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      font-weight: 700;
+    }
+    .participant {
+      color: $gray-text;
+      background: rgba(139, 146, 165, 0.1);
+      border: 1px solid rgba(139, 146, 165, 0.3);
+      font-weight: 700;
+    }
+  }
+}
