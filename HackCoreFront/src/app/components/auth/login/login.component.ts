@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../services/auth.service'; // ПІДКЛЮЧЕНО
 
 @Component({
   selector: 'app-login',
@@ -13,8 +14,13 @@ import { Router, RouterLink } from '@angular/router';
 export class LoginComponent implements OnInit {
   loginForm!: FormGroup;
   passwordVisible = false;
+  errorMessage = '';
 
-  constructor(private fb: FormBuilder, private router: Router) {}
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private authService: AuthService // ПІДКЛЮЧЕНО
+  ) {}
 
   ngOnInit(): void {
     this.loginForm = this.fb.group({
@@ -30,8 +36,15 @@ export class LoginComponent implements OnInit {
 
   onSubmit(): void {
     if (this.loginForm.valid) {
-      console.log('Login Data:', this.loginForm.value);
-      // TODO: Тут буде виклик Auth Service (API: POST /api/Auth/login)
+      this.authService.login(this.loginForm.value).subscribe({
+        next: () => {
+          this.router.navigate(['/profile']); // Успішно
+        },
+        error: (err) => {
+          this.errorMessage = err.error?.message || 'Invalid credentials.';
+          console.error(err);
+        }
+      });
     } else {
       this.markFormGroupTouched(this.loginForm);
     }

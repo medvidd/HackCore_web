@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 interface Hackathon {
   id: number;
@@ -19,6 +20,8 @@ interface Hackathon {
   styleUrls: ['./profile.component.scss']
 })
 export class ProfileComponent {
+
+
   user = {
     firstName: 'John',
     lastName: 'Doe',
@@ -37,7 +40,7 @@ export class ProfileComponent {
     { id: 6, name: 'GameDev Jam 2026', role: 'Participant', status: 'Upcoming', date: 'June 25-27, 2026', participants: 200 },
   ];
 
-  constructor(private router: Router) {}
+  constructor(private router: Router, private authService: AuthService) {}
 
   get filteredHackathons(): Hackathon[] {
     if (this.filter === 'All') return this.mockHackathons;
@@ -57,8 +60,6 @@ export class ProfileComponent {
   }
 
   logout() {
-    console.log('Logging out...');
-    // TODO: Очистити токен і перенаправити
-    this.router.navigate(['/login']);
+    this.authService.logout(); // Виклик сервісу видалить токен і перенаправить на login
   }
 }

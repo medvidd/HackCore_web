@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../services/auth.service'; // ПІДКЛЮЧЕНО
 
 @Component({
   selector: 'app-signup',
@@ -13,8 +14,13 @@ import { Router, RouterLink } from '@angular/router';
 export class SignupComponent implements OnInit {
   signupForm!: FormGroup;
   passwordVisible = false;
+  errorMessage = ''; // Для відображення помилок з бекенду
 
-  constructor(private fb: FormBuilder, private router: Router) {}
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private authService: AuthService // ПІДКЛЮЧЕНО
+  ) {}
 
   ngOnInit(): void {
     this.signupForm = this.fb.group({
@@ -23,7 +29,7 @@ export class SignupComponent implements OnInit {
       email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       phoneNumber: ['', [Validators.maxLength(30)]],
-      birthday: ['']
+      birthday: [''] // Формат YYYY-MM-DD ідеально підходить для C# DateOnly
     });
   }
 
@@ -33,8 +39,15 @@ export class SignupComponent implements OnInit {
 
   onSubmit(): void {
     if (this.signupForm.valid) {
-      console.log('Form Data:', this.signupForm.value);
-      // TODO: Тут буде виклик Auth Service (API: POST /api/Auth/register)
+      this.authService.register(this.signupForm.value).subscribe({
+        next: () => {
+          this.router.navigate(['/profile']); // Успішно - йдемо в профіль
+        },
+        error: (err) => {
+          this.errorMessage = err.error?.message || 'Registration failed. Try again.';
+          console.error(err);
+        }
+      });
     } else {
       this.markFormGroupTouched(this.signupForm);
     }
@@ -43,9 +56,6 @@ export class SignupComponent implements OnInit {
   private markFormGroupTouched(formGroup: FormGroup) {
     Object.values(formGroup.controls).forEach(control => {
       control.markAsTouched();
-      if (control instanceof FormGroup) {
-        this.markFormGroupTouched(control);
-      }
     });
   }
 }
