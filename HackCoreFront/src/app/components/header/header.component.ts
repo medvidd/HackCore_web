@@ -7,6 +7,14 @@ import { Component } from '@angular/core';
   styleUrls: ['./header.component.scss']
 })
 export class HeaderComponent {
+  isLoggedIn = true;
+
+  user = {
+    firstName: 'John',
+    lastName: 'Doe',
+    initials: 'JD'
+  };
+
   scrollToSection(id: string) {
     const element = document.getElementById(id);
     if (element) {

@@ -92,3 +92,46 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
+
+.user-menu {
+  display: flex;
+  align-items: center;
+}
+
+.user-profile-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--dark-card);
+  padding: 8px 16px 8px 8px;
+  border-radius: 50px;
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  text-decoration: none;
+  transition: all 0.3s;
+
+  &:hover {
+    border-color: var(--neon-green);
+    box-shadow: 0 0 15px rgba(0, 255, 102, 0.1);
+  }
+
+  .avatar-gradient {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, #00FF66 0%, #00CC52 50%, #00FF66 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .initials {
+      color: var(--dark-bg);
+      font-size: 12px;
+      font-weight: 700;
+    }
+  }
+
+  .user-name {
+    color: #fff;
+    font-size: 14px;
+  }
+}
