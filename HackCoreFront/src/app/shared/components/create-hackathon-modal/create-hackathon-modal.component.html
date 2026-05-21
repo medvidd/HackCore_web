@@ -1,0 +1,132 @@
+<div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <div class="modal-header">
+      <div class="title-wrapper">
+        <div class="icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </div>
+        <h2 class="font-orbitron">Create New Hackathon</h2>
+      </div>
+      <button class="close-btn" (click)="onClose()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- BODY -->
+    <div class="modal-body">
+      <form [formGroup]="createForm" class="create-form">
+
+        <!-- BASIC INFO -->
+        <div class="section">
+          <h3 class="section-title font-space-mono">> Basic Information</h3>
+
+          <div class="form-group">
+            <label class="font-space-mono">EVENT NAME *</label>
+            <input type="text" formControlName="name" class="form-input font-space-mono" placeholder="AI Innovation Summit 2026">
+            <span class="error-text" *ngIf="f['name'].touched && f['name'].invalid">Name is required (max 200 chars).</span>
+          </div>
+
+          <div class="form-group">
+            <label class="font-space-mono">DESCRIPTION *</label>
+            <textarea formControlName="description" class="form-input textarea font-space-mono" placeholder="Build the next generation of AI-powered applications..."></textarea>
+            <span class="error-text" *ngIf="f['description'].touched && f['description'].invalid">Description is required.</span>
+          </div>
+        </div>
+
+        <!-- THEME COLOR -->
+        <div class="section">
+          <h3 class="section-title font-space-mono">> Theme Color</h3>
+          <div class="color-picker-row">
+
+            <!-- Custom Color Box -->
+            <label class="custom-color-btn"
+                   [class.active]="!presetColors.includes(selectedColor)"
+                   [style.background]="!presetColors.includes(selectedColor) ? selectedColor : null"
+                   [style.box-shadow]="!presetColors.includes(selectedColor) ? '0 0 0 3px #1A1A24, 0 0 0 5px ' + selectedColor : null">
+              <input type="color" [value]="selectedColor" (input)="onCustomColorChange($event)">
+
+              <!-- Іконка палітри зникає, якщо обрано кастомний колір -->
+              <svg *ngIf="presetColors.includes(selectedColor)" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+
+              <!-- Галочка з'являється, якщо обрано кастомний колір -->
+              <div *ngIf="!presetColors.includes(selectedColor)" class="check-icon">✓</div>
+            </label>
+
+            <!-- Preset Colors -->
+            <button type="button" *ngFor="let color of presetColors"
+                    class="color-btn"
+                    [style.background]="color"
+                    [class.active]="selectedColor === color"
+                    (click)="selectColor(color)">
+              <div *ngIf="selectedColor === color" class="check-icon">✓</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- EVENT SCHEDULE -->
+        <div class="section">
+          <h3 class="section-title font-space-mono">> Event Schedule</h3>
+          <span class="error-text" *ngIf="createForm.errors?.['invalidDateRange'] && f['endDate'].touched">End Date must be after Start Date.</span>
+
+          <div class="form-row triple">
+            <div class="form-group">
+              <label class="font-space-mono">START DATE *</label>
+              <input type="datetime-local" formControlName="startDate" class="form-input font-space-mono">
+            </div>
+
+            <div class="form-group">
+              <label class="font-space-mono">END DATE *</label>
+              <input type="datetime-local" formControlName="endDate" class="form-input font-space-mono">
+            </div>
+
+            <div class="form-group">
+              <label class="font-space-mono">CODING TIME *</label>
+              <div class="coding-time-inputs">
+                <input type="number" formControlName="allocatedCodingDays" class="form-input font-space-mono" placeholder="Days" min="0">
+                <span class="time-sep font-space-mono">d</span>
+                <input type="number" formControlName="allocatedCodingHours" class="form-input font-space-mono" placeholder="Hrs" min="0" max="23">
+                <span class="time-sep font-space-mono">h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEAM SETTINGS -->
+        <div class="section">
+          <h3 class="section-title font-space-mono">> Team Settings</h3>
+          <div class="form-row double">
+            <div class="form-group">
+              <label class="font-space-mono">MAXIMUM TEAMS *</label>
+              <input type="number" formControlName="maxTeams" class="form-input font-space-mono" placeholder="30" min="1">
+            </div>
+
+            <div class="form-group">
+              <label class="font-space-mono">MAX MEMBERS PER TEAM *</label>
+              <input type="number" formControlName="maxTeamMembers" class="form-input font-space-mono" placeholder="4" min="1">
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="modal-footer">
+      <button class="btn-cancel font-space-mono" (click)="onClose()">Cancel</button>
+      <button class="btn-submit font-space-mono" (click)="onSubmit()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Creating...' : 'Create Hackathon' }}
+      </button>
+    </div>
+
+  </div>
+</div>

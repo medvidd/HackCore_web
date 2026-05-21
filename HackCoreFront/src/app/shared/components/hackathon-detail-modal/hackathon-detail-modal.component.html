@@ -1,0 +1,135 @@
+<div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
+  <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="hackDetail">
+
+    <!-- DYNAMIC HEADER -->
+    <div class="modal-header relative-z"
+         [ngStyle]="{
+           'background': 'linear-gradient(135deg, ' + getRgba(hackDetail.themeColorHex, 0.08) + ' 0%, rgba(0, 0, 0, 0) 100%)',
+           'border-bottom': '1px solid ' + getRgba(hackDetail.themeColorHex, 0.19)
+         }">
+
+      <div class="header-info">
+        <!-- Icon Box -->
+        <div class="icon-box"
+             [ngStyle]="{
+               'background': 'linear-gradient(135deg, ' + getRgba(hackDetail.themeColorHex, 0.19) + ' 0%, ' + getRgba(hackDetail.themeColorHex, 0.06) + ' 100%)',
+               'border-color': hackDetail.themeColorHex
+             }">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" [attr.stroke]="hackDetail.themeColorHex" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </div>
+
+        <!-- Title & Badges -->
+        <div class="title-area">
+          <h2 class="font-orbitron">{{ hackDetail.name }}</h2>
+          <div class="badges-row font-space-mono">
+            <span class="badge role-badge"
+                  [ngStyle]="{
+                    'color': hackDetail.themeColorHex,
+                    'background': getRgba(hackDetail.themeColorHex, 0.13),
+                    'border-color': getRgba(hackDetail.themeColorHex, 0.25)
+                  }">
+              {{ hackDetail.userRole }}
+            </span>
+            <span class="badge status-badge">{{ hackDetail.status }}</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="close-btn" (click)="onClose()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- BODY -->
+    <div class="modal-body relative-z">
+
+      <!-- Description -->
+      <div class="info-section">
+        <label class="font-space-mono">> Description</label>
+        <p class="description-text font-inter">{{ hackDetail.description }}</p>
+      </div>
+
+      <!-- Join Code Box -->
+      <div class="join-code-box">
+        <label class="font-space-mono">> Join Code</label>
+        <div class="code-row">
+          <span class="code-text font-space-mono">{{ hackDetail.joinCode }}</span>
+          <button class="btn-copy font-space-mono" (click)="copyJoinCode()" [class.copied]="isCopied">
+            {{ isCopied ? 'Copied!' : 'Copy' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Grid Cards -->
+      <div class="stats-grid">
+
+        <!-- Event Dates -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span class="font-space-mono">Event Dates</span>
+          </div>
+          <div class="stat-value font-space-mono">{{ hackDetail.startDate }}</div>
+          <div class="stat-sub font-space-mono">to {{ hackDetail.endDate }}</div>
+        </div>
+
+        <!-- Coding Time -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="font-space-mono">Coding Time</span>
+          </div>
+          <div class="stat-value font-space-mono">{{ hackDetail.allocatedCodingDays }}d {{ hackDetail.allocatedCodingHours }}h</div>
+          <div class="stat-sub font-space-mono">{{ hackDetail.totalMinutes }} minutes allocated</div>
+        </div>
+
+        <!-- Team Capacity -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span class="font-space-mono">Team Capacity</span>
+          </div>
+          <div class="stat-value font-space-mono">Max {{ hackDetail.maxTeams }} teams</div>
+          <div class="stat-sub font-space-mono">{{ hackDetail.maxTeamMembers }} members per team</div>
+        </div>
+
+        <!-- Results Status -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10"></path><path d="M17 4v8a5 5 0 0 1-10 0V4"></path><path d="M4 4h3"></path><path d="M17 4h3"></path></svg>
+            <span class="font-space-mono">Results Status</span>
+          </div>
+          <div class="stat-value font-space-mono">{{ hackDetail.areResultsPublished ? 'Published' : 'Not Published' }}</div>
+          <div class="stat-sub font-space-mono">{{ hackDetail.participantsCount }} participants</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- FOOTER ACTIONS -->
+    <div class="modal-footer">
+      <button class="btn-enter font-space-mono" (click)="onEnter()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+        Enter Hackathon
+      </button>
+
+      <button class="btn-danger font-space-mono" (click)="onLeaveOrDelete()">
+        <ng-container *ngIf="hackDetail.userRole === 'Manager' || hackDetail.userRole === 'Admin'">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          Delete Event
+        </ng-container>
+        <ng-container *ngIf="hackDetail.userRole === 'Participant'">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          Leave Event
+        </ng-container>
+      </button>
+    </div>
+
+  </div>
+</div>

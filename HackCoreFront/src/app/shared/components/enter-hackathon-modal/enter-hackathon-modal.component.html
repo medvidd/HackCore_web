@@ -1,0 +1,81 @@
+<div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+
+    <!-- Animated Scanline Background -->
+    <div class="scanline-bg"></div>
+
+    <!-- HEADER -->
+    <div class="modal-header relative-z">
+      <div class="title-wrapper">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00FF66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+        <h2 class="font-orbitron">Join Hackathon</h2>
+      </div>
+      <button class="close-btn" (click)="onClose()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- BODY -->
+    <div class="modal-body relative-z">
+      <!-- Code Input Area -->
+      <div class="code-section">
+        <label class="font-space-mono">ACCESS CODE</label>
+
+        <div class="inputs-container">
+          <input *ngFor="let char of codeArray; let i = index; trackBy: trackByIndex"
+                 #codeInput
+                 type="text"
+                 maxlength="1"
+                 [value]="char"
+                 (input)="onInput($event, i)"
+                 (keydown)="onKeyDown($event, i)"
+                 (paste)="onPaste($event)"
+                 class="code-box font-space-mono text-neon" />
+        </div>
+
+        <p class="subtitle font-space-mono">Paste or type your 10-character code</p>
+      </div>
+
+      <!-- Info Tip -->
+      <div class="info-tip">
+        <div class="pulsing-dot"></div>
+        <p class="font-space-mono">
+          <span class="text-white">Tip:</span> The join code is case-insensitive and contains only letters and numbers.
+          You can find it on the hackathon details page or from your organizer.
+        </p>
+      </div>
+
+      <!-- Submit Button -->
+      <button class="btn-submit font-space-mono"
+              [class.ready]="isComplete"
+              [disabled]="!isComplete"
+              (click)="onSubmit()">
+        <svg *ngIf="isComplete" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+          <polyline points="10 17 15 12 10 7"></polyline>
+          <line x1="15" y1="12" x2="3" y2="12"></line>
+        </svg>
+        <svg *ngIf="!isComplete" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+        {{ isComplete ? 'Authenticate & Join' : 'Enter Code to Continue' }}
+      </button>
+
+    </div>
+
+    <!-- TERMINAL FOOTER STATUS -->
+    <div class="modal-footer terminal-footer relative-z font-space-mono">
+      <span class="text-neon">status:</span>
+      <span class="text-gray ml-2">{{ isComplete ? 'ready' : enteredCount + '/10 characters entered' }}</span>
+      <span class="blinking-cursor"></span>
+    </div>
+
+  </div>
+</div>

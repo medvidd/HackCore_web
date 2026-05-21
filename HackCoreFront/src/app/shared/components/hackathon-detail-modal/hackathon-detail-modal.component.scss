@@ -1,0 +1,281 @@
+$neon-green: #00FF66;
+$dark-bg: #0D0D12;
+$dark-card: #1A1A24;
+$gray-text: #8B92A5;
+$border-color: rgba(139, 146, 165, 0.2);
+$red-text: #FF3366;
+
+.font-inter { font-family: 'Inter', sans-serif; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 760px;
+  background: $dark-card;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 255, 102, 0.3);
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+/* ── Header ── */
+.modal-header {
+  padding: 1.5rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  .header-info {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .icon-box {
+    width: 80px;
+    height: 80px;
+    border-radius: 8px;
+    border: 1.6px solid transparent; /* Перезаписується через ngStyle */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title-area {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    h2 {
+      margin: 0;
+      color: #fff;
+      font-size: 1.875rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .badges-row {
+      display: flex;
+      gap: 0.5rem;
+
+      .badge {
+        padding: 0.25rem 0.8rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+      }
+
+      .role-badge {
+        font-weight: 700;
+      }
+
+      .status-badge {
+        color: $gray-text;
+        background: rgba(139, 146, 165, 0.1);
+        border-color: rgba(139, 146, 165, 0.3);
+      }
+    }
+  }
+
+  .close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    transition: transform 0.2s;
+    &:hover { transform: scale(1.1); svg { stroke: #fff; } }
+  }
+}
+
+/* ── Body ── */
+.modal-body {
+  padding: 2rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-track { background: rgba(139, 146, 165, 0.1); }
+  &::-webkit-scrollbar-thumb { background: rgba(0, 255, 102, 0.3); border-radius: 4px; }
+}
+
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    color: $gray-text;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .description-text {
+    margin: 0;
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+}
+
+/* Join Code Box */
+.join-code-box {
+  background: $dark-bg;
+  border: 1px solid rgba(0, 255, 102, 0.2);
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    color: $gray-text;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .code-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .code-text {
+      color: $neon-green;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+    }
+
+    .btn-copy {
+      background: $neon-green;
+      color: $dark-bg;
+      border: none;
+      border-radius: 4px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover { box-shadow: 0 0 10px rgba(0, 255, 102, 0.4); }
+      &.copied { background: #fff; color: $dark-bg; }
+    }
+  }
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-card {
+    background: $dark-bg;
+    border: 1px solid rgba(139, 146, 165, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    .stat-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: $gray-text;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 400; /* В Figma 400 окрім часу (але зробимо стандартно) */
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-sub {
+      color: $gray-text;
+      font-size: 0.875rem;
+    }
+  }
+}
+
+/* ── Footer ── */
+.modal-footer {
+  padding: 1.5rem 2rem;
+  background: $dark-card;
+  border-top: 1px solid $border-color;
+  display: flex;
+  gap: 1rem;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .btn-enter {
+    flex: 1;
+    background: $neon-green;
+    border: none;
+    color: $dark-bg;
+
+    &:hover {
+      box-shadow: 0 0 20px rgba(0, 255, 102, 0.4);
+    }
+  }
+
+  .btn-danger {
+    background: transparent;
+    border: 1px solid rgba(255, 51, 102, 0.3);
+    color: $red-text;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+
+    &:hover {
+      background: rgba(255, 51, 102, 0.1);
+      border-color: $red-text;
+      box-shadow: 0 0 15px rgba(255, 51, 102, 0.2);
+    }
+  }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
