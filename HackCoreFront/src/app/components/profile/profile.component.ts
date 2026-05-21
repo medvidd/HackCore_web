@@ -2,12 +2,23 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService, UserProfile } from '../../services/auth.service';
+import { HackathonService, HackathonCard } from '../../services/hackathon.service';
 import { SettingsModalComponent } from '../../shared/components/settings-modal/settings-modal.component';
+import { CreateHackathonModalComponent } from '../../shared/components/create-hackathon-modal/create-hackathon-modal.component';
+import { EnterHackathonModalComponent } from '../../shared/components/enter-hackathon-modal/enter-hackathon-modal.component';
+import { HackathonDetailModalComponent } from '../../shared/components/hackathon-detail-modal/hackathon-detail-modal.component';
+
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, SettingsModalComponent], // ПІДКЛЮЧАЄМО МОДАЛКУ
+  imports: [
+    CommonModule,
+    SettingsModalComponent,
+    CreateHackathonModalComponent,
+    EnterHackathonModalComponent,
+    HackathonDetailModalComponent
+  ],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss']
 })
@@ -16,15 +27,26 @@ export class ProfileComponent implements OnInit {
   isLoading = true;
 
   isSettingsModalOpen = false;
+  isCreateModalOpen = false;
+  isEnterModalOpen = false;
 
-  // Мокові хакатони залишаються
+  // Змінні для модалки деталей хакатону
+  isDetailModalOpen = false;
+  selectedHackathonId: string | null = null;
+
   filter: 'All' | 'Organizer' | 'Participant' = 'All';
-  mockHackathons: any[] = [ /* ... ваш моковий масив хакатонів залишається без змін ... */ ];
 
-  constructor(private router: Router, private authService: AuthService) {}
+  myHackathons: HackathonCard[] = [];
+
+  constructor(
+    private router: Router,
+    private authService: AuthService,
+    private hackathonService: HackathonService // ІНЖЕКЦІЯ СЕРВІСУ
+  ) {}
 
   ngOnInit() {
     this.loadProfile();
+    this.loadHackathons();
   }
 
   loadProfile() {
@@ -36,45 +58,90 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error loading profile:', err);
-        // Якщо не авторизований або помилка токена - викидаємо на логін
         this.authService.logout();
       }
     });
   }
 
-  // Helper для ініціалів
+  loadHackathons() {
+    this.hackathonService.getMyHackathons().subscribe({
+      next: (data) => {
+        this.myHackathons = data;
+      },
+      error: (err) => console.error('Failed to load hackathons', err)
+    });
+  }
+
   getInitials(): string {
     if (!this.userProfile) return '';
     return `${this.userProfile.firstName.charAt(0)}${this.userProfile.lastName.charAt(0)}`.toUpperCase();
   }
 
-  get filteredHackathons(): any[] {
-    if (this.filter === 'All') return this.mockHackathons;
-    return this.mockHackathons.filter(h => h.role === this.filter);
+  get filteredHackathons(): HackathonCard[] {
+    if (this.filter === 'All') return this.myHackathons;
+    if (this.filter === 'Organizer') return this.myHackathons.filter(h => h.role === 'Admin' || h.role === 'Manager');
+    return this.myHackathons.filter(h => h.role === 'Participant');
   }
 
   get organizerCount(): number {
-    return this.mockHackathons.filter(h => h.role === 'Organizer').length;
+    return this.myHackathons.filter(h => h.role === 'Admin' || h.role === 'Manager').length;
   }
 
   get participantCount(): number {
-    return this.mockHackathons.filter(h => h.role === 'Participant').length;
+    return this.myHackathons.filter(h => h.role === 'Participant').length;
   }
 
   setFilter(newFilter: 'All' | 'Organizer' | 'Participant') {
     this.filter = newFilter;
   }
 
-  openSettings() {
-    this.isSettingsModalOpen = true;
+  // --- Керування модалками ---
+
+  openSettings() { this.isSettingsModalOpen = true; }
+  closeSettings() { this.isSettingsModalOpen = false; }
+  onProfileUpdated() { this.loadProfile(); }
+
+  openCreateModal() { this.isCreateModalOpen = true; }
+  closeCreateModal() { this.isCreateModalOpen = false; }
+
+  onCreateHackathon(formData: any) {
+    this.hackathonService.createHackathon(formData).subscribe({
+      next: (res) => {
+        console.log('Created!', res);
+        this.closeCreateModal();
+        this.loadHackathons();
+      },
+      error: (err) => console.error(err)
+    });
   }
 
-  closeSettings() {
-    this.isSettingsModalOpen = false;
+  openEnterModal() { this.isEnterModalOpen = true; }
+  closeEnterModal() { this.isEnterModalOpen = false; }
+
+  onJoinHackathon(joinCode: string) {
+    this.hackathonService.enterHackathon(joinCode).subscribe({
+      next: (res) => {
+        console.log('Joined!', res);
+        this.closeEnterModal();
+        this.loadHackathons(); // Оновлюємо список
+      },
+      error: (err) => {
+        console.error(err);
+        alert(err.error?.message || 'Invalid Join Code');
+      }
+    });
   }
 
-  onProfileUpdated() {
-    this.loadProfile();
+  openDetailModal(hackId: string) {
+    this.selectedHackathonId = hackId;
+    this.isDetailModalOpen = true;
+  }
+  closeDetailModal(needsRefresh: boolean = false) {
+    this.isDetailModalOpen = false;
+    this.selectedHackathonId = null;
+    if (needsRefresh) {
+      this.loadHackathons();
+    }
   }
 
   logout() {

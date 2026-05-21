@@ -230,77 +230,114 @@ $border-color: rgba(139, 146, 165, 0.15);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
   cursor: pointer;
 
   &:hover {
     border-color: $neon-green;
+    box-shadow: 0 0 15px rgba(0, 255, 102, 0.05);
     h3 { color: $neon-green; }
   }
 
   .hack-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
     h3 {
       font-size: 1.25rem;
       font-weight: 700;
-      margin: 0 0 0.75rem 0;
+      color: #fff;
+      margin: 0;
+      line-height: 1.4;
       transition: color 0.3s;
     }
 
     .meta-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 1.5rem;
       color: $gray-text;
+      font-family: 'Inter', sans-serif; /* Як у Figma */
       font-size: 0.875rem;
+      line-height: 1.4;
 
       .meta-item {
         display: flex;
         align-items: center;
         gap: 0.5rem;
+
+        svg {
+          color: $gray-text;
+        }
       }
     }
   }
 
+  /* Бейджі (Статуси та Ролі) */
   .hack-badges {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 0.5rem;
 
-    span {
-      padding: 0.25rem 0.75rem;
-      border-radius: 50px;
+    .badge {
+      padding: 0.25rem 0.8rem;
+      border-radius: 9999px; /* Ідеальний Pill-shape */
       font-size: 0.75rem;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
     }
 
-    /* Статуси */
-    .upcoming {
+    /* --- СТАТУСИ --- */
+    .status-upcoming {
       color: $neon-cyan;
       background: rgba(0, 229, 255, 0.1);
       border: 1px solid rgba(0, 229, 255, 0.3);
     }
-    .progress {
+
+    .status-progress {
       color: $neon-green;
       background: rgba(0, 255, 102, 0.1);
       border: 1px solid rgba(0, 255, 102, 0.3);
     }
-    .completed {
+
+    .status-completed {
       color: $gray-text;
       background: rgba(139, 146, 165, 0.1);
       border: 1px solid rgba(139, 146, 165, 0.3);
     }
 
-    /* Ролі */
-    .organizer {
+    /* --- РОЛІ --- */
+    .role-badge {
+      font-weight: 700;
+    }
+
+    .role-organizer {
       color: $neon-green;
       background: rgba(0, 255, 102, 0.1);
       border: 1px solid rgba(0, 255, 102, 0.3);
-      font-weight: 700;
     }
-    .participant {
+
+    .role-participant {
       color: $gray-text;
       background: rgba(139, 146, 165, 0.1);
       border: 1px solid rgba(139, 146, 165, 0.3);
-      font-weight: 700;
+    }
+  }
+
+  /* Адаптивність для мобільних */
+  @media (max-width: 600px) {
+    flex-direction: column;
+    gap: 1.25rem;
+
+    .hack-badges {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
     }
   }
 }

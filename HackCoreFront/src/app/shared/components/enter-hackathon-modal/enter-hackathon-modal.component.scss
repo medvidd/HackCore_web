@@ -1,0 +1,244 @@
+$neon-green: #00FF66;
+$dark-bg: #0D0D12;
+$dark-card: #1A1A24;
+$gray-text: #8B92A5;
+$border-color: rgba(139, 146, 165, 0.2);
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  background: $dark-card;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 255, 102, 0.3);
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.relative-z {
+  position: relative;
+  z-index: 10;
+}
+
+/* ── Animated Background ── */
+.scanline-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: repeating-linear-gradient(
+      0deg,
+      $neon-green 0px,
+      transparent 1px,
+      transparent 2px,
+      $neon-green 3px
+  );
+  animation: scan 8s linear infinite;
+  z-index: 1;
+}
+
+/* ── Header ── */
+.modal-header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid $border-color;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    h2 {
+      margin: 0;
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+  }
+
+  .close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s;
+    &:hover {
+      transform: scale(1.1);
+      svg { stroke: #fff; }
+    }
+  }
+}
+
+/* ── Body ── */
+.modal-body {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Inputs Section */
+.code-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+
+  label {
+    color: $gray-text;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .inputs-container {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+
+    .code-box {
+      width: 48px;
+      height: 64px;
+      background: $dark-bg;
+      border: 1.6px solid rgba(139, 146, 165, 0.3);
+      border-radius: 4px;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: $neon-green;
+      outline: none;
+      transition: all 0.2s;
+
+      &:focus {
+        border-color: $neon-green;
+        box-shadow: 0 0 15px rgba(0, 255, 102, 0.3);
+      }
+    }
+  }
+
+  .subtitle {
+    color: $gray-text;
+    font-size: 0.75rem;
+    margin: 0;
+  }
+}
+
+/* Info Tip */
+.info-tip {
+  background: rgba(0, 255, 102, 0.05);
+  border: 1px solid rgba(0, 255, 102, 0.2);
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  .pulsing-dot {
+    margin-top: 6px;
+    width: 6px;
+    height: 6px;
+    background: $neon-green;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  p {
+    margin: 0;
+    color: $gray-text;
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    .text-white { color: #fff; }
+  }
+}
+
+/* Submit Button */
+.btn-submit {
+  width: 100%;
+  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: all 0.3s;
+  cursor: pointer;
+
+  /* Неактивний стан */
+  background: $dark-bg;
+  border: 1px solid rgba(139, 146, 165, 0.3);
+  color: $gray-text;
+
+  /* Активний стан */
+  &.ready {
+    background: $neon-green;
+    border-color: $neon-green;
+    color: $dark-bg;
+
+    &:hover {
+      box-shadow: 0 0 25px rgba(0, 255, 102, 0.5);
+    }
+  }
+
+  &:disabled { cursor: not-allowed; }
+}
+
+/* ── Footer Status ── */
+.terminal-footer {
+  padding: 1rem 2rem;
+  background: $dark-bg;
+  border-top: 1px solid $border-color;
+  display: flex;
+  align-items: center;
+  font-size: 0.75rem;
+
+  .text-neon { color: $neon-green; }
+  .text-gray { color: $gray-text; margin-left: 0.5rem;}
+
+  .blinking-cursor {
+    display: inline-block;
+    width: 8px;
+    height: 12px;
+    background: $neon-green;
+    margin-left: 4px;
+    animation: blink 1s step-end infinite;
+  }
+}
+
+/* ── Animations ── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scan {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(20px); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
