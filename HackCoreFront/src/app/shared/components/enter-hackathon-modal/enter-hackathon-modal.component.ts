@@ -1,5 +1,11 @@
-import { Component, EventEmitter, Input, Output, ViewChildren, QueryList, ElementRef, OnChanges, SimpleChanges } from '@angular/core';
+import {
+  Component, EventEmitter, Input, Output,
+  ViewChildren, QueryList, ElementRef, OnChanges, SimpleChanges
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HackathonService } from '../../../services/hackathon.service';
+
+type JoinState = 'idle' | 'loading' | 'success' | 'error';
 
 @Component({
   selector: 'app-enter-hackathon-modal',
@@ -9,99 +15,158 @@ import { CommonModule } from '@angular/common';
   styleUrls: ['./enter-hackathon-modal.component.scss']
 })
 export class EnterHackathonModalComponent implements OnChanges {
-  @Input() isOpen = false;
-  @Output() close = new EventEmitter<void>();
-  @Output() join = new EventEmitter<string>();
+  @Input()  isOpen = false;
+  @Output() close  = new EventEmitter<void>();
+  @Output() joined = new EventEmitter<void>(); // батько перезавантажує список
 
-  // Отримуємо всі 10 input елементів для керування фокусом
   @ViewChildren('codeInput') codeInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
-  // Масив з 10 порожніх рядків
   codeArray: string[] = new Array(10).fill('');
 
-  // Фокус на першому полі при відкритті
+  // ─── Стан запиту ─────────────────────────────────────────────────────────
+  joinState: JoinState = 'idle';
+  errorMsg  = '';
+  successMsg = '';
+
+  constructor(private hackathonService: HackathonService) {}
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen) {
+      this.resetState();
       setTimeout(() => this.focusInput(0), 100);
     }
   }
 
   get isComplete(): boolean {
-    return this.codeArray.every(char => char !== '');
+    return this.codeArray.every(c => c !== '');
   }
 
   get enteredCount(): number {
-    return this.codeArray.filter(char => char !== '').length;
+    return this.codeArray.filter(c => c !== '').length;
   }
 
-  // Обробка вводу символу
+  get isLoading(): boolean { return this.joinState === 'loading'; }
+
+  // ─── Статус рядок у футері ────────────────────────────────────────────────
+  get statusText(): string {
+    if (this.joinState === 'loading') return 'authenticating...';
+    if (this.joinState === 'success') return 'access granted';
+    if (this.joinState === 'error')   return 'access denied';
+    if (this.isComplete)              return 'ready';
+    return `${this.enteredCount}/10 characters entered`;
+  }
+
+  get statusClass(): string {
+    if (this.joinState === 'success') return 'status-success';
+    if (this.joinState === 'error')   return 'status-error';
+    if (this.isComplete)              return 'status-ready';
+    return '';
+  }
+
+  // ─── Введення символів ───────────────────────────────────────────────────
   onInput(event: Event, index: number) {
-    const inputElement = event.target as HTMLInputElement;
-    let value = inputElement.value.toUpperCase();
-
-    // Залишаємо тільки літери та цифри
-    value = value.replace(/[^A-Z0-9]/g, '');
-    inputElement.value = value; // Оновлюємо DOM
-    this.codeArray[index] = value; // Оновлюємо стан
-
-    // Якщо введено валідний символ - фокус на наступне поле
-    if (value && index < 9) {
-      this.focusInput(index + 1);
+    // При будь-якому введенні скидаємо помилку
+    if (this.joinState === 'error') {
+      this.joinState = 'idle';
+      this.errorMsg  = '';
     }
+
+    const input = event.target as HTMLInputElement;
+    let val = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    input.value = val;
+    this.codeArray[index] = val;
+
+    if (val && index < 9) this.focusInput(index + 1);
   }
 
-  // Обробка Backspace
   onKeyDown(event: KeyboardEvent, index: number) {
     if (event.key === 'Backspace' && !this.codeArray[index] && index > 0) {
       this.focusInput(index - 1);
     }
   }
 
-  // Обробка вставлення (Paste)
   onPaste(event: ClipboardEvent) {
     event.preventDefault();
-    const clipboardData = event.clipboardData?.getData('text') || '';
+    const text = (event.clipboardData?.getData('text') || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
 
-    // Очищуємо та залишаємо тільки A-Z, 0-9
-    const pastedText = clipboardData.toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-    for (let i = 0; i < Math.min(pastedText.length, 10); i++) {
-      this.codeArray[i] = pastedText[i];
+    for (let i = 0; i < Math.min(text.length, 10); i++) {
+      this.codeArray[i] = text[i];
     }
 
-    // Шукаємо перше порожнє поле
-    const nextEmptyIndex = this.codeArray.findIndex(c => !c);
+    const nextEmpty = this.codeArray.findIndex(c => !c);
+    this.focusInput(nextEmpty !== -1 ? nextEmpty : 9);
 
-    if (nextEmptyIndex !== -1) {
-      this.focusInput(nextEmptyIndex);
-    } else {
-      this.focusInput(9); // Фокус на останньому
+    if (this.joinState === 'error') {
+      this.joinState = 'idle';
+      this.errorMsg  = '';
     }
   }
 
-  // Допоміжний метод для фокусування
-  private focusInput(index: number) {
-    const inputsArray = this.codeInputs.toArray();
-    if (inputsArray[index]) {
-      inputsArray[index].nativeElement.focus();
-    }
-  }
-
-  // Для оптимізації *ngFor
-  trackByIndex(index: number): number {
-    return index;
-  }
-
+  // ─── Submit ──────────────────────────────────────────────────────────────
   onSubmit() {
-    if (this.isComplete) {
-      const fullCode = this.codeArray.join('');
-      this.join.emit(fullCode);
-      this.onClose();
+    if (!this.isComplete || this.isLoading) return;
+
+    const code = this.codeArray.join('');
+    this.joinState  = 'loading';
+    this.errorMsg   = '';
+    this.successMsg = '';
+
+    this.hackathonService.enterHackathon(code).subscribe({
+      next: () => {
+        this.joinState  = 'success';
+        this.successMsg = 'OK: Ви успішно приєднались до хакатону!';
+        this.joined.emit();
+        setTimeout(() => this.onClose(), 1400);
+      },
+      error: (err) => {
+        this.joinState = 'error';
+        const msg: string = err.error?.message || '';
+        const status: number = err.status;
+
+        this.shakeInputs();
+
+        if (status === 404) {
+          this.errorMsg = 'Hackathon not found. Please check the code.';
+        } else if (status === 409) {
+          this.errorMsg = 'You are already a participant of this hackathon.';
+        } else if (status === 403) {
+          this.errorMsg = 'Joining this hackathon is closed.';
+        } else if (status === 0) {
+          this.errorMsg = 'No internet connection.';
+        } else {
+          this.errorMsg = msg || 'Invalid or expired access code.';
+        }
+      }
+    });
+  }
+
+  private shakeInputs(): void {
+    // Додаємо клас shake — CSS анімація
+    const container = document.querySelector('.inputs-container');
+    if (container) {
+      container.classList.add('shake');
+      setTimeout(() => container.classList.remove('shake'), 600);
     }
+  }
+
+  private focusInput(index: number): void {
+    this.codeInputs?.toArray()[index]?.nativeElement.focus();
+  }
+
+  trackByIndex(index: number): number { return index; }
+
+  private resetState(): void {
+    this.codeArray  = new Array(10).fill('');
+    this.joinState  = 'idle';
+    this.errorMsg   = '';
+    this.successMsg = '';
   }
 
   onClose() {
-    this.codeArray = new Array(10).fill(''); // Очищуємо код
+    if (this.isLoading) return;
+    this.resetState();
     this.close.emit();
   }
 }

@@ -15,47 +15,47 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
   @Input() isOpen = false;
   @Input() hackathonId: string | null = null;
 
-  // Передаємо boolean: true - якщо треба оновити список (видалили/покинули)
   @Output() close = new EventEmitter<boolean>();
 
   hackDetail: HackathonDetail | null = null;
   isCopied = false;
   isLoading = false;
 
+  /** 'delete' | 'leave' | null — який режим підтвердження зараз активний */
+  confirmMode: 'delete' | 'leave' | null = null;
+  isActionLoading = false;
+
   private updateSub!: Subscription;
 
   constructor(
     private hackathonService: HackathonService,
-    private signalRService: SignalrService // 3. ІНЖЕКЦІЯ СЕРВІСУ
+    private signalRService: SignalrService
   ) {}
 
   ngOnInit() {
-    // 4. ПІДПИСКА НА ОНОВЛЕННЯ
     this.updateSub = this.signalRService.hackathonUpdated$.subscribe((hackId: string) => {
-      // Якщо модалка ВІДКРИТА і оновився САМЕ ТОЙ хакатон, який ми зараз дивимось
       if (this.isOpen && this.hackathonId === hackId) {
         console.log('[SignalR] Updating modal details silently...');
-        this.loadHackathonDetails(this.hackathonId, true); // true = тихе оновлення
+        this.loadHackathonDetails(this.hackathonId, true);
       }
     });
   }
 
   ngOnDestroy() {
-    // Очищаємо підписку, щоб не було витоку пам'яті
-    if (this.updateSub) {
-      this.updateSub.unsubscribe();
-    }
+    if (this.updateSub) this.updateSub.unsubscribe();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen && this.hackathonId) {
-      this.loadHackathonDetails(this.hackathonId, false); // Звичайне завантаження (з лоадером)
+      this.confirmMode = null;
+      this.isActionLoading = false;
+      this.loadHackathonDetails(this.hackathonId, false);
     }
   }
 
-  loadHackathonDetails(id: string, isSilentReload: boolean = false) {
+  loadHackathonDetails(id: string, isSilentReload = false) {
     if (!isSilentReload) {
-      this.isLoading = true; // Показуємо лоадер тільки якщо це перше відкриття
+      this.isLoading = true;
       this.hackDetail = null;
     }
 
@@ -67,9 +67,7 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
       error: (err) => {
         console.error(err);
         this.isLoading = false;
-        if (!isSilentReload) {
-          this.onClose(false);
-        }
+        if (!isSilentReload) this.onClose(false);
       }
     });
   }
@@ -89,7 +87,9 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
     setTimeout(() => { this.isCopied = false; }, 2000);
   }
 
-  onClose(needsRefresh: boolean = false) {
+  onClose(needsRefresh = false) {
+    if (this.isActionLoading) return;
+    this.confirmMode = null;
     this.close.emit(needsRefresh);
   }
 
@@ -97,23 +97,48 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
     console.log('Entering workspace...');
   }
 
+  /** Натискання на Delete/Leave — відкриваємо inline-підтвердження */
   onLeaveOrDelete() {
-    if (!this.hackDetail || !this.hackathonId) return;
+    if (!this.hackDetail) return;
+    const isManager = this.hackDetail.userRole === 'Admin' || this.hackDetail.userRole === 'Manager';
+    this.confirmMode = isManager ? 'delete' : 'leave';
+  }
 
-    if (this.hackDetail.userRole === 'Admin') {
-      if (confirm('Are you sure you want to PERMANENTLY DELETE this Hackathon?')) {
-        this.hackathonService.deleteHackathon(this.hackathonId).subscribe({
-          next: () => this.onClose(true), // Закриваємо і кажемо профілю оновити список
-          error: (err) => alert(err.error?.message || 'Error deleting')
-        });
-      }
+  /** Скасування підтвердження */
+  cancelConfirm() {
+    this.confirmMode = null;
+  }
+
+  /** Виконання дії після підтвердження */
+  executeAction() {
+    if (!this.hackathonId || !this.confirmMode) return;
+
+    this.isActionLoading = true;
+
+    if (this.confirmMode === 'delete') {
+      this.hackathonService.deleteHackathon(this.hackathonId).subscribe({
+        next: () => {
+          this.isActionLoading = false;
+          this.onClose(true);
+        },
+        error: (err) => {
+          this.isActionLoading = false;
+          this.confirmMode = null;
+          alert(err.error?.message || 'Error deleting');
+        }
+      });
     } else {
-      if (confirm('Are you sure you want to leave this hackathon?')) {
-        this.hackathonService.leaveHackathon(this.hackathonId).subscribe({
-          next: () => this.onClose(true),
-          error: (err) => alert(err.error?.message || 'Error leaving')
-        });
-      }
+      this.hackathonService.leaveHackathon(this.hackathonId).subscribe({
+        next: () => {
+          this.isActionLoading = false;
+          this.onClose(true);
+        },
+        error: (err) => {
+          this.isActionLoading = false;
+          this.confirmMode = null;
+          alert(err.error?.message || 'Error leaving');
+        }
+      });
     }
   }
 }

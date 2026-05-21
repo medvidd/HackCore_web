@@ -22,47 +22,65 @@
 
     <!-- BODY -->
     <div class="modal-body">
-      <form [formGroup]="createForm" class="create-form">
 
-        <!-- BASIC INFO -->
+      <!-- ─── Глобальне повідомлення про помилку/успіх ─── -->
+      <div class="server-error font-space-mono" *ngIf="serverError">
+        <span class="err-icon">⚠</span> {{ serverError }}
+      </div>
+      <div class="server-success font-space-mono" *ngIf="successMsg">
+        <span>✓</span> {{ successMsg }}
+      </div>
+
+      <form [formGroup]="createForm" class="create-form" novalidate>
+
+        <!-- ─── BASIC INFO ─── -->
         <div class="section">
           <h3 class="section-title font-space-mono">> Basic Information</h3>
 
           <div class="form-group">
             <label class="font-space-mono">EVENT NAME *</label>
-            <input type="text" formControlName="name" class="form-input font-space-mono" placeholder="AI Innovation Summit 2026">
-            <span class="error-text" *ngIf="f['name'].touched && f['name'].invalid">Name is required (max 200 chars).</span>
+            <input type="text"
+                   formControlName="name"
+                   class="form-input font-space-mono"
+                   [ngClass]="fieldClass('name')"
+                   placeholder="AI Innovation Summit 2026">
+            <div class="field-meta">
+              <span class="error-text font-space-mono" *ngIf="getError('name')">{{ getError('name') }}</span>
+              <span class="char-count font-space-mono" [class.over]="f['name'].value?.length > 200">
+                {{ f['name'].value?.length || 0 }}/200
+              </span>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="font-space-mono">DESCRIPTION *</label>
-            <textarea formControlName="description" class="form-input textarea font-space-mono" placeholder="Build the next generation of AI-powered applications..."></textarea>
-            <span class="error-text" *ngIf="f['description'].touched && f['description'].invalid">Description is required.</span>
+            <textarea formControlName="description"
+                      class="form-input textarea font-space-mono"
+                      [ngClass]="fieldClass('description')"
+                      placeholder="Build the next generation of AI-powered applications..."></textarea>
+            <div class="field-meta">
+              <span class="error-text font-space-mono" *ngIf="getError('description')">{{ getError('description') }}</span>
+              <span class="char-count font-space-mono" [class.over]="f['description'].value?.length > 2000">
+                {{ f['description'].value?.length || 0 }}/2000
+              </span>
+            </div>
           </div>
         </div>
 
-        <!-- THEME COLOR -->
+        <!-- ─── THEME COLOR ─── -->
         <div class="section">
           <h3 class="section-title font-space-mono">> Theme Color</h3>
           <div class="color-picker-row">
-
-            <!-- Custom Color Box -->
             <label class="custom-color-btn"
                    [class.active]="!presetColors.includes(selectedColor)"
                    [style.background]="!presetColors.includes(selectedColor) ? selectedColor : null"
                    [style.box-shadow]="!presetColors.includes(selectedColor) ? '0 0 0 3px #1A1A24, 0 0 0 5px ' + selectedColor : null">
               <input type="color" [value]="selectedColor" (input)="onCustomColorChange($event)">
-
-              <!-- Іконка палітри зникає, якщо обрано кастомний колір -->
               <svg *ngIf="presetColors.includes(selectedColor)" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
               </svg>
-
-              <!-- Галочка з'являється, якщо обрано кастомний колір -->
               <div *ngIf="!presetColors.includes(selectedColor)" class="check-icon">✓</div>
             </label>
-
-            <!-- Preset Colors -->
             <button type="button" *ngFor="let color of presetColors"
                     class="color-btn"
                     [style.background]="color"
@@ -73,46 +91,85 @@
           </div>
         </div>
 
-        <!-- EVENT SCHEDULE -->
+        <!-- ─── EVENT SCHEDULE ─── -->
         <div class="section">
           <h3 class="section-title font-space-mono">> Event Schedule</h3>
-          <span class="error-text" *ngIf="createForm.errors?.['invalidDateRange'] && f['endDate'].touched">End Date must be after Start Date.</span>
+
+          <!-- Крос-поле помилки -->
+          <div class="field-banner error-banner font-space-mono" *ngIf="dateRangeError">
+            End date must be after start date
+          </div>
+          <div class="field-banner error-banner font-space-mono" *ngIf="codingTimeError">
+            Specify at least 1 hour or 1 day of coding time
+          </div>
+          <div class="field-banner error-banner font-space-mono" *ngIf="codingExceedsDurationError">
+            Coding time ({{ f['allocatedCodingDays'].value }}d {{ f['allocatedCodingHours'].value }}h)
+            exceeds event duration ({{ eventDurationLabel }})
+          </div>
 
           <div class="form-row triple">
             <div class="form-group">
               <label class="font-space-mono">START DATE *</label>
-              <input type="datetime-local" formControlName="startDate" class="form-input font-space-mono">
+              <input type="datetime-local"
+                     formControlName="startDate"
+                     class="form-input font-space-mono"
+                     [ngClass]="fieldClass('startDate')">
+              <span class="error-text font-space-mono" *ngIf="getError('startDate')">{{ getError('startDate') }}</span>
             </div>
 
             <div class="form-group">
               <label class="font-space-mono">END DATE *</label>
-              <input type="datetime-local" formControlName="endDate" class="form-input font-space-mono">
+              <input type="datetime-local"
+                     formControlName="endDate"
+                     class="form-input font-space-mono"
+                     [ngClass]="fieldClass('endDate')">
+              <span class="error-text font-space-mono" *ngIf="getError('endDate')">{{ getError('endDate') }}</span>
             </div>
 
             <div class="form-group">
               <label class="font-space-mono">CODING TIME *</label>
-              <div class="coding-time-inputs">
-                <input type="number" formControlName="allocatedCodingDays" class="form-input font-space-mono" placeholder="Days" min="0">
+              <div class="coding-time-inputs"
+                   [class.coding-error]="codingTimeError || codingExceedsDurationError">
+                <input type="number"
+                       formControlName="allocatedCodingDays"
+                       class="form-input font-space-mono"
+                       placeholder="Days" min="0">
                 <span class="time-sep font-space-mono">d</span>
-                <input type="number" formControlName="allocatedCodingHours" class="form-input font-space-mono" placeholder="Hrs" min="0" max="23">
+                <input type="number"
+                       formControlName="allocatedCodingHours"
+                       class="form-input font-space-mono"
+                       placeholder="Hrs" min="0" max="23">
                 <span class="time-sep font-space-mono">h</span>
               </div>
+              <span class="error-text font-space-mono" *ngIf="getError('allocatedCodingDays') || getError('allocatedCodingHours')">
+                Days: 0–30, hours: 0–23
+              </span>
             </div>
           </div>
         </div>
 
-        <!-- TEAM SETTINGS -->
+        <!-- ─── TEAM SETTINGS ─── -->
         <div class="section">
           <h3 class="section-title font-space-mono">> Team Settings</h3>
           <div class="form-row double">
             <div class="form-group">
               <label class="font-space-mono">MAXIMUM TEAMS *</label>
-              <input type="number" formControlName="maxTeams" class="form-input font-space-mono" placeholder="30" min="1">
+              <input type="number"
+                     formControlName="maxTeams"
+                     class="form-input font-space-mono"
+                     [ngClass]="fieldClass('maxTeams')"
+                     placeholder="30" min="1">
+              <span class="error-text font-space-mono" *ngIf="getError('maxTeams')">{{ getError('maxTeams') }}</span>
             </div>
 
             <div class="form-group">
               <label class="font-space-mono">MAX MEMBERS PER TEAM *</label>
-              <input type="number" formControlName="maxTeamMembers" class="form-input font-space-mono" placeholder="4" min="1">
+              <input type="number"
+                     formControlName="maxTeamMembers"
+                     class="form-input font-space-mono"
+                     [ngClass]="fieldClass('maxTeamMembers')"
+                     placeholder="4" min="1">
+              <span class="error-text font-space-mono" *ngIf="getError('maxTeamMembers')">{{ getError('maxTeamMembers') }}</span>
             </div>
           </div>
         </div>
@@ -122,9 +179,14 @@
 
     <!-- FOOTER -->
     <div class="modal-footer">
-      <button class="btn-cancel font-space-mono" (click)="onClose()">Cancel</button>
-      <button class="btn-submit font-space-mono" (click)="onSubmit()" [disabled]="isSubmitting">
-        {{ isSubmitting ? 'Creating...' : 'Create Hackathon' }}
+      <button class="btn-cancel font-space-mono" (click)="onClose()" [disabled]="isSubmitting">Cancel</button>
+      <button class="btn-submit font-space-mono"
+              (click)="onSubmit()"
+              [disabled]="isSubmitting">
+        <span *ngIf="!isSubmitting">Create Hackathon</span>
+        <span *ngIf="isSubmitting" class="loading-text">
+          <span class="dot-1">.</span><span class="dot-2">.</span><span class="dot-3">.</span> Creating
+        </span>
       </button>
     </div>
 

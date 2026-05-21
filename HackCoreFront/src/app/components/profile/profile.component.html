@@ -2,7 +2,6 @@
 
   <aside class="sidebar">
     <ng-container *ngIf="userProfile">
-
       <div class="user-info">
         <div class="avatar-large" [style.background]="userProfile.avatarGradient">
           <span class="font-space-mono">{{ getInitials() }}</span>
@@ -30,14 +29,11 @@
           </svg>
           Account Settings
         </button>
-        <button class="btn-logout" (click)="logout()">
-          Log Out
-        </button>
+        <button class="btn-logout" (click)="logout()">Log Out</button>
       </div>
-
     </ng-container>
 
-    <div *ngIf="!userProfile" class="loading-state font-space-mono text-neon" style="text-align: center; margin-top: 2rem;">
+    <div *ngIf="!userProfile" class="loading-state font-space-mono text-neon" style="text-align:center; margin-top:2rem;">
       > Loading profile... <span class="cursor-blink">_</span>
     </div>
   </aside>
@@ -49,8 +45,8 @@
 
     <div class="controls-row font-space-mono">
       <div class="filters">
-        <button [class.active]="filter() === 'All'" (click)="setFilter('All')">All</button>
-        <button [class.active]="filter() === 'Organizer'" (click)="setFilter('Organizer')">Organizer</button>
+        <button [class.active]="filter() === 'All'"         (click)="setFilter('All')">All</button>
+        <button [class.active]="filter() === 'Organizer'"   (click)="setFilter('Organizer')">Organizer</button>
         <button [class.active]="filter() === 'Participant'" (click)="setFilter('Participant')">Participant</button>
       </div>
 
@@ -80,12 +76,9 @@
       } @else {
         @for (hack of filteredHackathons(); track hack.id) {
           <div class="hack-card" (click)="openDetailModal(hack.id)">
-
             <div class="hack-info">
               <h3 class="font-space-mono">{{ hack.name }}</h3>
-
               <div class="meta-row">
-                <!-- Date Icon & Text -->
                 <span class="meta-item">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -95,8 +88,6 @@
                   </svg>
                   {{ hack.date }}
                 </span>
-
-                <!-- Participants Icon & Text -->
                 <span class="meta-item">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -108,22 +99,17 @@
                 </span>
               </div>
             </div>
-
             <div class="hack-badges font-space-mono">
-              <!-- Статус Бейдж -->
               <span class="badge" [ngClass]="{
-                'status-upcoming': hack.status === 'Upcoming',
-                'status-progress': hack.status === 'In Progress',
+                'status-upcoming':  hack.status === 'Upcoming',
+                'status-progress':  hack.status === 'In Progress',
                 'status-completed': hack.status === 'Completed'
               }">{{ hack.status }}</span>
-
-              <!-- Роль Бейдж -->
               <span class="badge role-badge" [ngClass]="{
-                'role-organizer': hack.role === 'Organizer',
+                'role-organizer':   hack.role === 'Organizer',
                 'role-participant': hack.role === 'Participant'
               }">{{ hack.role }}</span>
             </div>
-
           </div>
         }
       }
@@ -131,6 +117,7 @@
   </main>
 </div>
 
+<!-- ─── Modals ───────────────────────────────────────────────────────────────── -->
 <app-settings-modal
   [isOpen]="isSettingsModalOpen"
   [userProfile]="userProfile"
@@ -141,13 +128,13 @@
 <app-create-hackathon-modal
   [isOpen]="isCreateModalOpen"
   (close)="closeCreateModal()"
-  (create)="onCreateHackathon($event)">
+  (create)="onHackathonCreated()">
 </app-create-hackathon-modal>
 
 <app-enter-hackathon-modal
   [isOpen]="isEnterModalOpen"
   (close)="closeEnterModal()"
-  (join)="onJoinHackathon($event)">
+  (joined)="onHackathonJoined()">
 </app-enter-hackathon-modal>
 
 <app-hackathon-detail-modal

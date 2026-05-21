@@ -5,28 +5,80 @@ $gray-text: #8B92A5;
 $border-color: rgba(139, 146, 165, 0.3);
 $error-color: #FF5F56;
 
+/* ─── Глобальні нотифікації ──────────────────────────────────────────────────── */
+.server-error,
+.server-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  animation: fadeInBanner 0.3s ease;
+
+  .err-icon { flex-shrink: 0; }
+}
+
+.server-error {
+  background: rgba(255, 95, 86, 0.08);
+  border: 1px solid rgba(255, 95, 86, 0.35);
+  border-left: 3px solid $error-color;
+  color: $error-color;
+}
+
+.server-success {
+  background: rgba(0, 255, 102, 0.06);
+  border: 1px solid rgba(0, 255, 102, 0.3);
+  border-left: 3px solid $neon-green;
+  color: $neon-green;
+}
+
+/* ─── Крос-поле банери ────────────────────────────────────────────────────────── */
+.field-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  animation: fadeInBanner 0.2s ease;
+
+  .err-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    font-size: 0.7rem;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  &.error-banner {
+    background: rgba(255, 95, 86, 0.07);
+    border: 1px dashed rgba(255, 95, 86, 0.4);
+    color: $error-color;
+    .err-icon { background: $error-color; color: $dark-bg; }
+  }
+}
+
+/* ─── Modal ─────────────────────────────────────────────────────────────────── */
 .modal-overlay {
-  position: fixed;
-  inset: 0;
+  position: fixed; inset: 0;
   background: rgba(13, 13, 18, 0.85);
   backdrop-filter: blur(5px);
   z-index: 1000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: flex; justify-content: center; align-items: center;
   padding: 1rem;
 }
 
 .modal-content {
   background: $dark-card;
-  width: 100%;
-  max-width: 720px;
-  max-height: 90vh;
+  width: 100%; max-width: 720px; max-height: 90vh;
   border-radius: 16px;
   border: 1px solid rgba(0, 255, 102, 0.3);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  display: flex; flex-direction: column; overflow: hidden;
   box-shadow: 0 0 30px rgba(0, 255, 102, 0.05);
   animation: slideUp 0.3s ease-out;
 }
@@ -35,67 +87,38 @@ $error-color: #FF5F56;
   padding: 1.5rem 2rem;
   background: $dark-card;
   border-bottom: 1px solid rgba(139, 146, 165, 0.2);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display: flex; justify-content: space-between; align-items: center;
 
-  .title-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-
-    h2 {
-      margin: 0;
-      color: #fff;
-      font-size: 1.5rem;
-      font-weight: 700;
-    }
-  }
+  .title-wrapper { display: flex; align-items: center; gap: 0.75rem; }
+  h2 { margin: 0; color: #fff; font-size: 1.5rem; font-weight: 700; }
 
   .close-btn {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: transform 0.2s;
-    &:hover {
-      transform: scale(1.1);
-      svg { stroke: $neon-green; }
-    }
+    background: transparent; border: none; cursor: pointer; transition: transform 0.2s;
+    &:hover { transform: scale(1.1); svg { stroke: $neon-green; } }
   }
 }
 
 .modal-body {
   padding: 2rem;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 
   &::-webkit-scrollbar { width: 6px; }
   &::-webkit-scrollbar-track { background: rgba(139, 146, 165, 0.1); }
   &::-webkit-scrollbar-thumb { background: rgba(0, 255, 102, 0.3); border-radius: 4px; }
 }
 
-.create-form {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
+.create-form { display: flex; flex-direction: column; gap: 2rem; }
 
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-
-  .section-title {
-    margin: 0;
-    color: #fff;
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
+  display: flex; flex-direction: column; gap: 1rem;
+  .section-title { margin: 0; color: #fff; font-size: 1.125rem; font-weight: 700; }
 }
 
 .form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  display: flex; flex-direction: column; gap: 0.375rem;
 
   label {
     color: $gray-text;
@@ -109,15 +132,11 @@ $error-color: #FF5F56;
     border: 1px solid $border-color;
     border-radius: 4px;
     padding: 0.75rem 1rem;
-    color: #fff;
-    font-size: 1rem;
+    color: #fff; font-size: 1rem;
     outline: none;
-    transition: border-color 0.3s;
+    transition: border-color 0.25s, box-shadow 0.25s;
 
-    /* Встановлено прозорість для placeholders */
-    &::placeholder {
-      color: rgba(139, 146, 165, 0.4);
-    }
+    &::placeholder { color: rgba(139, 146, 165, 0.4); }
 
     &:focus {
       border-color: $neon-green;
@@ -125,184 +144,153 @@ $error-color: #FF5F56;
     }
 
     &::-webkit-calendar-picker-indicator {
-      filter: invert(1);
-      opacity: 0.6;
-      cursor: pointer;
+      filter: invert(1); opacity: 0.6; cursor: pointer;
     }
+
+    /* Валідаційні стани */
+    &.input-error {
+      border-color: $error-color;
+      box-shadow: 0 0 0 1px rgba(255, 95, 86, 0.12);
+      &:focus { border-color: $error-color; }
+    }
+
+    &.input-success { border-color: rgba(0, 255, 102, 0.4); }
   }
 
-  .textarea {
-    resize: vertical;
-    min-height: 100px;
+  .textarea { resize: vertical; min-height: 100px; }
+
+  /* Рядок помилки + лічильник символів */
+  .field-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    min-height: 1rem;
   }
 
   .error-text {
     color: $error-color;
-    font-size: 0.75rem;
-    margin-top: -0.25rem;
+    font-size: 0.725rem;
+    letter-spacing: 0.03em;
+    display: flex; align-items: center; gap: 0.25rem;
+    animation: fadeInBanner 0.2s ease;
+
+    &::before {
+      content: '!';
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 13px; height: 13px; background: $error-color; color: $dark-bg;
+      border-radius: 50%; font-size: 0.6rem; font-weight: 900; flex-shrink: 0;
+    }
+  }
+
+  .char-count {
+    color: rgba(139, 146, 165, 0.5);
+    font-size: 0.7rem;
+    margin-left: auto;
+    padding-left: 0.5rem;
+    flex-shrink: 0;
+    &.over { color: $error-color; }
   }
 }
 
 .form-row {
-  display: flex;
-  gap: 1rem;
-
+  display: flex; gap: 1rem;
   &.double > .form-group { flex: 1; }
   &.triple > .form-group { flex: 1; }
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-  }
+  @media (max-width: 600px) { flex-direction: column; }
 }
 
 .coding-time-inputs {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  display: flex; align-items: center; gap: 0.5rem;
+  .form-input { width: 100%; text-align: center; padding: 0.75rem 0.5rem; }
+  .time-sep { color: $gray-text; font-weight: bold; }
 
-  .form-input {
-    width: 100%;
-    text-align: center;
-    padding: 0.75rem 0.5rem;
-  }
-  .time-sep {
-    color: $gray-text;
-    font-weight: bold;
-  }
+  &.coding-error .form-input { border-color: $error-color; }
 }
 
-/* Color Picker Row */
+/* ─── Color Picker ──────────────────────────────────────────────────────────── */
 .color-picker-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  align-items: center;
+  display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
 
   .color-btn {
-    width: 64px;
-    height: 64px;
-    border-radius: 8px;
+    width: 64px; height: 64px; border-radius: 8px;
     border: 1.6px solid rgba(139, 146, 165, 0.2);
-    cursor: pointer;
-    position: relative;
-    transition: transform 0.2s, box-shadow 0.3s;
+    cursor: pointer; position: relative; transition: transform 0.2s, box-shadow 0.3s;
 
     &:hover { transform: translateY(-2px); }
-
-    /* Змінено на світіння кольором (glowing) */
-    &.active {
-      box-shadow: 0 0 15px currentColor;
-      border-color: currentColor;
-      transform: scale(1.05);
-    }
+    &.active { box-shadow: 0 0 15px currentColor; border-color: currentColor; transform: scale(1.05); }
 
     .check-icon {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 26px;
-      height: 26px;
-      background: #fff;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      font-size: 14px;
-      color: #0D0D12;
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; background: #fff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 14px; color: #0D0D12;
     }
   }
 
   .custom-color-btn {
-    width: 64px;
-    height: 64px;
-    border-radius: 8px;
+    width: 64px; height: 64px; border-radius: 8px;
     background: linear-gradient(135deg, rgba(139, 146, 165, 0.1), rgba(139, 146, 165, 0.05));
     border: 1.6px solid rgba(139, 146, 165, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; overflow: hidden; transition: transform 0.2s;
 
-    input[type="color"] {
-      position: absolute;
-      opacity: 0;
-      width: 100%;
-      height: 100%;
-      cursor: pointer;
-    }
-
-    &.active {
-      transform: scale(1.05);
-      border: none; /* Бордер емулюється через box-shadow в HTML */
-    }
+    input[type="color"] { position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    &.active { transform: scale(1.05); border: none; }
 
     .check-icon {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 26px;
-      height: 26px;
-      background: #fff;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      font-size: 14px;
-      color: #0D0D12;
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; background: #fff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 14px; color: #0D0D12;
     }
   }
 }
 
+/* ─── Footer ────────────────────────────────────────────────────────────────── */
 .modal-footer {
   padding: 1.5rem 2rem;
   background: $dark-card;
   border-top: 1px solid rgba(139, 146, 165, 0.2);
-  display: flex;
-  gap: 1rem;
+  display: flex; gap: 1rem;
 
   .btn-cancel {
-    flex: 1;
-    max-width: 180px;
-    background: $dark-bg;
-    border: 1px solid $border-color;
-    border-radius: 4px;
-    color: #fff;
-    padding: 1rem;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: all 0.3s;
-    &:hover { border-color: #fff; }
+    flex: 1; max-width: 180px;
+    background: $dark-bg; border: 1px solid $border-color; border-radius: 4px;
+    color: #fff; padding: 1rem; font-size: 1rem; cursor: pointer; transition: all 0.3s;
+    &:hover:not(:disabled) { border-color: #fff; }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
   }
 
   .btn-submit {
     flex: 2;
-    background: $neon-green;
-    border: none;
-    border-radius: 4px;
-    color: $dark-bg;
-    padding: 1rem;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.3s;
-    &:hover:not(:disabled) {
-      box-shadow: 0 0 20px rgba(0, 255, 102, 0.4);
-    }
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    background: $neon-green; border: none; border-radius: 4px;
+    color: $dark-bg; padding: 1rem; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.3s;
+
+    &:hover:not(:disabled) { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .loading-text {
+      display: inline-flex; align-items: center; gap: 2px;
+      .dot-1, .dot-2, .dot-3 { animation: dotBlink 1.2s infinite; }
+      .dot-2 { animation-delay: 0.2s; }
+      .dot-3 { animation-delay: 0.4s; }
     }
   }
 }
 
+/* ─── Keyframes ─────────────────────────────────────────────────────────────── */
 @keyframes slideUp {
   from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInBanner {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dotBlink {
+  0%, 80%, 100% { opacity: 0; }
+  40%           { opacity: 1; }
 }

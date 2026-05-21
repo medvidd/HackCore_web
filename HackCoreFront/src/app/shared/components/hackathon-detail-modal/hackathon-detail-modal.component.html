@@ -1,4 +1,4 @@
-<div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
+<div class="modal-overlay" *ngIf="isOpen" (click)="confirmMode ? null : onClose()" >
   <div class="modal-content" (click)="$event.stopPropagation()" *ngIf="hackDetail">
 
     <!-- DYNAMIC HEADER -->
@@ -38,7 +38,7 @@
         </div>
       </div>
 
-      <button class="close-btn" (click)="onClose()">
+      <button class="close-btn" (click)="onClose()" [disabled]="isActionLoading">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -114,21 +114,50 @@
 
     <!-- FOOTER ACTIONS -->
     <div class="modal-footer">
-      <button class="btn-enter font-space-mono" (click)="onEnter()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-        Enter Hackathon
-      </button>
 
-      <button class="btn-danger font-space-mono" (click)="onLeaveOrDelete()">
-        <ng-container *ngIf="hackDetail.userRole === 'Manager' || hackDetail.userRole === 'Admin'">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-          Delete Event
-        </ng-container>
-        <ng-container *ngIf="hackDetail.userRole === 'Participant'">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-          Leave Event
-        </ng-container>
-      </button>
+      <!-- Confirm panel (replaces buttons when active) -->
+      <div class="confirm-panel font-space-mono" *ngIf="confirmMode" [class.confirm-panel--danger]="true">
+        <div class="confirm-panel__inner">
+          <div class="confirm-panel__icon">
+            <svg *ngIf="confirmMode === 'delete'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF3366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <svg *ngIf="confirmMode === 'leave'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF3366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          </div>
+          <div class="confirm-panel__text">
+            <span class="confirm-panel__title">
+              {{ confirmMode === 'delete' ? '[WARNING] Delete this hackathon?' : '[WARNING] Leave this hackathon?' }}
+            </span>
+            <span class="confirm-panel__sub">
+              {{ confirmMode === 'delete' ? 'This action cannot be undone. All data will be lost.' : 'You will lose access to this event.' }}
+            </span>
+          </div>
+        </div>
+        <div class="confirm-panel__actions">
+          <button class="btn-cancel-inline" (click)="cancelConfirm()" [disabled]="isActionLoading">Cancel</button>
+          <button class="btn-danger-solid" (click)="executeAction()" [disabled]="isActionLoading">
+            {{ isActionLoading ? 'Processing...' : (confirmMode === 'delete' ? 'Delete' : 'Leave') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Normal footer buttons -->
+      <ng-container *ngIf="!confirmMode">
+        <button class="btn-enter font-space-mono" (click)="onEnter()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+          Enter Hackathon
+        </button>
+
+        <button class="btn-danger font-space-mono" (click)="onLeaveOrDelete()">
+          <ng-container *ngIf="hackDetail.userRole === 'Manager' || hackDetail.userRole === 'Admin'">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            Delete Event
+          </ng-container>
+          <ng-container *ngIf="hackDetail.userRole === 'Participant'">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            Leave Event
+          </ng-container>
+        </button>
+      </ng-container>
+
     </div>
 
   </div>

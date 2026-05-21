@@ -4,340 +4,177 @@ $dark-bg: #0D0D12;
 $dark-card: #1A1A24;
 $gray-text: #8B92A5;
 $red-text: #FF3366;
+$error-color: #FF5F56;
+$warning-color: #FFBD2E;
 $border-color: rgba(139, 146, 165, 0.15);
+
+.text-neon    { color: $neon-green; }
+.text-danger  { color: $error-color; font-weight: 700; }
+.text-warning { color: $warning-color; font-weight: 700; }
 
 .profile-container {
   display: flex;
-  min-height: calc(100vh - 73px); /* Висота екрану мінус Header */
+  min-height: calc(100vh - 73px);
   background-color: $dark-bg;
   color: #fff;
-
-  @media (max-width: 968px) {
-    flex-direction: column;
-  }
+  @media (max-width: 968px) { flex-direction: column; }
 }
 
-/* ================= ЛІВА ПАНЕЛЬ (SIDEBAR) ================= */
+/* ─── Sidebar ─────────────────────────────────────────────────────────────── */
 .sidebar {
-  width: 380px;
-  border-right: 1px solid $border-color;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-
-  @media (max-width: 968px) {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid $border-color;
-  }
+  width: 380px; border-right: 1px solid $border-color; padding: 2rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+  @media (max-width: 968px) { width: 100%; border-right: none; border-bottom: 1px solid $border-color; }
 }
 
 .user-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 1rem;
-
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem;
   .avatar-large {
-    width: 128px;
-    height: 128px;
+    width: 128px; height: 128px;
     background: linear-gradient(135deg, #00FF66 0%, #00CC52 50%, #00FF66 100%);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    span {
-      color: $dark-bg;
-      font-size: 3rem;
-      font-weight: 700;
-    }
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    span { color: $dark-bg; font-size: 3rem; font-weight: 700; }
   }
-
-  h2 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-  }
-
-  .email {
-    color: $gray-text;
-    font-size: 0.875rem;
-    margin: 0;
-  }
+  h2 { font-size: 1.5rem; font-weight: 700; margin: 0; }
+  .email { color: $gray-text; font-size: 0.875rem; margin: 0; }
 }
 
 .stats-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
   .stat-box {
-    background: $dark-card;
-    border: 1px solid rgba(0, 255, 102, 0.2);
-    border-radius: 8px;
-    padding: 1rem;
-    text-align: center;
-
-    .stat-number {
-      color: $neon-green;
-      font-size: 1.875rem;
-      font-weight: 700;
-      margin-bottom: 0.25rem;
-    }
-
-    .stat-label {
-      color: $gray-text;
-      font-size: 0.75rem;
-    }
+    background: $dark-card; border: 1px solid rgba(0, 255, 102, 0.2);
+    border-radius: 8px; padding: 1rem; text-align: center;
+    .stat-number { color: $neon-green; font-size: 1.875rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .stat-label  { color: $gray-text; font-size: 0.75rem; }
   }
 }
 
 .sidebar-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-
+  display: flex; flex-direction: column; gap: 1rem;
   button {
-    width: 100%;
-    padding: 0.75rem;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: all 0.3s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
+    width: 100%; padding: 0.75rem; border-radius: 8px;
+    font-weight: 700; font-size: 1rem; cursor: pointer; transition: all 0.3s;
+    display: flex; align-items: center; justify-content: center; gap: 0.75rem;
   }
-
   .btn-settings {
-    background: $dark-card;
-    border: 1px solid rgba(139, 146, 165, 0.3);
-    color: #fff;
-
+    background: $dark-card; border: 1px solid rgba(139, 146, 165, 0.3); color: #fff;
     &:hover { border-color: $neon-green; }
   }
-
   .btn-logout {
-    background: transparent;
-    border: 1px solid rgba(255, 51, 102, 0.3);
-    color: $red-text;
-
+    background: transparent; border: 1px solid rgba(255, 51, 102, 0.3); color: $red-text;
     &:hover { background: rgba(255, 51, 102, 0.05); }
   }
 }
 
-/* ================= ПРАВА ПАНЕЛЬ (MAIN CONTENT) ================= */
+/* ─── Main Content ────────────────────────────────────────────────────────── */
 .main-content {
-  flex: 1;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  flex: 1; padding: 2rem; display: flex; flex-direction: column; gap: 1.5rem;
 }
 
-.main-header {
-  h1 {
-    font-size: 1.875rem;
-    font-weight: 500;
-    margin: 0;
-  }
-}
+.main-header h1 { font-size: 1.875rem; font-weight: 500; margin: 0; }
 
 .controls-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
 
   .filters {
-    display: flex;
-    gap: 0.5rem;
-
+    display: flex; gap: 0.5rem;
     button {
-      padding: 0.5rem 1rem;
-      border-radius: 8px;
-      background: $dark-card;
-      border: 1px solid rgba(139, 146, 165, 0.3);
-      color: $gray-text;
-      cursor: pointer;
-      transition: all 0.3s;
-
+      padding: 0.5rem 1rem; border-radius: 8px; background: $dark-card;
+      border: 1px solid rgba(139, 146, 165, 0.3); color: $gray-text; cursor: pointer; transition: all 0.3s;
       &:hover { border-color: $neon-green; color: #fff; }
-      &.active {
-        background: $neon-green;
-        color: $dark-bg;
-        border-color: $neon-green;
-        font-weight: 700;
-      }
+      &.active { background: $neon-green; color: $dark-bg; border-color: $neon-green; font-weight: 700; }
     }
   }
 
   .actions {
-    display: flex;
-    gap: 0.75rem;
-
+    display: flex; gap: 0.75rem;
     button {
-      padding: 0.5rem 1.25rem;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      transition: all 0.3s;
+      padding: 0.5rem 1.25rem; border-radius: 8px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 0.5rem; transition: all 0.3s;
     }
-
     .btn-outline-neon {
-      background: transparent;
-      border: 1px solid $neon-green;
-      color: $neon-green;
+      background: transparent; border: 1px solid $neon-green; color: $neon-green;
       &:hover { background: rgba(0, 255, 102, 0.1); }
     }
-
     .btn-solid-neon {
-      background: $neon-green;
-      border: none;
-      color: $dark-bg;
+      background: $neon-green; border: none; color: $dark-bg;
       &:hover { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
     }
   }
 }
 
-/* ================= СПИСОК ХАКАТОНІВ ================= */
+/* ─── Hack Cards ──────────────────────────────────────────────────────────── */
 .hackathons-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-
-  .empty-state {
-    text-align: center;
-    padding: 3rem;
-    color: $gray-text;
-  }
+  display: flex; flex-direction: column; gap: 1rem;
+  .empty-state { text-align: center; padding: 3rem; color: $gray-text; }
 }
 
 .hack-card {
-  background: $dark-card;
-  border: 1px solid rgba(139, 146, 165, 0.2);
-  border-radius: 12px;
-  padding: 1.5rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  transition: all 0.3s ease;
-  cursor: pointer;
+  background: $dark-card; border: 1px solid rgba(139, 146, 165, 0.2);
+  border-radius: 12px; padding: 1.5rem;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  transition: all 0.3s ease; cursor: pointer;
 
-  &:hover {
-    border-color: $neon-green;
-    box-shadow: 0 0 15px rgba(0, 255, 102, 0.05);
-    h3 { color: $neon-green; }
-  }
+  &:hover { border-color: $neon-green; box-shadow: 0 0 15px rgba(0, 255, 102, 0.05); h3 { color: $neon-green; } }
 
   .hack-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-
-    h3 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #fff;
-      margin: 0;
-      line-height: 1.4;
-      transition: color 0.3s;
-    }
-
+    display: flex; flex-direction: column; gap: 0.75rem;
+    h3 { font-size: 1.25rem; font-weight: 700; color: #fff; margin: 0; line-height: 1.4; transition: color 0.3s; }
     .meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.5rem;
-      color: $gray-text;
-      font-family: 'Inter', sans-serif; /* Як у Figma */
-      font-size: 0.875rem;
-      line-height: 1.4;
-
-      .meta-item {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-
-        svg {
-          color: $gray-text;
-        }
-      }
+      display: flex; flex-wrap: wrap; gap: 1.5rem; color: $gray-text;
+      font-family: 'Inter', sans-serif; font-size: 0.875rem; line-height: 1.4;
+      .meta-item { display: flex; align-items: center; gap: 0.5rem; }
     }
   }
 
-  /* Бейджі (Статуси та Ролі) */
   .hack-badges {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.5rem;
-
+    display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
     .badge {
-      padding: 0.25rem 0.8rem;
-      border-radius: 9999px; /* Ідеальний Pill-shape */
-      font-size: 0.75rem;
-      line-height: 1.2;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
+      padding: 0.25rem 0.8rem; border-radius: 9999px; font-size: 0.75rem; line-height: 1.2;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
     }
-
-    /* --- СТАТУСИ --- */
-    .status-upcoming {
-      color: $neon-cyan;
-      background: rgba(0, 229, 255, 0.1);
-      border: 1px solid rgba(0, 229, 255, 0.3);
-    }
-
-    .status-progress {
-      color: $neon-green;
-      background: rgba(0, 255, 102, 0.1);
-      border: 1px solid rgba(0, 255, 102, 0.3);
-    }
-
-    .status-completed {
-      color: $gray-text;
-      background: rgba(139, 146, 165, 0.1);
-      border: 1px solid rgba(139, 146, 165, 0.3);
-    }
-
-    /* --- РОЛІ --- */
-    .role-badge {
-      font-weight: 700;
-    }
-
-    .role-organizer {
-      color: $neon-green;
-      background: rgba(0, 255, 102, 0.1);
-      border: 1px solid rgba(0, 255, 102, 0.3);
-    }
-
-    .role-participant {
-      color: $gray-text;
-      background: rgba(139, 146, 165, 0.1);
-      border: 1px solid rgba(139, 146, 165, 0.3);
-    }
+    .status-upcoming  { color: $neon-cyan;  background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); }
+    .status-progress  { color: $neon-green; background: rgba(0,255,102,0.1); border: 1px solid rgba(0,255,102,0.3); }
+    .status-completed { color: $gray-text;  background: rgba(139,146,165,0.1); border: 1px solid rgba(139,146,165,0.3); }
+    .role-badge { font-weight: 700; }
+    .role-organizer   { color: $neon-green; background: rgba(0,255,102,0.1); border: 1px solid rgba(0,255,102,0.3); }
+    .role-participant { color: $gray-text;  background: rgba(139,146,165,0.1); border: 1px solid rgba(139,146,165,0.3); }
   }
 
-  /* Адаптивність для мобільних */
   @media (max-width: 600px) {
-    flex-direction: column;
-    gap: 1.25rem;
-
-    .hack-badges {
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-start;
-    }
+    flex-direction: column; gap: 1.25rem;
+    .hack-badges { flex-direction: row; align-items: center; justify-content: flex-start; }
   }
+}
+
+/* ─── Misc ────────────────────────────────────────────────────────────────── */
+.cursor-blink {
+  display: inline-block;
+  animation: blink 1s step-end infinite;
+}
+
+/* ─── Keyframes ───────────────────────────────────────────────────────────── */
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes confirmSlideUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+@keyframes fadeInBanner {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@keyframes dotBlink {
+  0%, 80%, 100% { opacity: 0; }
+  40%           { opacity: 1; }
 }

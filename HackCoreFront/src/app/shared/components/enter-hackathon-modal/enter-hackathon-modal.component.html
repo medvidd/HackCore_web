@@ -1,7 +1,6 @@
 <div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
   <div class="modal-content" (click)="$event.stopPropagation()">
 
-    <!-- Animated Scanline Background -->
     <div class="scanline-bg"></div>
 
     <!-- HEADER -->
@@ -13,7 +12,7 @@
         </svg>
         <h2 class="font-orbitron">Join Hackathon</h2>
       </div>
-      <button class="close-btn" (click)="onClose()">
+      <button class="close-btn" (click)="onClose()" [disabled]="isLoading">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -23,11 +22,12 @@
 
     <!-- BODY -->
     <div class="modal-body relative-z">
-      <!-- Code Input Area -->
+
+      <!-- ─── Code Input Area ─── -->
       <div class="code-section">
         <label class="font-space-mono">ACCESS CODE</label>
 
-        <div class="inputs-container">
+        <div class="inputs-container" [class.error-state]="joinState === 'error'" [class.success-state]="joinState === 'success'">
           <input *ngFor="let char of codeArray; let i = index; trackBy: trackByIndex"
                  #codeInput
                  type="text"
@@ -36,14 +36,31 @@
                  (input)="onInput($event, i)"
                  (keydown)="onKeyDown($event, i)"
                  (paste)="onPaste($event)"
-                 class="code-box font-space-mono text-neon" />
+                 [readonly]="isLoading || joinState === 'success'"
+                 class="code-box font-space-mono text-neon"
+                 [class.box-error]="joinState === 'error'"
+                 [class.box-success]="joinState === 'success'" />
         </div>
 
         <p class="subtitle font-space-mono">Paste or type your 10-character code</p>
       </div>
 
-      <!-- Info Tip -->
-      <div class="info-tip">
+      <!-- ─── Feedback повідомлення ─── -->
+      <div class="feedback-error font-space-mono" *ngIf="errorMsg">
+        <span class="fb-icon err-icon">⚠</span>
+        <div class="fb-text">
+          <span>{{ errorMsg }}</span>
+          <span class="fb-hint">Перевірте код та спробуйте ще раз.</span>
+        </div>
+      </div>
+
+      <div class="feedback-success font-space-mono" *ngIf="successMsg">
+        <span class="fb-icon">✓</span>
+        <span>{{ successMsg }}</span>
+      </div>
+
+      <!-- ─── Info Tip (ховається при помилці/успіху) ─── -->
+      <div class="info-tip" *ngIf="joinState === 'idle'">
         <div class="pulsing-dot"></div>
         <p class="font-space-mono">
           <span class="text-white">Tip:</span> The join code is case-insensitive and contains only letters and numbers.
@@ -51,21 +68,58 @@
         </p>
       </div>
 
-      <!-- Submit Button -->
+      <!-- ─── Submit Button ─── -->
       <button class="btn-submit font-space-mono"
-              [class.ready]="isComplete"
-              [disabled]="!isComplete"
+              [class.ready]="isComplete && joinState !== 'success'"
+              [class.btn-loading]="isLoading"
+              [class.btn-success]="joinState === 'success'"
+              [disabled]="!isComplete || isLoading || joinState === 'success'"
               (click)="onSubmit()">
-        <svg *ngIf="isComplete" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-          <polyline points="10 17 15 12 10 7"></polyline>
-          <line x1="15" y1="12" x2="3" y2="12"></line>
-        </svg>
-        <svg *ngIf="!isComplete" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-          <polyline points="12 5 19 12 12 19"></polyline>
-        </svg>
-        {{ isComplete ? 'Authenticate & Join' : 'Enter Code to Continue' }}
+
+        <!-- Idle: чекаємо код -->
+        <ng-container *ngIf="joinState === 'idle' && !isComplete">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+          Enter Code to Continue
+        </ng-container>
+
+        <!-- Ready: код введено -->
+        <ng-container *ngIf="joinState === 'idle' && isComplete">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          Authenticate & Join
+        </ng-container>
+
+        <!-- Loading -->
+        <ng-container *ngIf="isLoading">
+          <span class="loading-text">
+            <span class="dot-1">.</span><span class="dot-2">.</span><span class="dot-3">.</span> Authenticating
+          </span>
+        </ng-container>
+
+        <!-- Error: дозволяємо ретрай -->
+        <ng-container *ngIf="joinState === 'error'">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          Retry Authentication
+        </ng-container>
+
+        <!-- Success -->
+        <ng-container *ngIf="joinState === 'success'">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Access Granted
+        </ng-container>
+
       </button>
 
     </div>
@@ -73,8 +127,8 @@
     <!-- TERMINAL FOOTER STATUS -->
     <div class="modal-footer terminal-footer relative-z font-space-mono">
       <span class="text-neon">status:</span>
-      <span class="text-gray ml-2">{{ isComplete ? 'ready' : enteredCount + '/10 characters entered' }}</span>
-      <span class="blinking-cursor"></span>
+      <span class="status-text ml-2" [ngClass]="statusClass">{{ statusText }}</span>
+      <span class="blinking-cursor" *ngIf="joinState !== 'success'"></span>
     </div>
 
   </div>
