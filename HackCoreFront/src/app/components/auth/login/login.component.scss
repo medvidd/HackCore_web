@@ -3,6 +3,32 @@ $dark-bg: #0D0D12;
 $dark-card: #1A1A24;
 $gray-text: #8B92A5;
 $border-color: rgba(139, 146, 165, 0.2);
+$error-color: #FF5F56;
+
+/* ─── Серверна помилка ─── */
+.server-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  background: rgba(255, 95, 86, 0.08);
+  border: 1px solid rgba(255, 95, 86, 0.4);
+  border-left: 3px solid $error-color;
+  border-radius: 4px;
+  color: $error-color;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  animation: fadeInTerminal 0.3s ease;
+
+  &.blocked {
+    border-color: rgba(255, 189, 46, 0.5);
+    border-left-color: #FFBD2E;
+    background: rgba(255, 189, 46, 0.06);
+    color: #FFBD2E;
+  }
+
+  .err-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+}
 
 .auth-container {
   display: flex;
@@ -12,7 +38,7 @@ $border-color: rgba(139, 146, 165, 0.2);
   width: 100%;
 }
 
-/* ================= ЛІВА ЧАСТИНА (ВІЗУАЛ) ================= */
+/* ─── Left visuals ─── */
 .auth-visuals {
   flex: 1;
   position: relative;
@@ -21,400 +47,253 @@ $border-color: rgba(139, 146, 165, 0.2);
   justify-content: center;
   align-items: center;
   overflow: hidden;
-
-  @media (max-width: 968px) {
-    display: none; // Ховаємо візуал на мобільних
-  }
+  @media (max-width: 968px) { display: none; }
 
   .logo {
-    position: absolute;
-    top: 2rem;
-    left: 2rem;
-    font-size: 1.5rem;
-    text-decoration: none;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-
+    position: absolute; top: 2rem; left: 2rem;
+    font-size: 1.5rem; text-decoration: none; z-index: 10;
+    display: flex; align-items: center;
     .cursor-blink {
-      display: inline-block;
-      width: 8px; height: 20px;
-      background: $neon-green;
-      margin-left: 6px;
+      display: inline-block; width: 8px; height: 20px;
+      background: $neon-green; margin-left: 6px;
       animation: neon-pulse 1.5s ease-in-out infinite alternate;
     }
   }
 
   .grid-background {
-    position: absolute;
-    inset: 0;
-    opacity: 0.1;
+    position: absolute; inset: 0; opacity: 0.1;
     background-image:
       linear-gradient(rgba(0, 255, 102, 0.2) 1px, transparent 1px),
       linear-gradient(90deg, rgba(0, 255, 102, 0.2) 1px, transparent 1px);
     background-size: 50px 50px;
   }
 
-  /* --- Радар / Глобус --- */
   .brackets-container {
-    position: relative;
-    width: 440px;
-    height: 440px;
-    margin-top: -3rem; // Піднімаємо всю геометрію трохи вище по екрану
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: relative; width: 440px; height: 440px;
+    margin-top: -3rem;
+    display: flex; align-items: center; justify-content: center;
 
     .bracket {
-      position: absolute;
-      width: 80px; height: 80px;
+      position: absolute; width: 80px; height: 80px;
       border: 1.6px solid rgba(0, 255, 102, 0.2);
-
-      &.top-left { top: 0; left: 0; border-right: none; border-bottom: none; }
-      &.top-right { top: 0; right: 0; border-left: none; border-bottom: none; }
-      &.bottom-left { bottom: 0; left: 0; border-right: none; border-top: none; }
-      &.bottom-right { bottom: 0; right: 0; border-left: none; border-top: none; }
+      &.top-left    { top: 0; left: 0;   border-right: none; border-bottom: none; }
+      &.top-right   { top: 0; right: 0;  border-left: none;  border-bottom: none; }
+      &.bottom-left { bottom: 0; left: 0;  border-right: none; border-top: none; }
+      &.bottom-right{ bottom: 0; right: 0; border-left: none;  border-top: none; }
     }
 
     .system-status {
-      position: absolute;
-      bottom: -1rem; // Текст частково перекриває нижню рамку
-      left: 50%;
+      position: absolute; bottom: -1rem; left: 50%;
       transform: translateX(-50%);
-      background-color: $dark-bg; // Фон, щоб обрізати лінію рамки під текстом
-      padding: 0 1rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: max-content;
+      background-color: $dark-bg; padding: 0 1rem;
+      display: flex; flex-direction: column; align-items: center; width: max-content;
 
       .status-title {
-        font-size: 14px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 6px;
-
-        .status-dot {
-          width: 8px; height: 8px;
-          background: $neon-green;
-          border-radius: 50%;
-          animation: blink 1s infinite;
-        }
+        font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+        .status-dot { width: 8px; height: 8px; background: $neon-green; border-radius: 50%; animation: blink 1s infinite; }
       }
-
-      .status-log {
-        color: $gray-text;
-        font-size: 12px;
-        text-align: center;
-      }
+      .status-log { color: $gray-text; font-size: 12px; text-align: center; }
     }
   }
 
   .radar-globe {
-    position: relative;
-    width: 320px;
-    height: 320px;
-
-    /* Концентричні кола */
+    position: relative; width: 320px; height: 320px;
     .circle {
-      position: absolute;
-      border-radius: 50%;
+      position: absolute; border-radius: 50%;
       border: 1px solid rgba(0, 255, 102, 0.2);
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
       &.lat-1 { width: 100%; height: 100%; }
-      &.lat-2 { width: 80%; height: 80%; }
-      &.lat-3 { width: 60%; height: 60%; }
-      &.lat-4 { width: 40%; height: 40%; }
-      &.lat-5 { width: 20%; height: 20%; }
+      &.lat-2 { width: 80%;  height: 80%;  }
+      &.lat-3 { width: 60%;  height: 60%;  }
+      &.lat-4 { width: 40%;  height: 40%;  }
+      &.lat-5 { width: 20%;  height: 20%;  }
     }
-
-    /* Орбіти (3D ефект) */
     .orbit {
-      position: absolute;
-      width: 100%; height: 100%;
-      border-radius: 50%;
-      border: 1px solid rgba(0, 255, 102, 0.15);
-      top: 50%; left: 50%;
-
+      position: absolute; width: 100%; height: 100%; border-radius: 50%;
+      border: 1px solid rgba(0, 255, 102, 0.15); top: 50%; left: 50%;
       &.long-1 { transform: translate(-50%, -50%) rotateY(0deg); }
       &.long-2 { transform: translate(-50%, -50%) rotateY(45deg); }
       &.long-3 { transform: translate(-50%, -50%) rotateY(90deg); }
       &.long-4 { transform: translate(-50%, -50%) rotateY(135deg); }
     }
-
-    /* Центр */
     .center-pulse {
-      position: absolute;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       display: flex; align-items: center; justify-content: center;
-
-      .core {
-        width: 16px; height: 16px;
-        background: $neon-green;
-        border-radius: 50%;
-        animation: neon-pulse 1.5s infinite alternate;
-      }
-      .wave {
-        position: absolute;
-        width: 16px; height: 16px;
-        background: $neon-green;
-        border-radius: 50%;
-        animation: radarPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-      }
+      .core { width: 16px; height: 16px; background: $neon-green; border-radius: 50%; animation: neon-pulse 1.5s infinite alternate; }
+      .wave { position: absolute; width: 16px; height: 16px; background: $neon-green; border-radius: 50%; animation: radarPing 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
     }
-
-    /* Вузли (Сяючі точки на орбітах) */
     .node {
-      position: absolute;
-      width: 12px; height: 12px;
-      background: rgba(0, 255, 102, 0.8);
-      border-radius: 50%;
-      box-shadow: 0 0 10px $neon-green;
-
-      &.n1 { top: 10%; left: 20%; animation: pulseNode 3s infinite 0s; }
-      &.n2 { top: 30%; right: 10%; animation: pulseNode 3s infinite 0.5s; }
+      position: absolute; width: 12px; height: 12px;
+      background: rgba(0, 255, 102, 0.8); border-radius: 50%; box-shadow: 0 0 10px $neon-green;
+      &.n1 { top: 10%; left: 20%;   animation: pulseNode 3s infinite 0s; }
+      &.n2 { top: 30%; right: 10%;  animation: pulseNode 3s infinite 0.5s; }
       &.n3 { bottom: 25%; left: 15%; animation: pulseNode 3s infinite 1s; }
       &.n4 { bottom: 15%; right: 25%; animation: pulseNode 3s infinite 1.5s; }
-      &.n5 { top: 50%; left: 5%; animation: pulseNode 3s infinite 2s; }
+      &.n5 { top: 50%; left: 5%;   animation: pulseNode 3s infinite 2s; }
     }
   }
 }
 
-/* ================= ПРАВА ЧАСТИНА (ФОРМА) ================= */
+/* ─── Right form section ─── */
 .auth-form-section {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem;
-
-  .form-wrapper {
-    width: 100%;
-    max-width: 448px;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
+  flex: 1; display: flex; justify-content: center; align-items: center; padding: 2rem;
+  .form-wrapper { width: 100%; max-width: 448px; display: flex; flex-direction: column; gap: 2rem; }
 }
 
 .back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: $gray-text;
-  text-decoration: none;
-  font-size: 1rem;
-  transition: color 0.3s;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  color: $gray-text; text-decoration: none; font-size: 1rem; transition: color 0.3s;
   &:hover { color: $neon-green; }
 }
 
 .header-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-top: 1rem;
-
+  display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;
   .badge {
-    display: inline-block;
-    align-self: flex-start;
-    padding: 0.25rem 0.75rem;
-    background: rgba(0, 255, 102, 0.05); // Такий самий фон як в реєстрації
-    border: 1px solid rgba(0, 255, 102, 0.3);
-    border-radius: 4px;
-    color: $neon-green;
-    font-size: 0.875rem;
+    display: inline-block; align-self: flex-start; padding: 0.25rem 0.75rem;
+    background: rgba(0, 255, 102, 0.05); border: 1px solid rgba(0, 255, 102, 0.3);
+    border-radius: 4px; color: $neon-green; font-size: 0.875rem;
   }
-
-  h1 {
-    font-size: 3rem;
-    line-height: 1.1;
-    margin: 0;
-    font-weight: 500;
-  }
-
-  .subtitle {
-    color: $gray-text;
-    font-size: 1rem;
-    margin: 0;
-  }
+  h1 { font-size: 3rem; line-height: 1.1; margin: 0; font-weight: 500; }
+  .subtitle { color: $gray-text; font-size: 1rem; margin: 0; }
 }
 
 .login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  display: flex; flex-direction: column; gap: 1.25rem;
 
   .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    display: flex; flex-direction: column; gap: 0.375rem;
 
     label {
-      color: $gray-text;
-      font-size: 0.875rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      color: $gray-text; font-size: 0.875rem;
+      text-transform: uppercase; letter-spacing: 0.05em;
     }
 
     .input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-      background: $dark-card;
-      border: 1px solid $border-color;
-      border-radius: 4px;
-      padding: 0.75rem 1rem;
-      transition: border-color 0.3s;
+      position: relative; display: flex; align-items: center;
+      background: $dark-card; border: 1px solid $border-color;
+      border-radius: 4px; padding: 0.75rem 1rem; transition: border-color 0.25s, box-shadow 0.25s;
 
-      &:focus-within { border-color: $neon-green; }
-      &.error { border-color: #FF5F56; }
+      &:focus-within { border-color: $neon-green; box-shadow: 0 0 0 1px rgba(0, 255, 102, 0.15); }
+      &.error  { border-color: $error-color; box-shadow: 0 0 0 1px rgba(255, 95, 86, 0.15); }
+      &.success{ border-color: rgba(0, 255, 102, 0.4); }
 
-      .prompt { margin-right: 0.5rem; }
+      .prompt { margin-right: 0.5rem; flex-shrink: 0; }
 
       input {
-        background: transparent;
-        border: none;
-        color: #fff;
-        width: 100%;
-        outline: none;
-        font-size: 1rem;
+        background: transparent; border: none; color: #fff;
+        width: 100%; outline: none; font-size: 1rem;
         &::placeholder { color: rgba(139, 146, 165, 0.4); }
+        &[readonly] { opacity: 0.5; cursor: not-allowed; }
       }
 
-      .eye-btn {
-        background: none;
-        border: none;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        padding: 0;
+      .eye-btn { background: none; border: none; cursor: pointer; display: flex; align-items: center; padding: 0; flex-shrink: 0; }
+
+      .field-icon {
+        flex-shrink: 0; margin-left: 0.5rem; font-size: 0.875rem; font-weight: 700;
+        .icon-ok  { color: $neon-green; }
+        .icon-err { color: $error-color; }
+      }
+    }
+
+    .field-error {
+      color: $error-color; font-size: 0.75rem; letter-spacing: 0.03em;
+      animation: fadeInTerminal 0.2s ease;
+      display: flex; align-items: center; gap: 0.25rem;
+      &::before {
+        content: '!';
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 14px; height: 14px; background: $error-color; color: $dark-bg;
+        border-radius: 50%; font-size: 0.625rem; font-weight: 900; flex-shrink: 0;
       }
     }
   }
 
-  /* Рядок Remember me та Forgot password */
   .options-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    display: flex; justify-content: space-between; align-items: center;
 
     .checkbox-container {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      color: $gray-text;
-      font-size: 0.875rem;
-      cursor: pointer;
-      position: relative;
-      user-select: none;
-      transition: color 0.3s;
-
+      display: flex; align-items: center; gap: 0.5rem;
+      color: $gray-text; font-size: 0.875rem; cursor: pointer;
+      position: relative; user-select: none; transition: color 0.3s;
       &:hover { color: #fff; }
 
       input {
-        position: absolute;
-        opacity: 0;
-        cursor: pointer;
-        height: 0;
-        width: 0;
-
-        &:checked ~ .checkmark {
-          background-color: $neon-green;
-          border-color: $neon-green;
-        }
-
-        /* Галочка всередині чекбоксу */
-        &:checked ~ .checkmark:after {
-          display: block;
-        }
+        position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0;
+        &:checked ~ .checkmark { background-color: $neon-green; border-color: $neon-green; }
+        &:checked ~ .checkmark:after { display: block; }
       }
 
       .checkmark {
-        height: 16px;
-        width: 16px;
-        background-color: $dark-card;
-        border: 1px solid rgba(139, 146, 165, 0.3);
-        border-radius: 4px;
-        position: relative;
-        transition: all 0.3s;
-
+        height: 16px; width: 16px; background-color: $dark-card;
+        border: 1px solid rgba(139, 146, 165, 0.3); border-radius: 4px;
+        position: relative; transition: all 0.3s;
         &:after {
-          content: "";
-          position: absolute;
-          display: none;
-          left: 4px;
-          top: 1px;
-          width: 4px;
-          height: 8px;
-          border: solid $dark-bg;
-          border-width: 0 2px 2px 0;
-          transform: rotate(45deg);
+          content: ""; position: absolute; display: none;
+          left: 4px; top: 1px; width: 4px; height: 8px;
+          border: solid $dark-bg; border-width: 0 2px 2px 0; transform: rotate(45deg);
         }
       }
     }
 
     .forgot-link {
-      color: $gray-text;
-      font-size: 0.875rem;
-      text-decoration: none;
-      transition: color 0.3s;
+      color: $gray-text; font-size: 0.875rem; text-decoration: none; transition: color 0.3s;
       &:hover { color: $neon-green; }
     }
   }
 
   .submit-btn {
-    background-color: $neon-green;
-    color: $dark-bg;
-    padding: 1rem;
-    border: none;
-    border-radius: 4px;
-    font-weight: 700;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: box-shadow 0.3s;
-    &:hover { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
+    background-color: $neon-green; color: $dark-bg;
+    padding: 1rem; border: none; border-radius: 4px;
+    font-weight: 700; font-size: 1rem; cursor: pointer;
+    transition: box-shadow 0.3s, opacity 0.3s, background 0.3s;
+    margin-top: 0.5rem;
+
+    &:hover:not(:disabled) { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    &.loading {
+      background: rgba(0, 255, 102, 0.15);
+      border: 1px solid $neon-green; color: $neon-green;
+    }
+
+    .loading-text {
+      display: flex; align-items: center; justify-content: center; gap: 2px;
+      .dot-1, .dot-2, .dot-3 { animation: dotBlink 1.2s infinite; }
+      .dot-2 { animation-delay: 0.2s; }
+      .dot-3 { animation-delay: 0.4s; }
+    }
   }
 }
 
 .footer-link {
-  text-align: center;
-  color: $gray-text;
-  font-size: 1rem;
-  a {
-    text-decoration: none;
-    transition: text-shadow 0.3s;
-    &:hover { text-shadow: 0 0 10px rgba(0, 255, 102, 0.5); }
-  }
+  text-align: center; color: $gray-text; font-size: 1rem;
+  a { text-decoration: none; transition: text-shadow 0.3s; &:hover { text-shadow: 0 0 10px rgba(0, 255, 102, 0.5); } }
 }
 
-.status-tag {
-  text-align: center;
-  color: rgba(0, 255, 102, 0.5);
-  font-size: 0.75rem;
-  margin-top: 2rem;
-}
+.status-tag { text-align: center; color: rgba(0, 255, 102, 0.5); font-size: 0.75rem; margin-top: 2rem; }
 
-/* --- Keyframes --- */
+/* ─── Keyframes ─── */
 @keyframes neon-pulse {
-  0% { opacity: 0.2; box-shadow: 0 0 2px $neon-green; }
-  100% { opacity: 1; box-shadow: 0 0 15px $neon-green, 0 0 5px rgba(255, 255, 255, 0.5); }
+  0%   { opacity: 0.2; box-shadow: 0 0 2px $neon-green; }
+  100% { opacity: 1;   box-shadow: 0 0 15px $neon-green, 0 0 5px rgba(255,255,255,0.5); }
 }
-
 @keyframes radarPing {
-  0% { transform: scale(1); opacity: 0.8; }
+  0%   { transform: scale(1); opacity: 0.8; }
   100% { transform: scale(3); opacity: 0; }
 }
-
 @keyframes pulseNode {
   0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.2); }
+  50%       { opacity: 1;   transform: scale(1.2); }
 }
-
 @keyframes blink {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  50%       { opacity: 0.3; }
+}
+@keyframes fadeInTerminal {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes dotBlink {
+  0%, 80%, 100% { opacity: 0; }
+  40%           { opacity: 1; }
 }

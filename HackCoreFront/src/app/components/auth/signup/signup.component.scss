@@ -3,6 +3,8 @@ $dark-bg: #0D0D12;
 $dark-card: #1A1A24;
 $gray-text: #8B92A5;
 $border-color: rgba(139, 146, 165, 0.2);
+$error-color: #FF5F56;
+$success-color: $neon-green;
 
 .auth-container {
   display: flex;
@@ -37,10 +39,7 @@ $border-color: rgba(139, 146, 165, 0.2);
   text-decoration: none;
   font-size: 1rem;
   transition: color 0.3s;
-
-  &:hover {
-    color: $neon-green;
-  }
+  &:hover { color: $neon-green; }
 }
 
 .header-section {
@@ -74,24 +73,44 @@ $border-color: rgba(139, 146, 165, 0.2);
   }
 }
 
-/* Форма */
+/* ─── Серверна (глобальна) помилка ─── */
+.server-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  background: rgba(255, 95, 86, 0.08);
+  border: 1px solid rgba(255, 95, 86, 0.4);
+  border-left: 3px solid $error-color;
+  border-radius: 4px;
+  color: $error-color;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  animation: fadeInTerminal 0.3s ease;
+
+  .err-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+/* ================= ФОРМА ================= */
 .signup-form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 
   .form-row {
     display: flex;
     gap: 1rem;
-    .form-group {
-      flex: 1;
-    }
+    .form-group { flex: 1; }
   }
 
   .form-group {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.375rem;
 
     label {
       color: $gray-text;
@@ -103,9 +122,11 @@ $border-color: rgba(139, 146, 165, 0.2);
         color: rgba(139, 146, 165, 0.5);
         font-size: 0.75rem;
         text-transform: none;
+        letter-spacing: 0;
       }
     }
 
+    /* ─── Поле вводу ─── */
     .input-wrapper {
       position: relative;
       display: flex;
@@ -114,19 +135,26 @@ $border-color: rgba(139, 146, 165, 0.2);
       border: 1px solid $border-color;
       border-radius: 4px;
       padding: 0.75rem 1rem;
-      transition: border-color 0.3s;
+      transition: border-color 0.25s, box-shadow 0.25s;
 
       &:focus-within {
         border-color: $neon-green;
+        box-shadow: 0 0 0 1px rgba(0, 255, 102, 0.15);
       }
 
+      /* Помилка */
       &.error {
-        border-color: #FF5F56;
+        border-color: $error-color;
+        box-shadow: 0 0 0 1px rgba(255, 95, 86, 0.15);
+        &:focus-within { border-color: $error-color; box-shadow: 0 0 0 1px rgba(255, 95, 86, 0.2); }
       }
 
-      .prompt {
-        margin-right: 0.5rem;
+      /* Успіх */
+      &.success {
+        border-color: rgba(0, 255, 102, 0.4);
       }
+
+      .prompt { margin-right: 0.5rem; flex-shrink: 0; }
 
       input {
         background: transparent;
@@ -135,13 +163,9 @@ $border-color: rgba(139, 146, 165, 0.2);
         width: 100%;
         outline: none;
         font-size: 1rem;
-
-        &::placeholder {
-          color: rgba(139, 146, 165, 0.4);
-        }
+        &::placeholder { color: rgba(139, 146, 165, 0.4); }
       }
 
-      /* Стилізація date picker під темну тему */
       .custom-date-input::-webkit-calendar-picker-indicator {
         filter: invert(1);
         opacity: 0.5;
@@ -155,10 +179,97 @@ $border-color: rgba(139, 146, 165, 0.2);
         display: flex;
         align-items: center;
         padding: 0;
+        flex-shrink: 0;
       }
+
+      /* ─── Іконки стану поля ─── */
+      .field-icon {
+        flex-shrink: 0;
+        margin-left: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+
+        .icon-ok  { color: $neon-green; }
+        .icon-err { color: $error-color; }
+      }
+    }
+
+    /* ─── Текст помилки під полем ─── */
+    .field-error {
+      color: $error-color;
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+      animation: fadeInTerminal 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+
+      &::before {
+        content: '!';
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 14px;
+        height: 14px;
+        background: $error-color;
+        color: $dark-bg;
+        border-radius: 50%;
+        font-size: 0.625rem;
+        font-weight: 900;
+        flex-shrink: 0;
+      }
+    }
+
+    /* ─── Підказка (hint) ─── */
+    .field-hint {
+      color: rgba(139, 146, 165, 0.5);
+      font-size: 0.7rem;
+      letter-spacing: 0.03em;
     }
   }
 
+  /* ─── Password Strength meter ─── */
+  .password-strength {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+
+    .strength-bars {
+      display: flex;
+      gap: 4px;
+      flex: 1;
+
+      .bar {
+        flex: 1;
+        height: 3px;
+        background: rgba(139, 146, 165, 0.2);
+        border-radius: 2px;
+        transition: background 0.3s;
+
+        &.active {
+          &.strength-weak   { background: $error-color; }
+          &.strength-fair   { background: #FFBD2E; }
+          &.strength-good   { background: #00CC88; }
+          &.strength-strong { background: $neon-green; box-shadow: 0 0 6px rgba(0,255,102,0.4); }
+        }
+      }
+    }
+
+    .strength-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      min-width: 48px;
+      text-align: right;
+
+      &.strength-weak   { color: $error-color; }
+      &.strength-fair   { color: #FFBD2E; }
+      &.strength-good   { color: #00CC88; }
+      &.strength-strong { color: $neon-green; }
+    }
+  }
+
+  /* ─── Submit button ─── */
   .submit-btn {
     background-color: $neon-green;
     color: $dark-bg;
@@ -168,10 +279,35 @@ $border-color: rgba(139, 146, 165, 0.2);
     font-weight: 700;
     font-size: 1rem;
     cursor: pointer;
-    transition: box-shadow 0.3s;
+    transition: box-shadow 0.3s, opacity 0.3s;
+    margin-top: 0.5rem;
 
-    &:hover {
+    &:hover:not(:disabled) {
       box-shadow: 0 0 20px rgba(0, 255, 102, 0.4);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &.loading {
+      background: rgba(0, 255, 102, 0.2);
+      border: 1px solid $neon-green;
+      color: $neon-green;
+    }
+
+    .loading-text {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+
+      .dot-1, .dot-2, .dot-3 {
+        animation: dotBlink 1.2s infinite;
+      }
+      .dot-2 { animation-delay: 0.2s; }
+      .dot-3 { animation-delay: 0.4s; }
     }
   }
 }
@@ -180,13 +316,10 @@ $border-color: rgba(139, 146, 165, 0.2);
   text-align: center;
   color: $gray-text;
   font-size: 1rem;
-
   a {
     text-decoration: none;
     transition: text-shadow 0.3s;
-    &:hover {
-      text-shadow: 0 0 10px rgba(0, 255, 102, 0.5);
-    }
+    &:hover { text-shadow: 0 0 10px rgba(0, 255, 102, 0.5); }
   }
 }
 
@@ -197,7 +330,7 @@ $border-color: rgba(139, 146, 165, 0.2);
   margin-top: 2rem;
 }
 
-/* ================= ПРАВА ЧАСТИНА (ТЕРМІНАЛ) ================= */
+/* ================= ПРАВА ЧАСТИНА ================= */
 .auth-right {
   flex: 1;
   position: relative;
@@ -207,9 +340,7 @@ $border-color: rgba(139, 146, 165, 0.2);
   align-items: center;
   overflow: hidden;
 
-  @media (max-width: 968px) {
-    display: none; // Приховуємо праву частину на мобільних
-  }
+  @media (max-width: 968px) { display: none; }
 
   .logo {
     position: absolute;
@@ -244,16 +375,8 @@ $border-color: rgba(139, 146, 165, 0.2);
     position: absolute;
     border-radius: 50%;
     border: 1.6px solid rgba(0, 255, 102, 0.1);
-
-    &.circle-top {
-      width: 160px; height: 160px;
-      top: 20%; right: 10%;
-    }
-
-    &.circle-bottom {
-      width: 240px; height: 240px;
-      bottom: 10%; left: -50px;
-    }
+    &.circle-top    { width: 160px; height: 160px; top: 20%; right: 10%; }
+    &.circle-bottom { width: 240px; height: 240px; bottom: 10%; left: -50px; }
   }
 }
 
@@ -279,12 +402,10 @@ $border-color: rgba(139, 146, 165, 0.2);
     .mac-buttons {
       display: flex;
       gap: 0.5rem;
-      .mac-btn {
-        width: 12px; height: 12px; border-radius: 50%;
-        &.close { background: #FF5F56; }
-        &.minimize { background: #FFBD2E; }
-        &.maximize { background: #27C93F; }
-      }
+      .mac-btn { width: 12px; height: 12px; border-radius: 50%; }
+      .close    { background: #FF5F56; }
+      .minimize { background: #FFBD2E; }
+      .maximize { background: #27C93F; }
     }
 
     .terminal-title {
@@ -292,7 +413,7 @@ $border-color: rgba(139, 146, 165, 0.2);
       text-align: center;
       color: $gray-text;
       font-size: 0.875rem;
-      margin-left: -40px; // Центрування з урахуванням кнопок
+      margin-left: -40px;
     }
   }
 
@@ -318,15 +439,11 @@ $border-color: rgba(139, 146, 165, 0.2);
       background: $neon-green;
       vertical-align: middle;
       opacity: 0.5;
-
-      &.blink {
-        animation: blink 1s step-end infinite;
-      }
+      &.blink { animation: blink 1s step-end infinite; }
     }
   }
 }
 
-/* --- Анімації появи тексту в терміналі --- */
 .line, .list {
   opacity: 0;
   animation: fadeInTerminal 0.1s forwards;
@@ -338,18 +455,18 @@ $border-color: rgba(139, 146, 165, 0.2);
 .anim-line-4 { animation-delay: 2.5s; }
 .anim-line-5 { animation-delay: 3.0s; }
 .anim-line-6 { animation-delay: 3.5s; }
-.anim-list { animation-delay: 4.0s; }
+.anim-list   { animation-delay: 4.0s; }
 .anim-line-7 { animation-delay: 5.0s; }
 
-/* Ховаємо курсор на першому рядку після того, як з'явився наступний */
 .anim-line-1 .cursor {
   animation: hideCursor 0.1s forwards;
   animation-delay: 1.4s;
 }
 
+/* ─── Keyframes ─── */
 @keyframes fadeInTerminal {
   from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes hideCursor {
@@ -362,6 +479,11 @@ $border-color: rgba(139, 146, 165, 0.2);
 }
 
 @keyframes neon-pulse {
-  0% { opacity: 0.2; box-shadow: 0 0 2px $neon-green; }
-  100% { opacity: 1; box-shadow: 0 0 15px $neon-green, 0 0 5px rgba(255, 255, 255, 0.5); }
+  0%   { opacity: 0.2; box-shadow: 0 0 2px $neon-green; }
+  100% { opacity: 1;   box-shadow: 0 0 15px $neon-green, 0 0 5px rgba(255,255,255,0.5); }
+}
+
+@keyframes dotBlink {
+  0%, 80%, 100% { opacity: 0; }
+  40% { opacity: 1; }
 }

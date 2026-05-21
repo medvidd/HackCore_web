@@ -1,52 +1,32 @@
 <div class="auth-container">
 
   <div class="auth-visuals">
-
     <a routerLink="/" class="logo font-orbitron">
       <span class="text-white">HACK</span><span class="text-neon">CORE</span>
       <span class="cursor-blink"></span>
     </a>
-
     <div class="grid-background"></div>
-
     <div class="brackets-container">
       <div class="bracket top-left"></div>
       <div class="bracket top-right"></div>
       <div class="bracket bottom-left"></div>
       <div class="bracket bottom-right"></div>
-
       <div class="radar-globe">
-        <div class="circle lat-1"></div>
-        <div class="circle lat-2"></div>
-        <div class="circle lat-3"></div>
-        <div class="circle lat-4"></div>
-        <div class="circle lat-5"></div>
-        <div class="orbit long-1"></div>
-        <div class="orbit long-2"></div>
-        <div class="orbit long-3"></div>
-        <div class="orbit long-4"></div>
-
-        <div class="center-pulse">
-          <div class="core"></div>
-          <div class="wave"></div>
-        </div>
-
-        <div class="node n1"></div>
-        <div class="node n2"></div>
-        <div class="node n3"></div>
-        <div class="node n4"></div>
-        <div class="node n5"></div>
+        <div class="circle lat-1"></div><div class="circle lat-2"></div>
+        <div class="circle lat-3"></div><div class="circle lat-4"></div><div class="circle lat-5"></div>
+        <div class="orbit long-1"></div><div class="orbit long-2"></div>
+        <div class="orbit long-3"></div><div class="orbit long-4"></div>
+        <div class="center-pulse"><div class="core"></div><div class="wave"></div></div>
+        <div class="node n1"></div><div class="node n2"></div><div class="node n3"></div>
+        <div class="node n4"></div><div class="node n5"></div>
       </div>
-
       <div class="system-status font-space-mono">
         <div class="status-title text-neon">
           <span class="status-dot"></span> SYSTEM STATUS: ONLINE
         </div>
         <div class="status-log">> Global network synchronized</div>
       </div>
-
     </div>
-
   </div>
 
   <div class="auth-form-section">
@@ -65,25 +45,52 @@
         <p class="subtitle font-main">Access your hackathon command center</p>
       </div>
 
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+      <!-- ─── Серверна / блокуюча помилка ─── -->
+      <div class="server-error font-space-mono"
+           *ngIf="serverError"
+           [class.blocked]="isBlocked">
+        <span class="err-icon">{{ isBlocked ? '⏳' : '⚠' }}</span>
+        {{ serverError }}
+      </div>
 
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+
+        <!-- EMAIL -->
         <div class="form-group">
           <label class="font-space-mono">
             <span class="text-neon">></span> EMAIL_ADDR
           </label>
-          <div class="input-wrapper" [class.error]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched">
+          <div class="input-wrapper" [ngClass]="fieldClass('email')">
             <span class="prompt text-neon">></span>
-            <input type="email" formControlName="email" class="font-space-mono" placeholder="_">
+            <input type="email"
+                   formControlName="email"
+                   class="font-space-mono"
+                   placeholder="_"
+                   autocomplete="email"
+                   [readonly]="isBlocked">
+            <span class="field-icon" *ngIf="f['email'].touched && f['email'].value">
+              <span *ngIf="f['email'].valid"  class="icon-ok">✓</span>
+              <span *ngIf="f['email'].invalid" class="icon-err">✕</span>
+            </span>
           </div>
+          <span class="field-error font-space-mono" *ngIf="getFieldError('email')">
+            {{ getFieldError('email') }}
+          </span>
         </div>
 
+        <!-- PASSWORD -->
         <div class="form-group">
           <label class="font-space-mono">
             <span class="text-neon">></span> PASSWORD
           </label>
-          <div class="input-wrapper" [class.error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+          <div class="input-wrapper" [ngClass]="fieldClass('password')">
             <span class="prompt text-neon">></span>
-            <input [type]="passwordVisible ? 'text' : 'password'" formControlName="password" class="font-space-mono" placeholder="_">
+            <input [type]="passwordVisible ? 'text' : 'password'"
+                   formControlName="password"
+                   class="font-space-mono"
+                   placeholder="_"
+                   autocomplete="current-password"
+                   [readonly]="isBlocked">
             <button type="button" class="eye-btn" (click)="togglePasswordVisibility()">
               <svg *ngIf="!passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -95,8 +102,12 @@
               </svg>
             </button>
           </div>
+          <span class="field-error font-space-mono" *ngIf="getFieldError('password')">
+            {{ getFieldError('password') }}
+          </span>
         </div>
 
+        <!-- OPTIONS ROW -->
         <div class="options-row">
           <label class="checkbox-container font-space-mono">
             <input type="checkbox" formControlName="rememberMe">
@@ -106,7 +117,16 @@
           <a routerLink="/forgot-password" class="forgot-link font-space-mono">Forgot sequence?</a>
         </div>
 
-        <button type="submit" class="submit-btn font-space-mono">ACCESS MAINFRAME</button>
+        <button type="submit"
+                class="submit-btn font-space-mono"
+                [class.loading]="isLoading"
+                [disabled]="isLoading || isBlocked">
+          <span *ngIf="!isLoading && !isBlocked">ACCESS MAINFRAME</span>
+          <span *ngIf="isBlocked">LOCKED ({{ blockCountdown }}s)</span>
+          <span *ngIf="isLoading && !isBlocked" class="loading-text">
+            <span class="dot-1">.</span><span class="dot-2">.</span><span class="dot-3">.</span> AUTHENTICATING
+          </span>
+        </button>
 
       </form>
 
@@ -114,9 +134,7 @@
         New to the system? <a routerLink="/signup" class="text-neon">Sign Up</a>
       </div>
 
-      <div class="status-tag font-space-mono">
-        [ STATUS: SECURE ] • v.1.0.4
-      </div>
+      <div class="status-tag font-space-mono">[ STATUS: SECURE ] • v.1.0.4</div>
 
     </div>
   </div>

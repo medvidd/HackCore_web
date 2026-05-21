@@ -1,7 +1,50 @@
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import {
+  ReactiveFormsModule, FormBuilder, FormGroup,
+  Validators, AbstractControl, ValidationErrors
+} from '@angular/forms';
 import { UserProfile, AuthService } from '../../../services/auth.service';
+
+
+function phoneValidator(control: AbstractControl): ValidationErrors | null {
+  if (!control.value) return null;
+  const clean = control.value.replace(/[\s\-()]/g, '');
+  return /^\+?[1-9]\d{6,14}$/.test(clean) ? null : { invalidPhone: true };
+}
+
+function birthdayValidator(control: AbstractControl): ValidationErrors | null {
+  if (!control.value) return null;
+  const birth = new Date(control.value);
+  const now   = new Date();
+  if (isNaN(birth.getTime())) return { invalidDate: true };
+  const age = (now.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+  if (age < 10)  return { tooYoung: true };
+  if (age > 120) return { tooOld: true };
+  return null;
+}
+
+function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
+  const np = control.get('newPassword')?.value;
+  const cp = control.get('confirmPassword')?.value;
+  return np === cp ? null : { passwordMismatch: true };
+}
+
+function newPasswordDifferentValidator(control: AbstractControl): ValidationErrors | null {
+  const current = control.get('currentPassword')?.value;
+  const newPass  = control.get('newPassword')?.value;
+  if (!current || !newPass) return null;
+  return current === newPass ? { samePassword: true } : null;
+}
+
+function passwordStrengthValidator(control: AbstractControl): ValidationErrors | null {
+  const val: string = control.value || '';
+  if (val.length < 6) return null;
+  if (!/[A-Z]/.test(val) || !/[a-z]/.test(val) || !/\d/.test(val)) {
+    return { weakPassword: true };
+  }
+  return null;
+}
 
 @Component({
   selector: 'app-settings-modal',
@@ -20,13 +63,18 @@ export class SettingsModalComponent implements OnInit, OnChanges {
   passwordForm!: FormGroup;
   deleteForm!: FormGroup;
 
-  isSaving = false;
-  isDeleting = false;
+  isSaving          = false;
+  isDeleting        = false;
   isUpdatingPassword = false;
 
-  // Стейт для відображення розгорнутих панелей
   showPasswordSection = false;
-  showDeleteSection = false;
+  showDeleteSection   = false;
+
+  // ─── Повідомлення про успіх/помилку ──────────────────────────────────────
+  passwordSuccessMsg = '';
+  passwordServerErr  = '';
+  saveServerErr      = '';
+  deleteServerErr    = '';
 
   avatarGradients = [
     'linear-gradient(135deg, #9C7C38 0%, #D4AF37 100%)',
@@ -43,16 +91,18 @@ export class SettingsModalComponent implements OnInit, OnChanges {
 
   constructor(private fb: FormBuilder, private authService: AuthService) {}
 
-  ngOnInit() {
-    this.initForms();
-  }
+  ngOnInit() { this.initForms(); }
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['isOpen'] && this.isOpen && this.userProfile) {
-      this.initForms(); // Скидаємо форми при кожному відкритті
-      this.selectedGradient = this.userProfile.avatarGradient || this.avatarGradients[6];
-      this.showPasswordSection = false;
-      this.showDeleteSection = false;
+      this.initForms();
+      this.selectedGradient      = this.userProfile.avatarGradient || this.avatarGradients[6];
+      this.showPasswordSection   = false;
+      this.showDeleteSection     = false;
+      this.passwordSuccessMsg    = '';
+      this.passwordServerErr     = '';
+      this.saveServerErr         = '';
+      this.deleteServerErr       = '';
 
       let formattedDate = '';
       if (this.userProfile.birthday) {
@@ -60,61 +110,141 @@ export class SettingsModalComponent implements OnInit, OnChanges {
       }
 
       this.settingsForm.patchValue({
-        firstName: this.userProfile.firstName,
-        lastName: this.userProfile.lastName,
+        firstName:   this.userProfile.firstName,
+        lastName:    this.userProfile.lastName,
         phoneNumber: this.userProfile.phoneNumber || '',
-        birthday: formattedDate
+        birthday:    formattedDate
       });
     }
   }
 
   initForms() {
-    // 1. Форма профілю
     this.settingsForm = this.fb.group({
-      firstName: ['', [Validators.required]],
-      lastName: ['', [Validators.required]],
-      phoneNumber: [''],
-      birthday: ['']
+      firstName: ['', [
+        Validators.required,
+        Validators.minLength(2),
+        Validators.maxLength(100),
+        Validators.pattern(/^[a-zA-ZА-ЯҐЄІЇа-яґєії'\- ]+$/)
+      ]],
+      lastName: ['', [
+        Validators.required,
+        Validators.minLength(2),
+        Validators.maxLength(100),
+        Validators.pattern(/^[a-zA-ZА-ЯҐЄІЇа-яґєії'\- ]+$/)
+      ]],
+      phoneNumber: ['', [Validators.maxLength(30), phoneValidator]],
+      birthday:    ['', [birthdayValidator]]
     });
 
-    // 2. Форма зміни пароля
     this.passwordForm = this.fb.group({
       currentPassword: ['', [Validators.required]],
-      newPassword: ['', [Validators.required, Validators.minLength(6)]],
+      newPassword:     ['', [
+        Validators.required,
+        Validators.minLength(6),
+        Validators.maxLength(128),
+        passwordStrengthValidator
+      ]],
       confirmPassword: ['', [Validators.required]]
-    }, { validators: this.passwordMatchValidator });
+    }, {
+      validators: [passwordMatchValidator, newPasswordDifferentValidator]
+    });
 
-    // 3. Форма видалення акаунту
     this.deleteForm = this.fb.group({
-      confirmText: ['', [Validators.required, Validators.pattern('^DELETE$')]] // Тільки точний збіг
+      confirmText: ['', [Validators.required, Validators.pattern('^DELETE$')]]
     });
   }
 
-  // Кастомний валідатор для перевірки збігу паролів
-  passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
-    const newPassword = control.get('newPassword')?.value;
-    const confirmPassword = control.get('confirmPassword')?.value;
-    return newPassword === confirmPassword ? null : { passwordMismatch: true };
+  // ─── Геттери для шаблону ─────────────────────────────────────────────────
+  get sf() { return this.settingsForm.controls; }
+  get pf() { return this.passwordForm.controls; }
+
+  getSettingsError(field: string): string {
+    const ctrl = this.settingsForm.get(field);
+    if (!ctrl?.invalid || !ctrl.touched) return '';
+    if (ctrl.errors?.['required'])     return 'This field is required';
+    if (ctrl.errors?.['minlength'])    return `Minimum ${ctrl.errors['minlength'].requiredLength} characters`;
+    if (ctrl.errors?.['maxlength'])    return `Maximum ${ctrl.errors['maxlength'].requiredLength} characters`;
+    if (ctrl.errors?.['pattern'])      return 'Only letters, spaces, and hyphens are allowed';
+    if (ctrl.errors?.['invalidPhone']) return 'Format: +380XXXXXXXXX';
+    if (ctrl.errors?.['tooYoung'])     return 'Minimum age is 10 years';
+    if (ctrl.errors?.['tooOld'])       return 'Check your date of birth';
+    if (ctrl.errors?.['invalidDate'])  return 'Invalid date format';
+    return 'Invalid value';
   }
 
-  selectGradient(gradient: string) {
-    this.selectedGradient = gradient;
+  getPasswordError(field: string): string {
+    const ctrl = this.passwordForm.get(field);
+    if (!ctrl?.invalid || !ctrl.touched) return '';
+    if (ctrl.errors?.['required'])     return 'This field is required';
+    if (ctrl.errors?.['minlength'])    return `Minimum ${ctrl.errors['minlength'].requiredLength} characters`;
+    if (ctrl.errors?.['maxlength'])    return `Maximum ${ctrl.errors['maxlength'].requiredLength} characters`;
+    if (ctrl.errors?.['weakPassword']) return 'Password must include uppercase, lowercase, and a number';
+    if (field === 'confirmPassword' && ctrl.touched && this.passwordForm.errors?.['passwordMismatch']) {
+      return 'Passwords do not match';
+    }
+    if (field === 'newPassword' && ctrl.touched && this.passwordForm.errors?.['samePassword']) {
+      return 'New password cannot be the same as the current one';
+    }
+    return 'Invalid value';
   }
 
-  onClose() {
-    this.close.emit();
+  // Перевірка крос-поле помилок окремо для підсвічування полів
+  isPasswordMismatch(): boolean {
+    return !!(
+      this.passwordForm.errors?.['passwordMismatch'] &&
+      this.passwordForm.get('confirmPassword')?.touched
+    );
   }
 
-  // --- Основні налаштування ---
+  isSamePassword(): boolean {
+    return !!(
+      this.passwordForm.errors?.['samePassword'] &&
+      this.passwordForm.get('newPassword')?.touched
+    );
+  }
+
+  fieldSettingsClass(field: string): object {
+    const ctrl = this.settingsForm.get(field);
+    return {
+      'error':   ctrl?.invalid && ctrl?.touched,
+      'success': ctrl?.valid   && ctrl?.touched
+    };
+  }
+
+  // ─── Strength ────────────────────────────────────────────────────────────
+  get newPasswordStrength(): number {
+    const val: string = this.pf['newPassword'].value || '';
+    let score = 0;
+    if (val.length >= 6)   score++;
+    if (val.length >= 10)  score++;
+    if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+    if (/\d/.test(val))    score++;
+    if (/[^a-zA-Z0-9]/.test(val)) score++;
+    return Math.min(score, 4);
+  }
+
+  get newPasswordStrengthLabel(): string {
+    return ['', 'WEAK', 'FAIR', 'GOOD', 'STRONG'][this.newPasswordStrength] || '';
+  }
+
+  get newPasswordStrengthClass(): string {
+    return ['', 'strength-weak', 'strength-fair', 'strength-good', 'strength-strong'][this.newPasswordStrength] || '';
+  }
+
+  // ─── Actions ─────────────────────────────────────────────────────────────
+  selectGradient(gradient: string) { this.selectedGradient = gradient; }
+
+  onClose() { this.close.emit(); }
+
   onSave() {
-    if (this.settingsForm.invalid) return;
+    this.saveServerErr = '';
+    if (this.settingsForm.invalid) {
+      Object.values(this.settingsForm.controls).forEach(c => c.markAsTouched());
+      return;
+    }
 
     this.isSaving = true;
-    const updateData = {
-      ...this.settingsForm.value,
-      avatarGradient: this.selectedGradient
-    };
-
+    const updateData = { ...this.settingsForm.value, avatarGradient: this.selectedGradient };
     if (!updateData.birthday) updateData.birthday = null;
 
     this.authService.updateProfile(updateData).subscribe({
@@ -124,53 +254,86 @@ export class SettingsModalComponent implements OnInit, OnChanges {
         this.onClose();
       },
       error: (err) => {
-        console.error('Error updating profile:', err);
         this.isSaving = false;
+        const msg: string = err.error?.message || '';
+        if (err.status === 0) {
+          this.saveServerErr = 'No internet connection.';
+        } else if (err.status >= 500) {
+          this.saveServerErr = 'Server error. Please try again later.';
+        } else {
+          this.saveServerErr = msg || 'Could not save changes.';
+        }
       }
     });
   }
 
-  // --- Логіка зміни пароля ---
   togglePasswordSection() {
     this.showPasswordSection = !this.showPasswordSection;
-    if (!this.showPasswordSection) this.passwordForm.reset();
+    if (!this.showPasswordSection) {
+      this.passwordForm.reset();
+      this.passwordSuccessMsg = '';
+      this.passwordServerErr  = '';
+    }
   }
 
   onChangePassword() {
-    if (this.passwordForm.invalid) return;
-    this.isUpdatingPassword = true;
+    this.passwordServerErr  = '';
+    this.passwordSuccessMsg = '';
 
+    if (this.passwordForm.invalid) {
+      Object.values(this.passwordForm.controls).forEach(c => c.markAsTouched());
+      return;
+    }
+
+    this.isUpdatingPassword = true;
     const { currentPassword, newPassword } = this.passwordForm.value;
 
     this.authService.changePassword(currentPassword, newPassword).subscribe({
       next: () => {
         this.isUpdatingPassword = false;
-        this.togglePasswordSection();
+        this.passwordSuccessMsg = 'OK: Пароль успішно змінено!';
+        setTimeout(() => this.togglePasswordSection(), 2000);
       },
       error: (err) => {
         this.isUpdatingPassword = false;
-        console.error('Error changing password:', err);
+        const msg: string = err.error?.message || '';
+        if (msg.toLowerCase().includes('incorrect') || err.status === 400) {
+          this.passwordServerErr = 'Incorrect current password.';
+        } else if (err.status === 0) {
+          this.passwordServerErr = 'No internet connection.';
+        } else {
+          this.passwordServerErr = msg || 'Could not change password.';
+        }
       }
     });
   }
 
-  // --- Логіка видалення акаунту ---
   toggleDeleteSection() {
     this.showDeleteSection = !this.showDeleteSection;
-    if (!this.showDeleteSection) this.deleteForm.reset();
+    if (!this.showDeleteSection) {
+      this.deleteForm.reset();
+      this.deleteServerErr = '';
+    }
   }
 
   onConfirmDelete() {
-    if (this.deleteForm.invalid) return;
+    this.deleteServerErr = '';
+    if (this.deleteForm.invalid) {
+      this.deleteForm.get('confirmText')?.markAsTouched();
+      return;
+    }
 
     this.isDeleting = true;
     this.authService.deleteAccount().subscribe({
-      next: () => {
-        // AuthService автоматично зробить logout
-      },
+      next: () => { /* AuthService зробить logout */ },
       error: (err) => {
-        console.error('Error deleting account:', err);
         this.isDeleting = false;
+        const msg: string = err.error?.message || '';
+        if (err.status === 0) {
+          this.deleteServerErr = 'Server error. Please try again later.';
+        } else {
+          this.deleteServerErr = msg || 'Could not delete account.';
+        }
       }
     });
   }
