@@ -1,3 +1,4 @@
+using HackCoreBack.Hubs;
 using HackCoreBack.Models;
 using HackCoreBack.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -41,13 +42,15 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("http://localhost:4200")
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
 builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -77,10 +80,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-//app.UseHttpsRedirection();
+app.UseRouting();
 app.UseCors("AllowAngular");
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapHub<HackathonHub>("/hackathonHub");
 app.MapControllers();
 
 app.Run();

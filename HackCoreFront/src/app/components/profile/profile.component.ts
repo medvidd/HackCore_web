@@ -1,8 +1,10 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import {Component, OnInit, signal, computed, OnDestroy} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService, UserProfile } from '../../services/auth.service';
 import { HackathonService, HackathonCard } from '../../services/hackathon.service';
+import { SignalrService } from '../../services/signalr.service';
+import { Subscription } from 'rxjs';
 import { SettingsModalComponent } from '../../shared/components/settings-modal/settings-modal.component';
 import { CreateHackathonModalComponent } from '../../shared/components/create-hackathon-modal/create-hackathon-modal.component';
 import { EnterHackathonModalComponent } from '../../shared/components/enter-hackathon-modal/enter-hackathon-modal.component';
@@ -21,7 +23,7 @@ import { HackathonDetailModalComponent } from '../../shared/components/hackathon
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss']
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, OnDestroy {
   userProfile: UserProfile | null = null;
   isLoading = true;
 
@@ -32,6 +34,9 @@ export class ProfileComponent implements OnInit {
   // Змінні для модалки деталей хакатону
   isDetailModalOpen = false;
   selectedHackathonId: string | null = null;
+
+  private hackUpdatedSub!: Subscription;
+  private hackDeletedSub!: Subscription;
 
   filter = signal<'All' | 'Organizer' | 'Participant'>('All');
   myHackathons = signal<HackathonCard[]>([]);
@@ -55,12 +60,43 @@ export class ProfileComponent implements OnInit {
   constructor(
     private router: Router,
     private authService: AuthService,
-    private hackathonService: HackathonService // ІНЖЕКЦІЯ СЕРВІСУ
+    private hackathonService: HackathonService,
+    private signalRService: SignalrService,
   ) {}
 
   ngOnInit() {
     this.loadProfile();
     this.loadHackathons();
+
+    this.signalRService.startConnection();
+
+    this.hackUpdatedSub = this.signalRService.hackathonUpdated$.subscribe((hackId: string) => {
+      const hasHackathon = this.myHackathons().some(h => h.id === hackId);
+      if (hasHackathon) {
+        console.log(`[SignalR] Hackathon ${hackId} updated. Reloading data...`);
+        this.loadHackathons();
+      }
+    });
+
+    this.hackDeletedSub = this.signalRService.hackathonDeleted$.subscribe((hackId: string) => {
+      const hasHackathon = this.myHackathons().some(h => h.id === hackId);
+      if (hasHackathon) {
+        console.log(`[SignalR] Hackathon ${hackId} was deleted. Removing...`);
+
+        if (this.isDetailModalOpen && this.selectedHackathonId === hackId) {
+          this.closeDetailModal();
+          alert('This hackathon was just deleted by the organizer.');
+        }
+
+        this.loadHackathons();
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    if (this.hackUpdatedSub) this.hackUpdatedSub.unsubscribe();
+    if (this.hackDeletedSub) this.hackDeletedSub.unsubscribe();
+    this.signalRService.stopConnection();
   }
 
   loadProfile() {

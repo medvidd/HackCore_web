@@ -1,6 +1,8 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
+import { SignalrService } from '../../../services/signalr.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-hackathon-detail-modal',
@@ -9,7 +11,7 @@ import { HackathonService, HackathonDetail } from '../../../services/hackathon.s
   templateUrl: './hackathon-detail-modal.component.html',
   styleUrls: ['./hackathon-detail-modal.component.scss']
 })
-export class HackathonDetailModalComponent implements OnChanges {
+export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestroy {
   @Input() isOpen = false;
   @Input() hackathonId: string | null = null;
 
@@ -20,17 +22,43 @@ export class HackathonDetailModalComponent implements OnChanges {
   isCopied = false;
   isLoading = false;
 
-  constructor(private hackathonService: HackathonService) {}
+  private updateSub!: Subscription;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['isOpen'] && this.isOpen && this.hackathonId) {
-      this.loadHackathonDetails(this.hackathonId);
+  constructor(
+    private hackathonService: HackathonService,
+    private signalRService: SignalrService // 3. ІНЖЕКЦІЯ СЕРВІСУ
+  ) {}
+
+  ngOnInit() {
+    // 4. ПІДПИСКА НА ОНОВЛЕННЯ
+    this.updateSub = this.signalRService.hackathonUpdated$.subscribe((hackId: string) => {
+      // Якщо модалка ВІДКРИТА і оновився САМЕ ТОЙ хакатон, який ми зараз дивимось
+      if (this.isOpen && this.hackathonId === hackId) {
+        console.log('[SignalR] Updating modal details silently...');
+        this.loadHackathonDetails(this.hackathonId, true); // true = тихе оновлення
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    // Очищаємо підписку, щоб не було витоку пам'яті
+    if (this.updateSub) {
+      this.updateSub.unsubscribe();
     }
   }
 
-  loadHackathonDetails(id: string) {
-    this.isLoading = true;
-    this.hackDetail = null;
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['isOpen'] && this.isOpen && this.hackathonId) {
+      this.loadHackathonDetails(this.hackathonId, false); // Звичайне завантаження (з лоадером)
+    }
+  }
+
+  loadHackathonDetails(id: string, isSilentReload: boolean = false) {
+    if (!isSilentReload) {
+      this.isLoading = true; // Показуємо лоадер тільки якщо це перше відкриття
+      this.hackDetail = null;
+    }
+
     this.hackathonService.getHackathonDetails(id).subscribe({
       next: (data) => {
         this.hackDetail = data;
@@ -39,7 +67,9 @@ export class HackathonDetailModalComponent implements OnChanges {
       error: (err) => {
         console.error(err);
         this.isLoading = false;
-        this.onClose(false); // Закриваємо при помилці
+        if (!isSilentReload) {
+          this.onClose(false);
+        }
       }
     });
   }
@@ -65,7 +95,6 @@ export class HackathonDetailModalComponent implements OnChanges {
 
   onEnter() {
     console.log('Entering workspace...');
-    // TODO: Routing to workspace
   }
 
   onLeaveOrDelete() {

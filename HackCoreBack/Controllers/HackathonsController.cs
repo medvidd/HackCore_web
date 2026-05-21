@@ -1,7 +1,9 @@
 ﻿using HackCoreBack.DTOs;
+using HackCoreBack.Hubs;
 using HackCoreBack.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -13,10 +15,13 @@ namespace HackCoreBack.Controllers
     public class HackathonsController : ControllerBase
     {
         private readonly DbConfig _context;
+        private readonly IHubContext<HackathonHub> _hubContext; 
 
-        public HackathonsController(DbConfig context)
+
+        public HackathonsController(DbConfig context, IHubContext<HackathonHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
 
         private static HackathonLifecycleStatus GetHackathonStatus(DateTime startDate, DateTime endDate)
@@ -184,6 +189,7 @@ namespace HackCoreBack.Controllers
             _context.Participants.Add(newParticipant);
 
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("HackathonUpdated", hackathon.Id);
 
             return Ok(new { message = "Successfully joined the hackathon!", hackathonId = hackathon.Id });
         }
@@ -206,7 +212,8 @@ namespace HackCoreBack.Controllers
                 return Forbid("Only administrators can delete the hackathon.");
 
             _context.Hackathons.Remove(hackathon);
-            await _context.SaveChangesAsync(); 
+            await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("HackathonDeleted", id);
 
             return Ok(new { message = "Hackathon deleted successfully." });
         }
@@ -227,6 +234,7 @@ namespace HackCoreBack.Controllers
 
             _context.HackathonMembers.Remove(member);
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("HackathonUpdated", id);
 
             return Ok(new { message = "You have left the hackathon." });
         }
