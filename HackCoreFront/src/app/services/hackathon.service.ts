@@ -17,6 +17,7 @@ export interface HackathonDetail {
   description: string;
   themeColorHex: string;
   userRole: string;
+  displayRole: string;
   status: string;
   joinCode: string;
   startDate: string;
@@ -46,7 +47,7 @@ export class HackathonService {
         name: h.name,
         date: this.formatDateRange(h.startDate, h.endDate),
         participants: h.participantsCount,
-        role: h.userRole,
+        role: this.mapRole(h.userRole),
         status: this.mapStatus(h.status)
       })))
     );
@@ -56,7 +57,7 @@ export class HackathonService {
     return this.http.get<any>(`${this.apiUrl}/${id}`).pipe(
       map(h => ({
         ...h,
-        // Форматуємо статуси та дати для гарного відображення
+        displayRole: this.mapRole(h.userRole),
         status: this.mapStatus(h.status),
         startDate: this.formatSingleDate(h.startDate),
         endDate: this.formatSingleDate(h.endDate),
@@ -118,5 +119,10 @@ export class HackathonService {
     const d = new Date(dateISO);
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     return `${monthNames[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  }
+
+  private mapRole(role: string): string {
+    if (role === 'Admin' || role === 'Manager') return 'Organizer';
+    return 'Participant';
   }
 }

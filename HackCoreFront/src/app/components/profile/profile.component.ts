@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService, UserProfile } from '../../services/auth.service';
@@ -7,7 +7,6 @@ import { SettingsModalComponent } from '../../shared/components/settings-modal/s
 import { CreateHackathonModalComponent } from '../../shared/components/create-hackathon-modal/create-hackathon-modal.component';
 import { EnterHackathonModalComponent } from '../../shared/components/enter-hackathon-modal/enter-hackathon-modal.component';
 import { HackathonDetailModalComponent } from '../../shared/components/hackathon-detail-modal/hackathon-detail-modal.component';
-
 
 @Component({
   selector: 'app-profile',
@@ -34,9 +33,24 @@ export class ProfileComponent implements OnInit {
   isDetailModalOpen = false;
   selectedHackathonId: string | null = null;
 
-  filter: 'All' | 'Organizer' | 'Participant' = 'All';
+  filter = signal<'All' | 'Organizer' | 'Participant'>('All');
+  myHackathons = signal<HackathonCard[]>([]);
 
-  myHackathons: HackathonCard[] = [];
+  organizerCount = computed(() =>
+    this.myHackathons().filter(h => h.role === 'Organizer').length
+  );
+
+  participantCount = computed(() =>
+    this.myHackathons().filter(h => h.role === 'Participant').length
+  );
+
+  filteredHackathons = computed(() => {
+    const currentFilter = this.filter();
+    const hacks = this.myHackathons();
+
+    if (currentFilter === 'All') return hacks;
+    return hacks.filter(h => h.role === currentFilter);
+  });
 
   constructor(
     private router: Router,
@@ -66,7 +80,7 @@ export class ProfileComponent implements OnInit {
   loadHackathons() {
     this.hackathonService.getMyHackathons().subscribe({
       next: (data) => {
-        this.myHackathons = data;
+        this.myHackathons.set(data);
       },
       error: (err) => console.error('Failed to load hackathons', err)
     });
@@ -77,22 +91,8 @@ export class ProfileComponent implements OnInit {
     return `${this.userProfile.firstName.charAt(0)}${this.userProfile.lastName.charAt(0)}`.toUpperCase();
   }
 
-  get filteredHackathons(): HackathonCard[] {
-    if (this.filter === 'All') return this.myHackathons;
-    if (this.filter === 'Organizer') return this.myHackathons.filter(h => h.role === 'Admin' || h.role === 'Manager');
-    return this.myHackathons.filter(h => h.role === 'Participant');
-  }
-
-  get organizerCount(): number {
-    return this.myHackathons.filter(h => h.role === 'Admin' || h.role === 'Manager').length;
-  }
-
-  get participantCount(): number {
-    return this.myHackathons.filter(h => h.role === 'Participant').length;
-  }
-
   setFilter(newFilter: 'All' | 'Organizer' | 'Participant') {
-    this.filter = newFilter;
+    this.filter.set(newFilter);
   }
 
   // --- Керування модалками ---

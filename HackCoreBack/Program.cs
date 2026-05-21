@@ -20,8 +20,20 @@ dataSourceBuilder.MapEnum<TimerStatus>("enm_timer_status");
 
 var dataSource = dataSourceBuilder.Build();
 
-builder.Services.AddDbContext<HackCoreBack.Models.DbConfig>(options =>
-    options.UseNpgsql(dataSource));
+builder.Services.AddDbContext<DbConfig>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"), // Ваш рядок підключення
+        npgsqlOptions =>
+        {
+            // ЯВНО реєструємо всі Enum-и для PostgreSQL
+            npgsqlOptions.MapEnum<EventType>("enm_event_type");
+            npgsqlOptions.MapEnum<MemberRole>("enm_member_role");
+            npgsqlOptions.MapEnum<NotificationType>("enm_notification_type");
+            npgsqlOptions.MapEnum<KanbanTaskStatus>("enm_task_status");
+            npgsqlOptions.MapEnum<TeamStatus>("enm_team_status");
+            npgsqlOptions.MapEnum<TimerStatus>("enm_timer_status");
+        }
+    ));
 
 builder.Services.AddCors(options =>
 {

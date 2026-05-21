@@ -13,11 +13,11 @@
 
       <div class="stats-grid">
         <div class="stat-box">
-          <div class="stat-number font-orbitron">{{ organizerCount }}</div>
+          <div class="stat-number font-orbitron">{{ organizerCount() }}</div>
           <div class="stat-label font-space-mono">Organizer</div>
         </div>
         <div class="stat-box">
-          <div class="stat-number font-orbitron">{{ participantCount }}</div>
+          <div class="stat-number font-orbitron">{{ participantCount() }}</div>
           <div class="stat-label font-space-mono">Participant</div>
         </div>
       </div>
@@ -49,9 +49,9 @@
 
     <div class="controls-row font-space-mono">
       <div class="filters">
-        <button [class.active]="filter === 'All'" (click)="setFilter('All')">All</button>
-        <button [class.active]="filter === 'Organizer'" (click)="setFilter('Organizer')">Organizer</button>
-        <button [class.active]="filter === 'Participant'" (click)="setFilter('Participant')">Participant</button>
+        <button [class.active]="filter() === 'All'" (click)="setFilter('All')">All</button>
+        <button [class.active]="filter() === 'Organizer'" (click)="setFilter('Organizer')">Organizer</button>
+        <button [class.active]="filter() === 'Participant'" (click)="setFilter('Participant')">Participant</button>
       </div>
 
       <div class="actions">
@@ -75,10 +75,10 @@
     </div>
 
     <div class="hackathons-list">
-      @if (filteredHackathons.length === 0) {
+      @if (filteredHackathons().length === 0) {
         <div class="empty-state font-space-mono">No hackathons found.</div>
       } @else {
-        @for (hack of filteredHackathons; track hack.id) {
+        @for (hack of filteredHackathons(); track hack.id) {
           <div class="hack-card" (click)="openDetailModal(hack.id)">
 
             <div class="hack-info">

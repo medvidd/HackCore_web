@@ -19,7 +19,7 @@ namespace HackCoreBack.Controllers
             _context = context;
         }
 
-        private HackathonLifecycleStatus GetHackathonStatus(DateTime startDate, DateTime endDate)
+        private static HackathonLifecycleStatus GetHackathonStatus(DateTime startDate, DateTime endDate)
         {
             var now = DateTime.UtcNow;
             if (now < startDate) return HackathonLifecycleStatus.Upcoming;
@@ -42,20 +42,25 @@ namespace HackCoreBack.Controllers
             if (string.IsNullOrEmpty(userIdStr)) return Unauthorized();
             var userId = Guid.Parse(userIdStr);
 
-            var hackathons = await _context.Hackathons
+            // КРОК 1: Витягуємо хакатони та всіх їхніх учасників з БД 
+            // (Без Select! Тому EF Core не намагатиметься перекладати роботу з Enum на SQL)
+            var userHackathons = await _context.Hackathons
                 .Include(h => h.HackathonMembers)
                 .Where(h => h.HackathonMembers.Any(hm => hm.UserId == userId))
-                .Select(h => new HackathonCardDto
-                {
-                    Id = h.Id,
-                    Name = h.Name,
-                    StartDate = h.StartDate,
-                    EndDate = h.EndDate,
-                    ParticipantsCount = h.HackathonMembers.Count(hm => hm.Role == MemberRole.Participant),
-                    UserRole = h.HackathonMembers.First(hm => hm.UserId == userId).Role.ToString(),
-                    Status = GetHackathonStatus(h.StartDate, h.EndDate)
-                })
                 .ToListAsync();
+
+            // КРОК 2: Рахуємо учасників і мапимо DTO вже у пам'яті сервера (C#)
+            var hackathons = userHackathons.Select(h => new HackathonCardDto
+            {
+                Id = h.Id,
+                Name = h.Name,
+                StartDate = h.StartDate,
+                EndDate = h.EndDate,
+                // Оскільки дані вже в пам'яті, цей Count працює як звичайний C# код
+                ParticipantsCount = h.HackathonMembers.Count(hm => hm.Role == MemberRole.Participant),
+                UserRole = h.HackathonMembers.First(hm => hm.UserId == userId).Role.ToString(),
+                Status = GetHackathonStatus(h.StartDate, h.EndDate)
+            }).ToList();
 
             return Ok(hackathons);
         }
