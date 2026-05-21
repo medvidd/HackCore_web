@@ -16,47 +16,92 @@
         <p class="subtitle font-main">Join the hackathon revolution and unlock your potential</p>
       </div>
 
-      <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="signup-form">
+      <!-- ─── Серверна помилка (глобальна) ──────────────────────────────────── -->
+      <div class="server-error font-space-mono" *ngIf="serverError">
+        <span class="err-icon">⚠</span> {{ serverError }}
+      </div>
 
+      <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="signup-form" novalidate>
+
+        <!-- FIRST NAME + LAST NAME -->
         <div class="form-row">
           <div class="form-group">
             <label class="font-space-mono">
               <span class="text-neon">></span> FIRST_NAME
             </label>
-            <div class="input-wrapper" [class.error]="signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched">
+            <div class="input-wrapper" [ngClass]="fieldClass('firstName')">
               <span class="prompt text-neon">></span>
-              <input type="text" formControlName="firstName" class="font-space-mono" placeholder="_">
+              <input type="text"
+                     formControlName="firstName"
+                     class="font-space-mono"
+                     placeholder="_"
+                     autocomplete="given-name">
+              <span class="field-icon" *ngIf="f['firstName'].touched">
+                <span *ngIf="f['firstName'].valid"  class="icon-ok">✓</span>
+                <span *ngIf="f['firstName'].invalid" class="icon-err">✕</span>
+              </span>
             </div>
+            <span class="field-error font-space-mono" *ngIf="getFieldError('firstName')">
+              {{ getFieldError('firstName') }}
+            </span>
           </div>
 
           <div class="form-group">
             <label class="font-space-mono">
               <span class="text-neon">></span> LAST_NAME
             </label>
-            <div class="input-wrapper" [class.error]="signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched">
+            <div class="input-wrapper" [ngClass]="fieldClass('lastName')">
               <span class="prompt text-neon">></span>
-              <input type="text" formControlName="lastName" class="font-space-mono" placeholder="_">
+              <input type="text"
+                     formControlName="lastName"
+                     class="font-space-mono"
+                     placeholder="_"
+                     autocomplete="family-name">
+              <span class="field-icon" *ngIf="f['lastName'].touched">
+                <span *ngIf="f['lastName'].valid"  class="icon-ok">✓</span>
+                <span *ngIf="f['lastName'].invalid" class="icon-err">✕</span>
+              </span>
             </div>
+            <span class="field-error font-space-mono" *ngIf="getFieldError('lastName')">
+              {{ getFieldError('lastName') }}
+            </span>
           </div>
         </div>
 
+        <!-- EMAIL -->
         <div class="form-group">
           <label class="font-space-mono">
             <span class="text-neon">></span> EMAIL_ADDR
           </label>
-          <div class="input-wrapper" [class.error]="signupForm.get('email')?.invalid && signupForm.get('email')?.touched">
+          <div class="input-wrapper" [ngClass]="fieldClass('email')">
             <span class="prompt text-neon">></span>
-            <input type="email" formControlName="email" class="font-space-mono" placeholder="_">
+            <input type="email"
+                   formControlName="email"
+                   class="font-space-mono"
+                   placeholder="_"
+                   autocomplete="email">
+            <span class="field-icon" *ngIf="f['email'].touched">
+              <span *ngIf="f['email'].valid"  class="icon-ok">✓</span>
+              <span *ngIf="f['email'].invalid" class="icon-err">✕</span>
+            </span>
           </div>
+          <span class="field-error font-space-mono" *ngIf="getFieldError('email')">
+            {{ getFieldError('email') }}
+          </span>
         </div>
 
+        <!-- PASSWORD -->
         <div class="form-group">
           <label class="font-space-mono">
             <span class="text-neon">></span> PASSWORD
           </label>
-          <div class="input-wrapper" [class.error]="signupForm.get('password')?.invalid && signupForm.get('password')?.touched">
+          <div class="input-wrapper" [ngClass]="fieldClass('password')">
             <span class="prompt text-neon">></span>
-            <input [type]="passwordVisible ? 'text' : 'password'" formControlName="password" class="font-space-mono" placeholder="_">
+            <input [type]="passwordVisible ? 'text' : 'password'"
+                   formControlName="password"
+                   class="font-space-mono"
+                   placeholder="_"
+                   autocomplete="new-password">
             <button type="button" class="eye-btn" (click)="togglePasswordVisibility()">
               <svg *ngIf="!passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -68,29 +113,79 @@
               </svg>
             </button>
           </div>
+
+          <!-- Strength meter (показується якщо є значення) -->
+          <div class="password-strength" *ngIf="f['password'].value">
+            <div class="strength-bars">
+              <span class="bar" [class.active]="passwordStrength >= 1" [class]="passwordStrength >= 1 ? passwordStrengthClass : ''"></span>
+              <span class="bar" [class.active]="passwordStrength >= 2" [class]="passwordStrength >= 2 ? passwordStrengthClass : ''"></span>
+              <span class="bar" [class.active]="passwordStrength >= 3" [class]="passwordStrength >= 3 ? passwordStrengthClass : ''"></span>
+              <span class="bar" [class.active]="passwordStrength >= 4" [class]="passwordStrength >= 4 ? passwordStrengthClass : ''"></span>
+            </div>
+            <span class="strength-label font-space-mono" [class]="passwordStrengthClass">
+              {{ passwordStrengthLabel }}
+            </span>
+          </div>
+
+          <span class="field-error font-space-mono" *ngIf="getFieldError('password')">
+            {{ getFieldError('password') }}
+          </span>
         </div>
 
+        <!-- PHONE NUMBER (optional) -->
         <div class="form-group">
           <label class="font-space-mono">
-            <span class="text-neon">></span> PHONE_NUMBER <span class="optional">(Optional)</span>
+            <span class="text-neon">></span> PHONE_NUMBER
+            <span class="optional">(Optional)</span>
           </label>
-          <div class="input-wrapper">
+          <div class="input-wrapper" [ngClass]="fieldClass('phoneNumber')">
             <span class="prompt text-neon">></span>
-            <input type="tel" formControlName="phoneNumber" class="font-space-mono" placeholder="_">
+            <input type="tel"
+                   formControlName="phoneNumber"
+                   class="font-space-mono"
+                   placeholder="+380XXXXXXXXX"
+                   autocomplete="tel">
+            <span class="field-icon" *ngIf="f['phoneNumber'].touched && f['phoneNumber'].value">
+              <span *ngIf="f['phoneNumber'].valid"  class="icon-ok">✓</span>
+              <span *ngIf="f['phoneNumber'].invalid" class="icon-err">✕</span>
+            </span>
           </div>
+          <span class="field-hint font-space-mono">Формат: +380XXXXXXXXX або +1XXXXXXXXXX</span>
+          <span class="field-error font-space-mono" *ngIf="getFieldError('phoneNumber')">
+            {{ getFieldError('phoneNumber') }}
+          </span>
         </div>
 
+        <!-- BIRTHDAY (optional) -->
         <div class="form-group">
           <label class="font-space-mono">
-            <span class="text-neon">></span> BIRTHDAY <span class="optional">(Optional)</span>
+            <span class="text-neon">></span> BIRTHDAY
+            <span class="optional">(Optional)</span>
           </label>
-          <div class="input-wrapper">
+          <div class="input-wrapper" [ngClass]="fieldClass('birthday')">
             <span class="prompt text-neon">></span>
-            <input type="date" formControlName="birthday" class="font-space-mono custom-date-input">
+            <input type="date"
+                   formControlName="birthday"
+                   class="font-space-mono custom-date-input">
+            <span class="field-icon" *ngIf="f['birthday'].touched && f['birthday'].value">
+              <span *ngIf="f['birthday'].valid"  class="icon-ok">✓</span>
+              <span *ngIf="f['birthday'].invalid" class="icon-err">✕</span>
+            </span>
           </div>
+          <span class="field-error font-space-mono" *ngIf="getFieldError('birthday')">
+            {{ getFieldError('birthday') }}
+          </span>
         </div>
 
-        <button type="submit" class="submit-btn font-space-mono">COMPILE PROFILE</button>
+        <button type="submit"
+                class="submit-btn font-space-mono"
+                [class.loading]="isLoading"
+                [disabled]="isLoading">
+          <span *ngIf="!isLoading">COMPILE PROFILE</span>
+          <span *ngIf="isLoading" class="loading-text">
+            <span class="dot-1">.</span><span class="dot-2">.</span><span class="dot-3">.</span> PROCESSING
+          </span>
+        </button>
 
       </form>
 
@@ -106,18 +201,14 @@
   </div>
 
   <div class="auth-right">
-
     <a routerLink="/" class="logo font-orbitron">
       <span class="text-white">HACK</span><span class="text-neon">CORE</span>
       <span class="cursor-blink"></span>
     </a>
-
     <div class="grid-background"></div>
     <div class="circle-deco circle-top"></div>
     <div class="circle-deco circle-bottom"></div>
-
     <div class="terminal-window">
-
       <div class="terminal-header">
         <div class="mac-buttons">
           <div class="mac-btn close"></div>
@@ -126,7 +217,6 @@
         </div>
         <div class="terminal-title font-space-mono">hackcore://system/init</div>
       </div>
-
       <div class="terminal-body font-space-mono">
         <div class="line text-neon anim-line-1">> Initializing secure connection... <span class="cursor">_</span></div>
         <div class="line anim-line-2">> Loading encryption protocols... OK</div>
@@ -143,9 +233,7 @@
         </div>
         <div class="line mt-6 text-neon anim-line-7">> Awaiting user credentials... <span class="cursor blink">_</span></div>
       </div>
-
     </div>
-
   </div>
 
 </div>

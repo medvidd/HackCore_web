@@ -1,6 +1,7 @@
 <div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
   <div class="modal-content" (click)="$event.stopPropagation()">
 
+    <!-- HEADER -->
     <div class="modal-header">
       <div class="title-wrapper">
         <div class="icon-box">
@@ -19,129 +20,251 @@
 
     <div class="modal-body">
 
+      <!-- AVATAR GRID -->
       <div class="section">
         <label class="font-space-mono section-label">Profile Avatar</label>
         <div class="avatar-grid">
           @for (gradient of avatarGradients; track gradient) {
-            <button class="avatar-option" [style.background]="gradient" [class.selected]="selectedGradient === gradient" (click)="selectGradient(gradient)">
-              @if (selectedGradient === gradient) { <div class="check-icon">✓</div> }
+            <button class="avatar-option"
+                    [style.background]="gradient"
+                    [class.selected]="selectedGradient === gradient"
+                    (click)="selectGradient(gradient)">
+              @if (selectedGradient === gradient) {
+                <div class="check-icon">✓</div>
+              }
             </button>
           }
         </div>
       </div>
 
-      <form [formGroup]="settingsForm" class="form-section">
+      <!-- PERSONAL INFO FORM -->
+      <form [formGroup]="settingsForm" class="form-section" novalidate>
         <label class="font-space-mono section-label">Personal Information</label>
 
+        <!-- Глобальна помилка збереження -->
+        <div class="inline-server-error font-space-mono" *ngIf="saveServerErr">
+          <span class="err-icon">⚠</span> {{ saveServerErr }}
+        </div>
+
         <div class="form-row">
+          <!-- FIRST NAME -->
           <div class="form-group">
             <label class="font-space-mono text-gray">FIRST_NAME</label>
-            <div class="input-wrapper">
+            <div class="input-wrapper" [ngClass]="fieldSettingsClass('firstName')">
               <span class="prompt text-neon">></span>
-              <input type="text" formControlName="firstName" class="form-input font-space-mono" placeholder="_">
+              <input type="text" formControlName="firstName"
+                     class="form-input font-space-mono" placeholder="_">
+              <span class="field-icon" *ngIf="sf['firstName'].touched">
+                <span *ngIf="sf['firstName'].valid"  class="icon-ok">✓</span>
+                <span *ngIf="sf['firstName'].invalid" class="icon-err">✕</span>
+              </span>
             </div>
+            <span class="error-text font-space-mono" *ngIf="getSettingsError('firstName')">
+              {{ getSettingsError('firstName') }}
+            </span>
           </div>
+
+          <!-- LAST NAME -->
           <div class="form-group">
             <label class="font-space-mono text-gray">LAST_NAME</label>
-            <div class="input-wrapper">
+            <div class="input-wrapper" [ngClass]="fieldSettingsClass('lastName')">
               <span class="prompt text-neon">></span>
-              <input type="text" formControlName="lastName" class="form-input font-space-mono" placeholder="_">
+              <input type="text" formControlName="lastName"
+                     class="form-input font-space-mono" placeholder="_">
+              <span class="field-icon" *ngIf="sf['lastName'].touched">
+                <span *ngIf="sf['lastName'].valid"  class="icon-ok">✓</span>
+                <span *ngIf="sf['lastName'].invalid" class="icon-err">✕</span>
+              </span>
             </div>
+            <span class="error-text font-space-mono" *ngIf="getSettingsError('lastName')">
+              {{ getSettingsError('lastName') }}
+            </span>
           </div>
         </div>
 
         <div class="form-row">
+          <!-- EMAIL (read-only) -->
           <div class="form-group">
             <label class="font-space-mono text-gray">EMAIL (READ-ONLY)</label>
             <div class="input-wrapper disabled">
               <span class="prompt text-neon">></span>
               <div class="form-input font-space-mono">{{ userProfile?.email }}</div>
             </div>
+            <span class="field-hint font-space-mono">Зміна e-mail недоступна</span>
           </div>
+
+          <!-- PHONE NUMBER -->
           <div class="form-group">
             <label class="font-space-mono text-gray">PHONE_NUMBER</label>
-            <div class="input-wrapper">
+            <div class="input-wrapper" [ngClass]="fieldSettingsClass('phoneNumber')">
               <span class="prompt text-neon">></span>
-              <input type="tel" formControlName="phoneNumber" class="form-input font-space-mono" placeholder="+380...">
+              <input type="tel" formControlName="phoneNumber"
+                     class="form-input font-space-mono" placeholder="+380XXXXXXXXX">
+              <span class="field-icon" *ngIf="sf['phoneNumber'].touched && sf['phoneNumber'].value">
+                <span *ngIf="sf['phoneNumber'].valid"  class="icon-ok">✓</span>
+                <span *ngIf="sf['phoneNumber'].invalid" class="icon-err">✕</span>
+              </span>
             </div>
+            <span class="error-text font-space-mono" *ngIf="getSettingsError('phoneNumber')">
+              {{ getSettingsError('phoneNumber') }}
+            </span>
           </div>
         </div>
 
+        <!-- BIRTHDAY -->
         <div class="form-row">
           <div class="form-group half-width">
             <label class="font-space-mono text-gray">BIRTHDAY</label>
-            <div class="input-wrapper">
+            <div class="input-wrapper" [ngClass]="fieldSettingsClass('birthday')">
               <span class="prompt text-neon">></span>
-              <input type="date" formControlName="birthday" class="form-input font-space-mono custom-date-input">
+              <input type="date" formControlName="birthday"
+                     class="form-input font-space-mono custom-date-input">
+              <span class="field-icon" *ngIf="sf['birthday'].touched && sf['birthday'].value">
+                <span *ngIf="sf['birthday'].valid"  class="icon-ok">✓</span>
+                <span *ngIf="sf['birthday'].invalid" class="icon-err">✕</span>
+              </span>
             </div>
+            <span class="error-text font-space-mono" *ngIf="getSettingsError('birthday')">
+              {{ getSettingsError('birthday') }}
+            </span>
           </div>
         </div>
       </form>
 
+      <!-- SECURITY SECTION -->
       <div class="section">
         <label class="font-space-mono section-label">Security</label>
 
-        <button *ngIf="!showPasswordSection" class="btn-outline-white font-space-mono" (click)="togglePasswordSection()">Change Password</button>
+        <button *ngIf="!showPasswordSection"
+                class="btn-outline-white font-space-mono"
+                (click)="togglePasswordSection()">Change Password</button>
 
-        <form *ngIf="showPasswordSection" [formGroup]="passwordForm" class="expanded-panel security-panel">
+        <form *ngIf="showPasswordSection"
+              [formGroup]="passwordForm"
+              class="expanded-panel security-panel"
+              novalidate>
 
+          <!-- Успіх -->
+          <div class="inline-success font-space-mono" *ngIf="passwordSuccessMsg">
+            <span>✓</span> {{ passwordSuccessMsg }}
+          </div>
+
+          <!-- Помилка сервера -->
+          <div class="inline-server-error font-space-mono" *ngIf="passwordServerErr">
+            <span class="err-icon">⚠</span> {{ passwordServerErr }}
+          </div>
+
+          <!-- CURRENT PASSWORD -->
           <div class="form-group">
             <label class="font-space-mono text-neon">CURRENT_PASSWORD</label>
-            <div class="input-wrapper focus-neon">
+            <div class="input-wrapper focus-neon"
+                 [class.error]="pf['currentPassword'].invalid && pf['currentPassword'].touched">
               <span class="prompt text-neon">></span>
-              <input type="password" formControlName="currentPassword" class="form-input font-space-mono" placeholder="***">
+              <input type="password" formControlName="currentPassword"
+                     class="form-input font-space-mono" placeholder="***">
             </div>
+            <span class="error-text font-space-mono"
+                  *ngIf="pf['currentPassword'].invalid && pf['currentPassword'].touched">
+              {{ getPasswordError('currentPassword') }}
+            </span>
           </div>
 
+          <!-- NEW PASSWORD -->
           <div class="form-group">
             <label class="font-space-mono text-neon">NEW_PASSWORD</label>
-            <div class="input-wrapper focus-neon">
+            <div class="input-wrapper focus-neon"
+                 [class.error]="(pf['newPassword'].invalid && pf['newPassword'].touched) || (isSamePassword())">
               <span class="prompt text-neon">></span>
-              <input type="password" formControlName="newPassword" class="form-input font-space-mono" placeholder="***">
+              <input type="password" formControlName="newPassword"
+                     class="form-input font-space-mono" placeholder="***">
             </div>
+
+            <!-- Strength meter -->
+            <div class="password-strength" *ngIf="pf['newPassword'].value">
+              <div class="strength-bars">
+                <span class="bar" [class.active]="newPasswordStrength >= 1" [class]="newPasswordStrength >= 1 ? newPasswordStrengthClass : ''"></span>
+                <span class="bar" [class.active]="newPasswordStrength >= 2" [class]="newPasswordStrength >= 2 ? newPasswordStrengthClass : ''"></span>
+                <span class="bar" [class.active]="newPasswordStrength >= 3" [class]="newPasswordStrength >= 3 ? newPasswordStrengthClass : ''"></span>
+                <span class="bar" [class.active]="newPasswordStrength >= 4" [class]="newPasswordStrength >= 4 ? newPasswordStrengthClass : ''"></span>
+              </div>
+              <span class="strength-label font-space-mono" [class]="newPasswordStrengthClass">
+                {{ newPasswordStrengthLabel }}
+              </span>
+            </div>
+
+            <span class="error-text font-space-mono"
+                  *ngIf="(pf['newPassword'].invalid && pf['newPassword'].touched) || isSamePassword()">
+              {{ isSamePassword() ? 'ERR: Новий пароль не може збігатися зі старим' : getPasswordError('newPassword') }}
+            </span>
           </div>
 
+          <!-- CONFIRM PASSWORD -->
           <div class="form-group">
             <label class="font-space-mono text-neon">CONFIRM_NEW_PASSWORD</label>
-            <div class="input-wrapper focus-neon" [class.error-border]="passwordForm.errors?.['passwordMismatch'] && passwordForm.get('confirmPassword')?.touched">
+            <div class="input-wrapper focus-neon"
+                 [class.error]="isPasswordMismatch() || (pf['confirmPassword'].invalid && pf['confirmPassword'].touched)">
               <span class="prompt text-neon">></span>
-              <input type="password" formControlName="confirmPassword" class="form-input font-space-mono" placeholder="***">
+              <input type="password" formControlName="confirmPassword"
+                     class="form-input font-space-mono" placeholder="***">
             </div>
-            <span class="error-text font-space-mono" *ngIf="passwordForm.errors?.['passwordMismatch'] && passwordForm.get('confirmPassword')?.touched">
-              Passwords do not match
+            <span class="error-text font-space-mono"
+                  *ngIf="isPasswordMismatch() || (pf['confirmPassword'].invalid && pf['confirmPassword'].touched)">
+              {{ isPasswordMismatch() ? 'ERR: Паролі не збігаються' : getPasswordError('confirmPassword') }}
             </span>
           </div>
 
           <div class="panel-actions font-space-mono">
             <button type="button" class="btn-cancel-inline" (click)="togglePasswordSection()">Cancel</button>
-            <button type="button" class="btn-neon-inline" [disabled]="passwordForm.invalid || isUpdatingPassword" (click)="onChangePassword()">
+            <button type="button" class="btn-neon-inline"
+                    [disabled]="passwordForm.invalid || isUpdatingPassword"
+                    (click)="onChangePassword()">
               {{ isUpdatingPassword ? 'Updating...' : 'Update Password' }}
             </button>
           </div>
         </form>
       </div>
 
+      <!-- DANGER ZONE -->
       <div class="section">
         <label class="font-space-mono section-label text-danger">Danger Zone</label>
 
-        <button *ngIf="!showDeleteSection" class="btn-outline-danger font-space-mono" (click)="toggleDeleteSection()">Delete Account</button>
+        <button *ngIf="!showDeleteSection"
+                class="btn-outline-danger font-space-mono"
+                (click)="toggleDeleteSection()">Delete Account</button>
 
-        <form *ngIf="showDeleteSection" [formGroup]="deleteForm" class="expanded-panel danger-panel">
+        <form *ngIf="showDeleteSection"
+              [formGroup]="deleteForm"
+              class="expanded-panel danger-panel"
+              novalidate>
+
           <p class="danger-warning font-space-mono">
             [WARNING] This action cannot be undone. All your projects and data will be lost forever.
           </p>
 
+          <!-- Помилка сервера при видаленні -->
+          <div class="inline-server-error font-space-mono danger" *ngIf="deleteServerErr">
+            <span class="err-icon">⚠</span> {{ deleteServerErr }}
+          </div>
+
           <div class="form-group mt-1">
-            <label class="font-space-mono text-danger">CONFIRM_DELETION (Type 'DELETE')</label>
-            <div class="input-wrapper focus-danger">
+            <label class="font-space-mono text-danger">CONFIRM_DELETION (Введіть 'DELETE')</label>
+            <div class="input-wrapper focus-danger"
+                 [class.error-border]="deleteForm.get('confirmText')?.invalid && deleteForm.get('confirmText')?.touched">
               <span class="prompt text-danger">></span>
-              <input type="text" formControlName="confirmText" class="form-input text-danger font-space-mono" placeholder="_">
+              <input type="text" formControlName="confirmText"
+                     class="form-input text-danger font-space-mono" placeholder="_">
             </div>
+            <span class="error-text text-danger font-space-mono"
+                  *ngIf="deleteForm.get('confirmText')?.invalid && deleteForm.get('confirmText')?.touched">
+              ERR: Введіть рівно 'DELETE' великими літерами
+            </span>
           </div>
 
           <div class="panel-actions font-space-mono">
             <button type="button" class="btn-cancel-inline" (click)="toggleDeleteSection()">Cancel</button>
-            <button type="button" class="btn-danger-solid" [disabled]="deleteForm.invalid || isDeleting" (click)="onConfirmDelete()">
+            <button type="button" class="btn-danger-solid"
+                    [disabled]="deleteForm.invalid || isDeleting"
+                    (click)="onConfirmDelete()">
               {{ isDeleting ? 'Deleting...' : 'Permanently Delete' }}
             </button>
           </div>
@@ -150,9 +273,11 @@
 
     </div>
 
+    <!-- FOOTER -->
     <div class="modal-footer font-space-mono">
       <button class="btn-cancel" (click)="onClose()">Cancel</button>
-      <button class="btn-save" (click)="onSave()" [disabled]="isSaving || settingsForm.invalid">
+      <button class="btn-save" (click)="onSave()"
+              [disabled]="isSaving || settingsForm.invalid">
         {{ isSaving ? 'Saving...' : 'COMPILE CHANGES' }}
       </button>
     </div>
