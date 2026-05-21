@@ -6,7 +6,6 @@ import {
 } from '@angular/forms';
 import { UserProfile, AuthService } from '../../../services/auth.service';
 
-// ─── Кастомні валідатори ──────────────────────────────────────────────────────
 
 function phoneValidator(control: AbstractControl): ValidationErrors | null {
   if (!control.value) return null;
@@ -162,32 +161,31 @@ export class SettingsModalComponent implements OnInit, OnChanges {
   getSettingsError(field: string): string {
     const ctrl = this.settingsForm.get(field);
     if (!ctrl?.invalid || !ctrl.touched) return '';
-    if (ctrl.errors?.['required'])     return 'ERR: Обов\'язкове поле';
-    if (ctrl.errors?.['minlength'])    return `ERR: Мін. ${ctrl.errors['minlength'].requiredLength} символів`;
-    if (ctrl.errors?.['maxlength'])    return `ERR: Макс. ${ctrl.errors['maxlength'].requiredLength} символів`;
-    if (ctrl.errors?.['pattern'])      return 'ERR: Тільки літери, пробіл, дефіс';
-    if (ctrl.errors?.['invalidPhone']) return 'ERR: Формат: +380XXXXXXXXX';
-    if (ctrl.errors?.['tooYoung'])     return 'ERR: Мінімальний вік — 10 років';
-    if (ctrl.errors?.['tooOld'])       return 'ERR: Перевірте дату народження';
-    if (ctrl.errors?.['invalidDate'])  return 'ERR: Невірний формат дати';
-    return 'ERR: Невірне значення';
+    if (ctrl.errors?.['required'])     return 'This field is required';
+    if (ctrl.errors?.['minlength'])    return `Minimum ${ctrl.errors['minlength'].requiredLength} characters`;
+    if (ctrl.errors?.['maxlength'])    return `Maximum ${ctrl.errors['maxlength'].requiredLength} characters`;
+    if (ctrl.errors?.['pattern'])      return 'Only letters, spaces, and hyphens are allowed';
+    if (ctrl.errors?.['invalidPhone']) return 'Format: +380XXXXXXXXX';
+    if (ctrl.errors?.['tooYoung'])     return 'Minimum age is 10 years';
+    if (ctrl.errors?.['tooOld'])       return 'Check your date of birth';
+    if (ctrl.errors?.['invalidDate'])  return 'Invalid date format';
+    return 'Invalid value';
   }
 
   getPasswordError(field: string): string {
     const ctrl = this.passwordForm.get(field);
     if (!ctrl?.invalid || !ctrl.touched) return '';
-    if (ctrl.errors?.['required'])     return 'ERR: Обов\'язкове поле';
-    if (ctrl.errors?.['minlength'])    return `ERR: Мін. ${ctrl.errors['minlength'].requiredLength} символів`;
-    if (ctrl.errors?.['maxlength'])    return `ERR: Макс. ${ctrl.errors['maxlength'].requiredLength} символів`;
-    if (ctrl.errors?.['weakPassword']) return 'ERR: Потрібні: велика, мала літера і цифра';
-    // Крос-поле помилки
+    if (ctrl.errors?.['required'])     return 'This field is required';
+    if (ctrl.errors?.['minlength'])    return `Minimum ${ctrl.errors['minlength'].requiredLength} characters`;
+    if (ctrl.errors?.['maxlength'])    return `Maximum ${ctrl.errors['maxlength'].requiredLength} characters`;
+    if (ctrl.errors?.['weakPassword']) return 'Password must include uppercase, lowercase, and a number';
     if (field === 'confirmPassword' && ctrl.touched && this.passwordForm.errors?.['passwordMismatch']) {
-      return 'ERR: Паролі не збігаються';
+      return 'Passwords do not match';
     }
     if (field === 'newPassword' && ctrl.touched && this.passwordForm.errors?.['samePassword']) {
-      return 'ERR: Новий пароль не може збігатися зі старим';
+      return 'New password cannot be the same as the current one';
     }
-    return 'ERR: Невірне значення';
+    return 'Invalid value';
   }
 
   // Перевірка крос-поле помилок окремо для підсвічування полів
@@ -259,11 +257,11 @@ export class SettingsModalComponent implements OnInit, OnChanges {
         this.isSaving = false;
         const msg: string = err.error?.message || '';
         if (err.status === 0) {
-          this.saveServerErr = 'ERR_NET: Немає з\'єднання з сервером.';
+          this.saveServerErr = 'No internet connection.';
         } else if (err.status >= 500) {
-          this.saveServerErr = 'ERR_500: Помилка сервера. Спробуйте пізніше.';
+          this.saveServerErr = 'Server error. Please try again later.';
         } else {
-          this.saveServerErr = `ERR: ${msg || 'Не вдалося зберегти зміни.'}`;
+          this.saveServerErr = msg || 'Could not save changes.';
         }
       }
     });
@@ -300,11 +298,11 @@ export class SettingsModalComponent implements OnInit, OnChanges {
         this.isUpdatingPassword = false;
         const msg: string = err.error?.message || '';
         if (msg.toLowerCase().includes('incorrect') || err.status === 400) {
-          this.passwordServerErr = 'ERR_400: Неправильний поточний пароль.';
+          this.passwordServerErr = 'Incorrect current password.';
         } else if (err.status === 0) {
-          this.passwordServerErr = 'ERR_NET: Немає з\'єднання з сервером.';
+          this.passwordServerErr = 'No internet connection.';
         } else {
-          this.passwordServerErr = `ERR: ${msg || 'Не вдалося змінити пароль.'}`;
+          this.passwordServerErr = msg || 'Could not change password.';
         }
       }
     });
@@ -332,9 +330,9 @@ export class SettingsModalComponent implements OnInit, OnChanges {
         this.isDeleting = false;
         const msg: string = err.error?.message || '';
         if (err.status === 0) {
-          this.deleteServerErr = 'ERR_NET: Немає з\'єднання з сервером.';
+          this.deleteServerErr = 'Server error. Please try again later.';
         } else {
-          this.deleteServerErr = `ERR: ${msg || 'Не вдалося видалити акаунт.'}`;
+          this.deleteServerErr = msg || 'Could not delete account.';
         }
       }
     });

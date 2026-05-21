@@ -102,24 +102,24 @@ export class SignupComponent implements OnInit {
     const ctrl = this.signupForm.get(field);
     if (!ctrl?.invalid || !ctrl.touched) return '';
 
-    if (ctrl.errors?.['required'])     return 'ERR: Обов\'язкове поле';
-    if (ctrl.errors?.['minlength'])    return `ERR: Мін. ${ctrl.errors['minlength'].requiredLength} символів`;
-    if (ctrl.errors?.['maxlength'])    return `ERR: Макс. ${ctrl.errors['maxlength'].requiredLength} символів`;
-    if (ctrl.errors?.['email'])        return 'ERR: Невірний формат e-mail';
+    if (ctrl.errors?.['required'])     return 'This field is required';
+    if (ctrl.errors?.['minlength'])    return `Minimum ${ctrl.errors['minlength'].requiredLength} characters`;
+    if (ctrl.errors?.['maxlength'])    return `Maximum ${ctrl.errors['maxlength'].requiredLength} characters`;
+    if (ctrl.errors?.['email'])        return 'Invalid email format';
     if (ctrl.errors?.['pattern'])      return this.getPatternMessage(field);
-    if (ctrl.errors?.['invalidPhone']) return 'ERR: Формат: +380XXXXXXXXX';
-    if (ctrl.errors?.['weakPassword']) return 'ERR: Потрібні: велика літера, мала літера, цифра';
-    if (ctrl.errors?.['tooYoung'])     return 'ERR: Мінімальний вік — 10 років';
-    if (ctrl.errors?.['tooOld'])       return 'ERR: Перевірте дату народження';
-    if (ctrl.errors?.['invalidDate'])  return 'ERR: Невірний формат дати';
-    return 'ERR: Невірне значення';
+    if (ctrl.errors?.['invalidPhone']) return 'Format: +380XXXXXXXXX';
+    if (ctrl.errors?.['weakPassword']) return 'Must include uppercase, lowercase, and a number';
+    if (ctrl.errors?.['tooYoung'])     return 'Minimum age is 10 years';
+    if (ctrl.errors?.['tooOld'])       return 'Check your date of birth';
+    if (ctrl.errors?.['invalidDate'])  return 'Invalid date format';
+    return 'Invalid value';
   }
 
   private getPatternMessage(field: string): string {
     if (field === 'firstName' || field === 'lastName') {
-      return 'ERR: Тільки літери, пробіл, дефіс';
+      return 'Only letters, spaces, and hyphens are allowed';
     }
-    return 'ERR: Невірний формат';
+    return 'Invalid format';
   }
 
   // ─── Клас підсвічування поля ─────────────────────────────────────────────
@@ -173,16 +173,15 @@ export class SignupComponent implements OnInit {
       error: (err) => {
         this.isLoading = false;
         const msg: string = err.error?.message || '';
-        // ─── Маппінг серверних помилок на зрозумілі повідомлення ───
         if (msg.toLowerCase().includes('email already exists') ||
           msg.toLowerCase().includes('already exists')) {
-          this.serverError = 'ERR_409: Акаунт з таким e-mail вже існує. Спробуйте увійти.';
+          this.serverError = 'Account with this email already exists. Please log in.';
         } else if (err.status === 0) {
-          this.serverError = 'ERR_NET: Немає з\'єднання з сервером. Перевірте мережу.';
+          this.serverError = 'No internet connection.';
         } else if (err.status >= 500) {
-          this.serverError = 'ERR_500: Помилка сервера. Спробуйте пізніше.';
+          this.serverError = 'Server error. Please try again later.';
         } else {
-          this.serverError = `ERR: ${msg || 'Реєстрація не вдалася. Спробуйте ще раз.'}`;
+          this.serverError = msg || 'Registration failed. Please try again.';
         }
       }
     });

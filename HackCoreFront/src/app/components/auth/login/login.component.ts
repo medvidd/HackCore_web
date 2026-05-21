@@ -49,10 +49,10 @@ export class LoginComponent implements OnInit {
   getFieldError(field: string): string {
     const ctrl = this.loginForm.get(field);
     if (!ctrl?.invalid || !ctrl.touched) return '';
-    if (ctrl.errors?.['required']) return 'ERR: Обов\'язкове поле';
-    if (ctrl.errors?.['email'])    return 'ERR: Невірний формат e-mail';
-    if (ctrl.errors?.['maxlength']) return `ERR: Макс. ${ctrl.errors['maxlength'].requiredLength} символів`;
-    return 'ERR: Невірне значення';
+    if (ctrl.errors?.['required']) return 'This field is required';
+    if (ctrl.errors?.['email'])    return 'Invalid email format';
+    if (ctrl.errors?.['maxlength']) return `Maximum ${ctrl.errors['maxlength'].requiredLength} characters`;
+    return 'Invalid value';
   }
 
   fieldClass(field: string): object {
@@ -96,19 +96,18 @@ export class LoginComponent implements OnInit {
         if (status === 401) {
           const remaining = 5 - this.failedAttempts;
           if (remaining > 0) {
-            this.serverError = `ERR_401: Неправильний e-mail або пароль. Залишилось спроб: ${remaining}`;
-          } else {
+            this.serverError = `Incorrect email or password. Attempts remaining: ${remaining}`;          } else {
             this.blockAccount();
             return;
           }
         } else if (status === 404) {
-          this.serverError = 'ERR_404: Акаунт з таким e-mail не знайдено. Зареєструйтесь.';
+          this.serverError = 'Account not found. Please register.';
         } else if (status === 0) {
-          this.serverError = 'ERR_NET: Немає з\'єднання з сервером. Перевірте мережу.';
+          this.serverError = 'No internet connection.';
         } else if (status >= 500) {
-          this.serverError = 'ERR_500: Помилка сервера. Спробуйте пізніше.';
+          this.serverError = 'Server error. Please try again later.';
         } else {
-          this.serverError = `ERR: ${msg || 'Помилка входу. Спробуйте ще раз.'}`;
+          this.serverError = msg || 'Login failed. Please try again.';
         }
       }
     });
@@ -117,11 +116,11 @@ export class LoginComponent implements OnInit {
   private blockAccount(): void {
     this.isBlocked = true;
     this.blockCountdown = 30;
-    this.serverError = `ERR_429: Забагато невдалих спроб. Зачекайте ${this.blockCountdown}с.`;
+    this.serverError = `Too many failed attempts. Please wait ${this.blockCountdown}s.`;
 
     this.blockTimer = setInterval(() => {
       this.blockCountdown--;
-      this.serverError = `ERR_429: Забагато невдалих спроб. Зачекайте ${this.blockCountdown}с.`;
+      this.serverError = `Too many failed attempts. Please wait ${this.blockCountdown}s.`;
       if (this.blockCountdown <= 0) {
         clearInterval(this.blockTimer);
         this.isBlocked = false;
