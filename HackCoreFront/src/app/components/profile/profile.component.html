@@ -1,36 +1,44 @@
 <div class="profile-container">
 
   <aside class="sidebar">
-    <div class="user-info">
-      <div class="avatar-large">
-        <span class="font-space-mono">{{ user.initials }}</span>
-      </div>
-      <h2 class="font-orbitron">{{ user.firstName }} {{ user.lastName }}</h2>
-      <p class="email font-space-mono">{{ user.email }}</p>
-    </div>
+    <ng-container *ngIf="userProfile">
 
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-number font-orbitron">{{ organizerCount }}</div>
-        <div class="stat-label font-space-mono">Organizer</div>
+      <div class="user-info">
+        <div class="avatar-large" [style.background]="userProfile.avatarGradient">
+          <span class="font-space-mono">{{ getInitials() }}</span>
+        </div>
+        <h2 class="font-orbitron">{{ userProfile.firstName }} {{ userProfile.lastName }}</h2>
+        <p class="email font-space-mono">{{ userProfile.email }}</p>
       </div>
-      <div class="stat-box">
-        <div class="stat-number font-orbitron">{{ participantCount }}</div>
-        <div class="stat-label font-space-mono">Participant</div>
-      </div>
-    </div>
 
-    <div class="sidebar-actions font-space-mono">
-      <button class="btn-settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-        Account Settings
-      </button>
-      <button class="btn-logout" (click)="logout()">
-        Log Out
-      </button>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-number font-orbitron">{{ organizerCount }}</div>
+          <div class="stat-label font-space-mono">Organizer</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number font-orbitron">{{ participantCount }}</div>
+          <div class="stat-label font-space-mono">Participant</div>
+        </div>
+      </div>
+
+      <div class="sidebar-actions font-space-mono">
+        <button class="btn-settings" (click)="openSettings()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Account Settings
+        </button>
+        <button class="btn-logout" (click)="logout()">
+          Log Out
+        </button>
+      </div>
+
+    </ng-container>
+
+    <div *ngIf="!userProfile" class="loading-state font-space-mono text-neon" style="text-align: center; margin-top: 2rem;">
+      > Loading profile... <span class="cursor-blink">_</span>
     </div>
   </aside>
 
@@ -102,3 +110,10 @@
     </div>
   </main>
 </div>
+
+<app-settings-modal
+  [isOpen]="isSettingsModalOpen"
+  [userProfile]="userProfile"
+  (close)="closeSettings()"
+  (profileUpdated)="onProfileUpdated()">
+</app-settings-modal>

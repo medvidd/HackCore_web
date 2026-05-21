@@ -26,4 +26,10 @@ namespace HackCoreBack.DTOs
 
         public DateOnly? Birthday { get; set; }
     }
+
+    public class ChangePasswordDto
+    {
+        public string CurrentPassword { get; set; } = null!;
+        public string NewPassword { get; set; } = null!;
+    }
 }

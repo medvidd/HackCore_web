@@ -3,12 +3,11 @@ using HackCoreBack.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
-using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims; 
 
 namespace HackCoreBack.Controllers
 {
-    [Authorize]
+    [Authorize] 
     [Route("api/[controller]")]
     [ApiController]
     public class UsersController : ControllerBase
@@ -23,10 +22,15 @@ namespace HackCoreBack.Controllers
         [HttpGet("me")]
         public async Task<IActionResult> GetMyProfile()
         {
-            var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userIdStr))
+                return Unauthorized(new { message = "Token is invalid or missing." });
+
+            var userId = Guid.Parse(userIdStr);
             var user = await _context.Users.FindAsync(userId);
 
-            if (user == null) return NotFound();
+            if (user == null) return NotFound(new { message = "User not found." });
 
             return Ok(new UserProfileDto
             {
@@ -39,10 +43,14 @@ namespace HackCoreBack.Controllers
             });
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateProfile(Guid id, UserUpdateDto request)
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateMyProfile(UserUpdateDto request)
         {
-            var user = await _context.Users.FindAsync(id);
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdStr))
+                return Unauthorized();
+
+            var user = await _context.Users.FindAsync(Guid.Parse(userIdStr));
 
             if (user == null)
                 return NotFound(new { message = "User not found." });
@@ -57,10 +65,14 @@ namespace HackCoreBack.Controllers
             return Ok(new { message = "Profile updated successfully." });
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteAccount(Guid id)
+        [HttpDelete("me")]
+        public async Task<IActionResult> DeleteMyAccount()
         {
-            var user = await _context.Users.FindAsync(id);
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdStr))
+                return Unauthorized();
+
+            var user = await _context.Users.FindAsync(Guid.Parse(userIdStr));
 
             if (user == null)
                 return NotFound(new { message = "User not found." });
@@ -69,6 +81,24 @@ namespace HackCoreBack.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Account deleted successfully." });
+        }
+
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword(ChangePasswordDto request)
+        {
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdStr)) return Unauthorized();
+
+            var user = await _context.Users.FindAsync(Guid.Parse(userIdStr));
+            if (user == null) return NotFound();
+
+            if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+                return BadRequest(new { message = "Incorrect current password." });
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Password updated successfully." });
         }
     }
 }

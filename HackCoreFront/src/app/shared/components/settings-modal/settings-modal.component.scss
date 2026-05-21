@@ -1,0 +1,299 @@
+$neon-green: #00FF66;
+$dark-bg: #0D0D12;
+$dark-card: #1A1A24;
+$gray-text: #8B92A5;
+$red-text: #FF3366;
+
+/* ================= ЗАГАЛЬНІ КЛАСИ КОЛЬОРІВ ================= */
+.text-neon { color: $neon-green; }
+.text-danger { color: $red-text; }
+.text-gray { color: $gray-text; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 13, 18, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+.modal-content {
+  background: $dark-card;
+  width: 100%;
+  max-width: 660px;
+  max-height: 90vh;
+  border-radius: 8px; /* Стиль терміналу: гостріші кути */
+  border: 1px solid rgba(0, 255, 102, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(0, 255, 102, 0.05);
+  animation: slideUp 0.3s ease-out;
+}
+
+.modal-header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid rgba(139, 146, 165, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: $dark-bg; /* Виділяємо шапку */
+
+  .title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .icon-box {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      .box-outer { position: absolute; width: 18px; height: 20px; left: 3px; top: 2px; border: 2px solid $neon-green; }
+      .box-inner { position: absolute; width: 6px; height: 6px; left: 9px; top: 9px; border: 2px solid $neon-green; }
+    }
+
+    h2 { margin: 0; font-size: 1.5rem; color: #fff; }
+  }
+
+  .close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    transition: transform 0.3s;
+    &:hover { transform: scale(1.1); svg { stroke: $neon-green; } }
+  }
+}
+
+.modal-body {
+  padding: 2rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-track { background: rgba(139, 146, 165, 0.1); }
+  &::-webkit-scrollbar-thumb { background: rgba(0, 255, 102, 0.3); border-radius: 4px; }
+  &::-webkit-scrollbar-thumb:hover { background: rgba(0, 255, 102, 0.5); }
+}
+
+.section-label {
+  display: block;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  &.text-danger { color: $red-text; }
+}
+
+/* ================= АВАТАРКИ ================= */
+.avatar-grid {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  .avatar-option {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.2s;
+
+    &:hover { transform: scale(1.05); }
+    &.selected { box-shadow: 0 0 0 2px $dark-card, 0 0 0 6px $neon-green; }
+
+    .check-icon {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24px; height: 24px;
+      background: $neon-green;
+      border-radius: 50%;
+      color: $dark-bg;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+    }
+  }
+}
+
+/* ================= ФІРМОВІ ІНПУТИ (З ПРЕФІКСОМ >) ================= */
+.form-section, .expanded-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .form-row {
+    display: flex;
+    gap: 1rem;
+    .form-group {
+      flex: 1;
+      &.half-width { flex: 0 0 calc(50% - 0.5rem); }
+    }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    label { font-size: 0.75rem; letter-spacing: 0.05em; }
+
+    .input-wrapper {
+      display: flex;
+      align-items: center;
+      background: $dark-bg;
+      border: 1px solid rgba(139, 146, 165, 0.3);
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      transition: border-color 0.3s;
+
+      /* Кольори фокусу залежно від панелі */
+      &:focus-within { border-color: $neon-green; }
+      &.focus-neon:focus-within { border-color: $neon-green; box-shadow: 0 0 10px rgba(0,255,102,0.1); }
+      &.focus-danger:focus-within { border-color: $red-text; box-shadow: 0 0 10px rgba(255,51,102,0.1); }
+      &.error-border { border-color: $red-text; }
+      &.disabled { opacity: 0.6; cursor: not-allowed; }
+
+      .prompt { margin-right: 0.5rem; }
+
+      .form-input {
+        background: transparent;
+        border: none;
+        color: #fff; /* Ось виправлення проблеми з "невидимим текстом"! */
+        width: 100%;
+        outline: none;
+        font-size: 1rem;
+        &::placeholder { color: rgba(139, 146, 165, 0.3); }
+      }
+
+      .custom-date-input::-webkit-calendar-picker-indicator {
+        filter: invert(1); opacity: 0.5; cursor: pointer;
+      }
+    }
+
+    .error-text { color: $red-text; font-size: 0.75rem; margin-top: 0.25rem; }
+  }
+}
+
+/* ================= РОЗГОРНУТІ ПАНЕЛІ (Термінальний стиль) ================= */
+.expanded-panel {
+  background: rgba(13, 13, 18, 0.5); /* Темніший, системний фон */
+  border: 1px dashed rgba(139, 146, 165, 0.3); /* Пунктирна рамка */
+  border-radius: 4px;
+  padding: 1.5rem;
+  margin-top: 0.5rem;
+  animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &.security-panel { border-color: rgba(0, 255, 102, 0.3); }
+  &.danger-panel { border-color: rgba(255, 51, 102, 0.4); background: rgba(255, 51, 102, 0.02); }
+
+  .danger-warning {
+    color: $red-text;
+    font-size: 0.85rem;
+    margin: 0 0 1rem 0;
+  }
+
+  .panel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 1rem;
+
+    button {
+      padding: 0.6rem 1.2rem;
+      border-radius: 4px; /* Гостріші кути */
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 700;
+    }
+
+    .btn-cancel-inline {
+      background: transparent;
+      border: 1px solid rgba(139, 146, 165, 0.4);
+      color: $gray-text;
+      &:hover { color: #fff; border-color: #fff; }
+    }
+
+    .btn-neon-inline {
+      background: rgba(0, 255, 102, 0.1);
+      border: 1px solid $neon-green;
+      color: $neon-green;
+      &:hover:not(:disabled) { background: $neon-green; color: $dark-bg; }
+      &:disabled { opacity: 0.5; cursor: not-allowed; }
+    }
+
+    .btn-danger-solid {
+      background: $red-text;
+      border: 1px solid $red-text;
+      color: #fff;
+      &:hover:not(:disabled) { box-shadow: 0 0 15px rgba(255, 51, 102, 0.4); }
+      &:disabled { opacity: 0.5; cursor: not-allowed; }
+    }
+  }
+}
+
+/* ================= КНОПКИ В СЕКЦІЯХ ================= */
+.btn-outline-white {
+  width: 100%; padding: 0.75rem;
+  background: $dark-bg;
+  border: 1px solid rgba(139, 146, 165, 0.3);
+  color: #fff; border-radius: 4px;
+  cursor: pointer; transition: all 0.3s;
+  &:hover { border-color: $neon-green; color: $neon-green; }
+}
+
+.btn-outline-danger {
+  width: 100%; padding: 0.75rem;
+  background: $dark-bg;
+  border: 1px solid rgba(255, 51, 102, 0.3);
+  color: $red-text; border-radius: 4px;
+  cursor: pointer; transition: all 0.3s;
+  &:hover { background: rgba(255, 51, 102, 0.05); border-color: $red-text; }
+}
+
+/* ================= FOOTER ================= */
+.modal-footer {
+  padding: 1.5rem 2rem;
+  border-top: 1px solid rgba(139, 146, 165, 0.2);
+  background: $dark-bg;
+  display: flex; gap: 1rem;
+
+  button {
+    flex: 1; padding: 0.75rem;
+    border-radius: 4px;
+    font-weight: 700;
+    cursor: pointer; transition: all 0.3s;
+  }
+
+  .btn-cancel {
+    background: transparent;
+    border: 1px solid rgba(139, 146, 165, 0.3);
+    color: $gray-text;
+    &:hover { border-color: #fff; color: #fff; }
+  }
+
+  .btn-save {
+    background: $neon-green;
+    border: 1px solid $neon-green;
+    color: $dark-bg;
+    &:hover:not(:disabled) { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+  }
+}
+
+/* ================= АНІМАЦІЇ ================= */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

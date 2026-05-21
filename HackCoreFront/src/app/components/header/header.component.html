@@ -14,7 +14,7 @@
 
       <div class="user-menu" *ngIf="isLoggedIn">
         <a routerLink="/profile" class="user-profile-btn">
-          <div class="avatar-gradient">
+          <div class="avatar-gradient" [style.background]="user.avatarGradient">
             <span class="initials">{{ user.initials }}</span>
           </div>
           <span class="user-name">{{ user.firstName }}</span>

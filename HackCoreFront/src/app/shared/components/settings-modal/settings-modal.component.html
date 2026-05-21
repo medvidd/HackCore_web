@@ -1,0 +1,161 @@
+<div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <div class="title-wrapper">
+        <div class="icon-box">
+          <div class="box-outer"></div>
+          <div class="box-inner"></div>
+        </div>
+        <h2 class="font-orbitron">Account Settings</h2>
+      </div>
+      <button class="close-btn" (click)="onClose()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <div class="section">
+        <label class="font-space-mono section-label">Profile Avatar</label>
+        <div class="avatar-grid">
+          @for (gradient of avatarGradients; track gradient) {
+            <button class="avatar-option" [style.background]="gradient" [class.selected]="selectedGradient === gradient" (click)="selectGradient(gradient)">
+              @if (selectedGradient === gradient) { <div class="check-icon">✓</div> }
+            </button>
+          }
+        </div>
+      </div>
+
+      <form [formGroup]="settingsForm" class="form-section">
+        <label class="font-space-mono section-label">Personal Information</label>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="font-space-mono text-gray">FIRST_NAME</label>
+            <div class="input-wrapper">
+              <span class="prompt text-neon">></span>
+              <input type="text" formControlName="firstName" class="form-input font-space-mono" placeholder="_">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="font-space-mono text-gray">LAST_NAME</label>
+            <div class="input-wrapper">
+              <span class="prompt text-neon">></span>
+              <input type="text" formControlName="lastName" class="form-input font-space-mono" placeholder="_">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="font-space-mono text-gray">EMAIL (READ-ONLY)</label>
+            <div class="input-wrapper disabled">
+              <span class="prompt text-neon">></span>
+              <div class="form-input font-space-mono">{{ userProfile?.email }}</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="font-space-mono text-gray">PHONE_NUMBER</label>
+            <div class="input-wrapper">
+              <span class="prompt text-neon">></span>
+              <input type="tel" formControlName="phoneNumber" class="form-input font-space-mono" placeholder="+380...">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group half-width">
+            <label class="font-space-mono text-gray">BIRTHDAY</label>
+            <div class="input-wrapper">
+              <span class="prompt text-neon">></span>
+              <input type="date" formControlName="birthday" class="form-input font-space-mono custom-date-input">
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div class="section">
+        <label class="font-space-mono section-label">Security</label>
+
+        <button *ngIf="!showPasswordSection" class="btn-outline-white font-space-mono" (click)="togglePasswordSection()">Change Password</button>
+
+        <form *ngIf="showPasswordSection" [formGroup]="passwordForm" class="expanded-panel security-panel">
+
+          <div class="form-group">
+            <label class="font-space-mono text-neon">CURRENT_PASSWORD</label>
+            <div class="input-wrapper focus-neon">
+              <span class="prompt text-neon">></span>
+              <input type="password" formControlName="currentPassword" class="form-input font-space-mono" placeholder="***">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="font-space-mono text-neon">NEW_PASSWORD</label>
+            <div class="input-wrapper focus-neon">
+              <span class="prompt text-neon">></span>
+              <input type="password" formControlName="newPassword" class="form-input font-space-mono" placeholder="***">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="font-space-mono text-neon">CONFIRM_NEW_PASSWORD</label>
+            <div class="input-wrapper focus-neon" [class.error-border]="passwordForm.errors?.['passwordMismatch'] && passwordForm.get('confirmPassword')?.touched">
+              <span class="prompt text-neon">></span>
+              <input type="password" formControlName="confirmPassword" class="form-input font-space-mono" placeholder="***">
+            </div>
+            <span class="error-text font-space-mono" *ngIf="passwordForm.errors?.['passwordMismatch'] && passwordForm.get('confirmPassword')?.touched">
+              Passwords do not match
+            </span>
+          </div>
+
+          <div class="panel-actions font-space-mono">
+            <button type="button" class="btn-cancel-inline" (click)="togglePasswordSection()">Cancel</button>
+            <button type="button" class="btn-neon-inline" [disabled]="passwordForm.invalid || isUpdatingPassword" (click)="onChangePassword()">
+              {{ isUpdatingPassword ? 'Updating...' : 'Update Password' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="section">
+        <label class="font-space-mono section-label text-danger">Danger Zone</label>
+
+        <button *ngIf="!showDeleteSection" class="btn-outline-danger font-space-mono" (click)="toggleDeleteSection()">Delete Account</button>
+
+        <form *ngIf="showDeleteSection" [formGroup]="deleteForm" class="expanded-panel danger-panel">
+          <p class="danger-warning font-space-mono">
+            [WARNING] This action cannot be undone. All your projects and data will be lost forever.
+          </p>
+
+          <div class="form-group mt-1">
+            <label class="font-space-mono text-danger">CONFIRM_DELETION (Type 'DELETE')</label>
+            <div class="input-wrapper focus-danger">
+              <span class="prompt text-danger">></span>
+              <input type="text" formControlName="confirmText" class="form-input text-danger font-space-mono" placeholder="_">
+            </div>
+          </div>
+
+          <div class="panel-actions font-space-mono">
+            <button type="button" class="btn-cancel-inline" (click)="toggleDeleteSection()">Cancel</button>
+            <button type="button" class="btn-danger-solid" [disabled]="deleteForm.invalid || isDeleting" (click)="onConfirmDelete()">
+              {{ isDeleting ? 'Deleting...' : 'Permanently Delete' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="modal-footer font-space-mono">
+      <button class="btn-cancel" (click)="onClose()">Cancel</button>
+      <button class="btn-save" (click)="onSave()" [disabled]="isSaving || settingsForm.invalid">
+        {{ isSaving ? 'Saving...' : 'COMPILE CHANGES' }}
+      </button>
+    </div>
+
+  </div>
+</div>

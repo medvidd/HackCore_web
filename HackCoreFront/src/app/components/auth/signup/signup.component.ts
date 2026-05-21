@@ -39,7 +39,16 @@ export class SignupComponent implements OnInit {
 
   onSubmit(): void {
     if (this.signupForm.valid) {
-      this.authService.register(this.signupForm.value).subscribe({
+      // Створюємо копію даних форми
+      const formValues = { ...this.signupForm.value };
+
+      // Якщо день народження порожній, передаємо null замість ""
+      if (!formValues.birthday) {
+        formValues.birthday = null;
+      }
+
+      // Тепер відправляємо очищені дані
+      this.authService.register(formValues).subscribe({
         next: () => {
           this.router.navigate(['/profile']); // Успішно - йдемо в профіль
         },
