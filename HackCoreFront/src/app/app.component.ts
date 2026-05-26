@@ -15,12 +15,19 @@ import { CommonModule } from '@angular/common';
 export class AppComponent {
   title = 'HackCore';
   isAuthPage = false;
+  isWorkspacePage = false;
 
-  constructor(private router: Router) {
+  constructor(private router: Router) {}
+
+  ngOnInit() {
     this.router.events.pipe(
-      filter(event => event instanceof NavigationEnd)
-    ).subscribe((event: any) => {
-      this.isAuthPage = event.url.includes('/login') || event.url.includes('/signup');
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd)
+    ).subscribe((event: NavigationEnd) => {
+      const url = event.urlAfterRedirects;
+
+      this.isAuthPage = url.includes('/login') || url.includes('/signup');
+      this.isWorkspacePage = url.startsWith('/workspace');
     });
   }
+
 }

@@ -3,6 +3,7 @@ import { LandingPageComponent } from './components/landing-page/landing-page.com
 import { SignupComponent } from './components/auth/signup/signup.component';
 import { LoginComponent } from './components/auth/login/login.component';
 import { ProfileComponent } from './components/profile/profile.component';
+import { WorkspaceLayoutComponent } from './components/workspace/workspace-layout/workspace-layout.component';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,13 @@ export const routes: Routes = [
   {
     path: 'profile',
     component: ProfileComponent
+  },
+  {
+    path: 'workspace/:id',
+    component: WorkspaceLayoutComponent,
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ]
   },
   {
     path: '**',

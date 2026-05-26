@@ -1,5 +1,5 @@
-<app-header *ngIf="!isAuthPage"></app-header>
+<app-header *ngIf="!isAuthPage && !isWorkspacePage"></app-header>
 
 <router-outlet></router-outlet>
 
-<app-footer></app-footer>
+<app-footer *ngIf="!isWorkspacePage"></app-footer>

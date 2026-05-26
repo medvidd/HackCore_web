@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
 import { SignalrService } from '../../../services/signalr.service';
 import { Subscription } from 'rxjs';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-hackathon-detail-modal',
@@ -29,7 +30,8 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
 
   constructor(
     private hackathonService: HackathonService,
-    private signalRService: SignalrService
+    private signalRService: SignalrService,
+    private router: Router
   ) {}
 
   ngOnInit() {
@@ -94,22 +96,22 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
   }
 
   onEnter() {
-    console.log('Entering workspace...');
+    if (this.hackathonId) {
+      this.router.navigate(['workspace', this.hackathonId]);
+      this.onClose()
+    }
   }
 
-  /** Натискання на Delete/Leave — відкриваємо inline-підтвердження */
   onLeaveOrDelete() {
     if (!this.hackDetail) return;
     const isManager = this.hackDetail.userRole === 'Admin' || this.hackDetail.userRole === 'Manager';
     this.confirmMode = isManager ? 'delete' : 'leave';
   }
 
-  /** Скасування підтвердження */
   cancelConfirm() {
     this.confirmMode = null;
   }
 
-  /** Виконання дії після підтвердження */
   executeAction() {
     if (!this.hackathonId || !this.confirmMode) return;
 
