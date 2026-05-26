@@ -1,0 +1,397 @@
+$bg-main: #0D0D12;
+$bg-card: #1A1A24;
+$text-primary: #FFFFFF;
+$text-secondary: #8B92A5;
+$color-green: #00FF66; // Стандартний зелений для UX (Start)
+$color-red: #FF3366;   // Стандартний червоний для UX (Stop, Danger)
+
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+}
+
+// Загальні стилі для секцій (карток)
+.timer-section, .card-section {
+  background: $bg-card;
+  border-radius: 16px;
+  padding: 32px;
+  border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
+}
+
+// --- Main Timer Control ---
+.timer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .header-icon {
+      width: 24px;
+      height: 24px;
+      color: var(--theme-color);
+    }
+
+    h2 {
+      color: $text-primary;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+  }
+
+  .timer-display-box {
+    background: $bg-main;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 20%, transparent);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: $text-secondary;
+      }
+
+      .text {
+        color: $text-secondary;
+        font-family: 'Space Mono', monospace;
+        font-size: 14px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+      }
+    }
+
+    .time-huge {
+      color: $text-secondary;
+      font-family: 'Space Mono', monospace;
+      font-size: 72px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .time-label {
+      color: $text-secondary;
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+    }
+
+    // Динамічні статуси
+    &.running {
+      border-color: color-mix(in srgb, var(--theme-color) 50%, transparent);
+      box-shadow: 0 0 20px color-mix(in srgb, var(--theme-color) 10%, transparent);
+
+      .status-pill .dot {
+        background: var(--theme-color);
+        box-shadow: 0 0 8px var(--theme-color);
+      }
+      .time-huge { color: var(--theme-color); }
+    }
+
+    &.paused {
+      border-color: color-mix(in srgb, #FF9900 50%, transparent); // Оранжевий бордер
+      box-shadow: 0 0 20px color-mix(in srgb, #FF9900 15%, transparent);
+      .status-pill .dot { background: #FF9900; box-shadow: 0 0 8px #FF9900; }
+      .time-huge { color: #FF9900; } // Таймер стає оранжевим
+    }
+  }
+
+  .timer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+
+    .actions-left, .actions-right {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 56px;
+      padding: 0 36px;
+      border-radius: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+
+      svg { width: 20px; height: 20px; }
+
+      &.btn-start {
+        background: $color-green;
+        color: $bg-main;
+        &:hover { filter: brightness(1.1); box-shadow: 0 0 15px rgba($color-green, 0.4); }
+      }
+
+      &.btn-stop {
+        background: $color-red;
+        color: $text-primary;
+        &:hover { filter: brightness(1.1); box-shadow: 0 0 15px rgba($color-red, 0.4); }
+      }
+
+      &.btn-add {
+        background: $bg-main;
+        border: 1px solid rgba(139, 146, 165, 0.3);
+        color: $text-secondary;
+        &:hover {
+          color: $text-primary;
+          border-color: $text-primary;
+          background: rgba(255,255,255,0.05);
+        }
+      }
+
+      &.btn-pause {
+        background: $bg-main;
+        border: 1px solid rgba(139, 146, 165, 0.3);
+        color: $text-secondary;
+        &:hover, &.active { // При наведенні або коли статус PAUSED
+          color: #FF9900;
+          border-color: #FF9900;
+          background: color-mix(in srgb, #FF9900 10%, transparent);
+        }
+      }
+    }
+  }
+}
+
+// --- Bottom Grid (Stats, Schedule, Help) ---
+.bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card-section {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .header-left-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .accent-arrow {
+      color: var(--theme-color);
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+    }
+
+    h3 {
+      color: $text-primary;
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .badge-danger {
+      background: $color-red;
+      color: $text-primary;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  .card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+// Внутрішні блоки (Stat-box, Schedule-box, Request-box)
+.stat-box, .schedule-box, .request-box {
+  background: $bg-main;
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// Live Stats
+.stat-box {
+  .stat-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: $text-secondary;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+
+    svg { width: 16px; height: 16px; color: var(--theme-color); }
+  }
+
+  .stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    .current {
+      color: var(--theme-color);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .total {
+      color: $text-secondary;
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+    }
+  }
+}
+
+.btn-full-width {
+  width: 100%;
+  padding: 12px;
+  background: $bg-card;
+  border: 1px solid rgba(139, 146, 165, 0.3);
+  border-radius: 4px;
+  color: $text-secondary;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+  &:hover { color: $text-primary; border-color: var(--theme-color); }
+}
+
+// Schedule
+.schedule-box {
+  position: relative;
+
+  &.now {
+    background: color-mix(in srgb, var(--theme-color) 5%, transparent);
+    border-color: color-mix(in srgb, var(--theme-color) 30%, transparent);
+
+    .indicator {
+      background: #00FF66;
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .details { padding-left: 20px; }
+    .status-label { color: #00FF66; }
+  }
+
+  .details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .status-label {
+    color: $text-secondary;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .title {
+    color: $text-primary;
+    font-size: 16px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+  }
+
+  .time {
+    color: $text-secondary;
+    font-size: 14px;
+    font-family: 'Space Mono', monospace;
+  }
+}
+
+// Help Requests (Червоні акценти)
+.help-section {
+  border-color: rgba($color-red, 0.2);
+
+  .request-box {
+    flex-direction: row;
+    align-items: flex-start;
+    border-color: rgba($color-red, 0.2);
+
+    .req-icon {
+      width: 16px;
+      height: 16px;
+      color: $color-red;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .details {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      .team-name { color: $text-primary; font-weight: 700; font-family: 'Space Mono', monospace; font-size: 14px; }
+      .issue { color: $text-secondary; font-size: 12px; font-family: 'Space Mono', monospace; }
+      .time { color: $text-secondary; font-size: 12px; font-family: 'Space Mono', monospace; opacity: 0.7; }
+    }
+  }
+
+  .btn-view-all {
+    width: 100%;
+    padding: 12px;
+    background: $bg-main;
+    border: 1px solid rgba(139, 146, 165, 0.3);
+    border-radius: 8px;
+    color: $text-primary;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+    &:hover { border-color: $color-red; color: $color-red; }
+  }
+}

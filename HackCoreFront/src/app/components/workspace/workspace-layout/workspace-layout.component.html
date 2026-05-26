@@ -2,7 +2,9 @@
   <header class="global-header">
     <div class="header-left">
       <div class="brand" routerLink="/dashboard">
-        <span class="brand-text">HackCore</span>
+        <span class="brand-text font-orbitron">
+          <span class="text-white">HACK</span><span class="text-theme" [style.color]="themeColor">CORE</span>
+        </span>
         <div class="brand-indicator"></div>
       </div>
 
@@ -18,9 +20,9 @@
     </div>
 
     <div class="header-center">
-      <div class="pulse-timer" [class.running]="timerStatus === 'Running'">
+      <div class="pulse-timer" [ngClass]="timerStatus.toLowerCase()">
         <div class="status-indicator"></div>
-        <span class="status-text">{{ timerStatus === 'Awaiting Start' ? 'Awaiting Start' : 'Time Left' }}</span>
+        <span class="status-text">{{ timerStatus === 'WAITING' ? 'Awaiting Start' : timerStatus }}</span>
         <span class="timer-countdown">{{ timerValue }}</span>
       </div>
     </div>
@@ -55,7 +57,12 @@
       <nav class="sidebar-menu">
         @if (userRole === 'organizer') {
           <a [routerLink]="['/workspace', hackathonId, 'dashboard']" routerLinkActive="active" class="menu-item">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="9"></rect>
+              <rect x="14" y="3" width="7" height="5"></rect>
+              <rect x="14" y="12" width="7" height="9"></rect>
+              <rect x="3" y="16" width="7" height="5"></rect>
+            </svg>
             <span>Dashboard</span>
           </a>
           <a [routerLink]="['/workspace', hackathonId, 'people-teams']" routerLinkActive="active" class="menu-item">
@@ -82,7 +89,12 @@
 
         @if (userRole === 'participant') {
           <a [routerLink]="['/workspace', hackathonId, 'dashboard']" routerLinkActive="active" class="menu-item">
-            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="9"></rect>
+              <rect x="14" y="3" width="7" height="5"></rect>
+              <rect x="14" y="12" width="7" height="9"></rect>
+              <rect x="3" y="16" width="7" height="5"></rect>
+            </svg>
             <span>Dashboard</span>
           </a>
           <a [routerLink]="['/workspace', hackathonId, 'team-hub']" routerLinkActive="active" class="menu-item">

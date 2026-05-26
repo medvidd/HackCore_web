@@ -22,7 +22,8 @@ $text-secondary: #8B92A5;
   align-items: center;
   height: 78px;
   padding: 0 24px;
-  background-color: $bg-dark-main;
+  background: rgba(13, 13, 18, 0.85);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid $border-color;
   flex-shrink: 0;
   z-index: 100;
@@ -40,10 +41,11 @@ $text-secondary: #8B92A5;
 
       .brand-text {
         font-family: 'Orbitron', sans-serif;
-        font-size: 18px;
-        font-weight: 700;
+        font-size: 1.5rem;
         letter-spacing: 0.9px;
         color: $text-primary;
+
+        .text-white { color: #FFFFFF; }
       }
 
       .brand-indicator {
@@ -84,8 +86,9 @@ $text-secondary: #8B92A5;
       .status-indicator {
         width: 8px;
         height: 8px;
-        background-color: $text-secondary;
+        background-color: #FF9900; /* Оранжевий індикатор */
         border-radius: 50%;
+        box-shadow: 0 0 6px #FF9900;
       }
 
       .status-text {
@@ -99,8 +102,7 @@ $text-secondary: #8B92A5;
         font-family: 'Space Mono', monospace;
         font-size: 16px;
         font-weight: 700;
-        color: $text-secondary;
-      }
+        color: #FF9900; /* Оранжевий текст таймера */      }
 
       &.running {
         .status-indicator {
@@ -134,7 +136,7 @@ $text-secondary: #8B92A5;
         transition: color 0.2s;
 
         &:hover {
-          color: var(--theme-color); /* Ховер на сам дзвіночок кольором теми */
+          color: #FFFFFF; /* Ховер на сам дзвіночок кольором теми */
         }
 
         .bell-icon {
@@ -267,7 +269,7 @@ $text-secondary: #8B92A5;
       &.active {
         /* Фон стає кольором теми, а текст - білим */
         background-color: var(--theme-color);
-        color: #FFFFFF;
+        color: var(--text-on-theme); /* Замість жорсткого #FFFFFF */
         font-weight: 700;
         border: 1px solid var(--theme-color);
 
@@ -275,7 +277,7 @@ $text-secondary: #8B92A5;
         box-shadow: 0 0 12px color-mix(in srgb, var(--theme-color) 50%, transparent);
 
         .menu-icon {
-          color: #FFFFFF;
+          color: var(--text-on-theme); /* Замість жорсткого #FFFFFF */
           filter: none; /* Прибираємо тінь з іконки, щоб вона була чіткою на кольоровому фоні */
         }
       }

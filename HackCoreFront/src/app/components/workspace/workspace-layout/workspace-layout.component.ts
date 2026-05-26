@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
+import { TimerStateService, TimerStatus } from '../../../services/timer-state.service';
 
 @Component({
   selector: 'app-workspace-layout',
@@ -18,9 +19,9 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
   themeColor: string = '#00FF66';
   userRole: 'organizer' | 'participant' | null = null;
 
-  // Дані таймера та сповіщень
-  timerStatus: 'Awaiting Start' | 'Running' | 'Finished' = 'Awaiting Start';
+  timerStatus: TimerStatus = 'WAITING';
   timerValue: string = '00:00:00';
+
   notificationCount: number = 3;
 
   private timerSubscription?: Subscription;
@@ -28,11 +29,24 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private hackathonService: HackathonService
+    private hackathonService: HackathonService,
+    private timerService: TimerStateService,
   ) {}
 
   ngOnInit(): void {
-    // Отримуємо ID хакатону і відразу робимо запит за даними
+    // Обертаємо в setTimeout, щоб уникнути помилки NG0100
+    this.timerService.status$.subscribe(status => {
+      setTimeout(() => {
+        this.timerStatus = status;
+      });
+    });
+
+    this.timerService.display$.subscribe(display => {
+      setTimeout(() => {
+        this.timerValue = display;
+      });
+    });
+
     this.route.paramMap.subscribe(params => {
       this.hackathonId = params.get('id');
       if (this.hackathonId) {
@@ -47,21 +61,23 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         this.hackathonName = detail.name;
         this.themeColor = detail.themeColorHex || '#00FF66';
 
+        const textOnTheme = this.getContrastColor(this.themeColor);
+        document.documentElement.style.setProperty('--text-on-theme', textOnTheme);
+
         // Використовуємо displayRole з бекенду ('Organizer' або 'Participant')
         this.userRole = detail.displayRole === 'Organizer' ? 'organizer' : 'participant';
 
-        // Мапимо статус хакатону на статус нашого інтерфейсу
-        if (detail.status === 'Upcoming') {
-          this.timerStatus = 'Awaiting Start';
-        } else if (detail.status === 'In Progress') {
-          this.timerStatus = 'Running';
-        } else {
-          this.timerStatus = 'Finished';
+        // 1. Визначаємо початковий статус у форматі нашого сервісу (TimerStatus)
+        let initialStatus: TimerStatus = 'WAITING';
+
+        if (detail.status === 'In Progress') {
+          initialStatus = 'RUNNING';
+        } else if (detail.status === 'Completed') {
+          initialStatus = 'FINISHED';
         }
 
-        // Передаємо загальну кількість хвилин (у секундах) для таймера
-        this.initTimerLogic(detail.totalMinutes * 60);
-      },
+        this.timerService.initializeTimer(detail.totalMinutes * 60, initialStatus);
+        },
       error: (err) => {
         console.error('Помилка при завантаженні даних хакатону', err);
         this.hackathonName = 'Помилка завантаження';
@@ -75,36 +91,25 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  initTimerLogic(totalSeconds: number): void {
-    // Очищаємо попередню підписку, якщо логіка запускається повторно
-    if (this.timerSubscription) {
-      this.timerSubscription.unsubscribe();
-    }
-
-    if (this.timerStatus === 'Running') {
-      // Якщо час не передано або він дорівнює 0, ставимо дефолтні 10 годин як заглушку
-      let remainingSeconds = totalSeconds > 0 ? totalSeconds : 36000;
-      this.timerValue = this.formatTime(remainingSeconds);
-
-      this.timerSubscription = interval(1000).subscribe(() => {
-        if (remainingSeconds > 0) {
-          remainingSeconds--;
-          this.timerValue = this.formatTime(remainingSeconds);
-        } else {
-          this.timerStatus = 'Finished';
-          this.timerValue = '00:00:00';
-          this.timerSubscription?.unsubscribe();
-        }
-      });
-    } else {
-      this.timerValue = '00:00:00';
-    }
-  }
-
   private formatTime(seconds: number): string {
     const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
     const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
     const s = (seconds % 60).toString().padStart(2, '0');
     return `${h}:${m}:${s}`;
+  }
+
+  private getContrastColor(hexColor: string): string {
+    // Видаляємо # якщо є
+    const hex = hexColor.replace('#', '');
+    // Перетворюємо у RGB
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+
+    // Формула яскравості (YIQ)
+    const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+
+    // Якщо колір світлий (>= 128), текст має бути темним. Якщо темний - світлим.
+    return (yiq >= 128) ? '#0D0D12' : '#FFFFFF';
   }
 }

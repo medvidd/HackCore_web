@@ -27,6 +27,10 @@ export const routes: Routes = [
     component: WorkspaceLayoutComponent,
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./components/workspace/dashboard/dashboard.component').then(m => m.DashboardComponent)
+      }
     ]
   },
   {
