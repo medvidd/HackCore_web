@@ -147,6 +147,20 @@ $border-color: rgba(139, 146, 165, 0.15);
   }
 }
 
+/* ── System Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px); z-index: 1000;
+  display: flex; justify-content: center; align-items: center; padding: 1rem;
+}
+
+.system-modal {
+  width: 100%; max-width: 460px; background: #1A1A24;
+  border-radius: 12px; border: 1px solid rgba(255, 51, 102, 0.4);
+  box-shadow: 0 0 30px rgba(255, 51, 102, 0.15);
+  display: flex; flex-direction: column;
+}
+
 /* ─── Misc ────────────────────────────────────────────────────────────────── */
 .cursor-blink {
   display: inline-block;

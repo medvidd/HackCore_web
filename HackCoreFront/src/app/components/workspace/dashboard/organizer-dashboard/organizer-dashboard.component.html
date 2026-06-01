@@ -1,55 +1,89 @@
 <div class="dashboard-container">
 
-  <section class="timer-section">
-    <div class="section-header">
-      <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect>
-        <line x1="12" y1="6" x2="12" y2="12"></line>
-        <line x1="12" y1="12" x2="16" y2="14"></line>
-      </svg>
-      <h2>Main Timer Control</h2>
-    </div>
+  <!-- TOP GRID: 1/3 Info, 2/3 Timer -->
+  <div class="top-grid">
 
-    <div class="timer-display-box" [ngClass]="timerStatus.toLowerCase()">
-      <div class="status-pill">
-        <span class="dot"></span>
-        <span class="text">Status: {{ timerStatus }}</span>
-      </div>
-      <div class="time-huge">{{ timerDisplay }}</div>
-      <div class="time-label">Time Remaining</div>
-    </div>
+    <!-- 1/3: Hackathon Info -->
+    <section class="card-section info-section">
 
-    <div class="timer-actions">
-      <div class="actions-left">
-        <button class="btn btn-start" (click)="startTimer()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-          Start
-        </button>
-        <button class="btn btn-pause" [class.active]="timerStatus === 'PAUSED'" (click)="pauseTimer()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-          Pause
-        </button>
-        <button class="btn btn-stop" (click)="stopTimer()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
-          Stop
-        </button>
+      <!-- Image Placeholder (Готовий під Supabase) -->
+      <div class="image-box">
+        <img *ngIf="hackathonDetail?.logoUrl" [src]="hackathonDetail?.logoUrl" alt="Event Cover">
+        <div *ngIf="!hackathonDetail?.logoUrl" class="image-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          <span>Cover Image</span>
+        </div>
       </div>
 
-      <div class="actions-right">
-        <button class="btn btn-add" (click)="addTime(15)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          +15m
-        </button>
-        <button class="btn btn-add" (click)="addTime(30)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          +30m
-        </button>
+      <!-- Info Details -->
+      <div class="info-details">
+        <h3>{{ hackathonDetail?.name || 'Loading event...' }}</h3>
+        <p class="description">{{ hackathonDetail?.description || 'No description provided for this event.' }}</p>
       </div>
-    </div>
-  </section>
 
+      <!-- Tracks Tags -->
+      <div class="tracks-list">
+        @for (track of mockTracks; track track) {
+          <span class="track-tag">{{ track }}</span>
+        }
+      </div>
+    </section>
+
+    <!-- 2/3: Main Timer Control -->
+    <section class="timer-section">
+      <div class="section-header">
+        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect>
+          <line x1="12" y1="6" x2="12" y2="12"></line>
+          <line x1="12" y1="12" x2="16" y2="14"></line>
+        </svg>
+        <h2>Main Timer Control</h2>
+      </div>
+
+      <div class="timer-display-box" [ngClass]="timerStatus.toLowerCase()">
+        <div class="status-pill">
+          <span class="dot"></span>
+          <span class="text">Status: {{ timerStatus }}</span>
+        </div>
+        <div class="time-huge">{{ timerDisplay }}</div>
+        <div class="time-label">Time Remaining</div>
+      </div>
+
+      <div class="timer-actions">
+        <div class="actions-left">
+          <button class="btn btn-start" (click)="startTimer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Start
+          </button>
+          <button class="btn btn-pause" [class.active]="timerStatus === 'PAUSED'" (click)="pauseTimer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            Pause
+          </button>
+          <button class="btn btn-stop" (click)="stopTimer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+            Stop
+          </button>
+        </div>
+
+        <div class="actions-right">
+          <button class="btn btn-add" (click)="addTime(15)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            +15m
+          </button>
+          <button class="btn btn-add" (click)="addTime(30)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            +30m
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Bottom Grid -->
   <div class="bottom-grid">
 
+    <!-- Live Stats -->
     <section class="card-section">
       <div class="card-header">
         <span class="accent-arrow">&gt;</span>
@@ -90,6 +124,7 @@
       </div>
     </section>
 
+    <!-- Schedule -->
     <section class="card-section">
       <div class="card-header">
         <span class="accent-arrow">&gt;</span>
@@ -109,6 +144,7 @@
       </div>
     </section>
 
+    <!-- Help Requests -->
     <section class="card-section help-section">
       <div class="card-header">
         <div class="header-left-group">

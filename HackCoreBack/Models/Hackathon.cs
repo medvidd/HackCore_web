@@ -35,6 +35,8 @@ public partial class Hackathon
 
     public bool AreResultsPublished { get; set; }
 
+    public Guid CreatorId { get; set; }
+
     public virtual ICollection<HackathonMember> HackathonMembers { get; set; } = new List<HackathonMember>();
 
     public virtual ICollection<HackathonTrack> HackathonTracks { get; set; } = new List<HackathonTrack>();

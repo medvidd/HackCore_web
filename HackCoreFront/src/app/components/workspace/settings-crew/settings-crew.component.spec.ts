@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { DashboardComponent } from './dashboard.component';
+import { SettingsCrewComponent } from './settings-crew.component';
 
-describe('DashboardComponent', () => {
-  let component: DashboardComponent;
-  let fixture: ComponentFixture<DashboardComponent>;
+describe('SettingsCrewComponent', () => {
+  let component: SettingsCrewComponent;
+  let fixture: ComponentFixture<SettingsCrewComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DashboardComponent]
+      imports: [SettingsCrewComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(DashboardComponent);
+    fixture = TestBed.createComponent(SettingsCrewComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

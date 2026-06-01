@@ -100,5 +100,29 @@ namespace HackCoreBack.Controllers
 
             return Ok(new { message = "Password updated successfully." });
         }
+
+        [HttpGet("search")]
+        public async Task<IActionResult> SearchUsers([FromQuery] string query)
+        {
+            if (string.IsNullOrWhiteSpace(query) || query.Length < 2)
+                return Ok(new List<object>());
+
+            var searchTerm = query.ToLower();
+
+            var users = await _context.Users
+                .Where(u => u.Email.ToLower().Contains(searchTerm) ||
+                            u.FirstName.ToLower().Contains(searchTerm) ||
+                            u.LastName.ToLower().Contains(searchTerm))
+                .Take(5) // Повертаємо лише 5 найкращих збігів для випадаючого списку
+                .Select(u => new {
+                    id = u.Id,
+                    email = u.Email,
+                    firstName = u.FirstName,
+                    lastName = u.LastName
+                })
+                .ToListAsync();
+
+            return Ok(users);
+        }
     }
 }

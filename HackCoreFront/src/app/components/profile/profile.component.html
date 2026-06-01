@@ -117,6 +117,34 @@
   </main>
 </div>
 
+<!-- ... попередній код (модалки settings, create, enter, detail) ... -->
+
+<!-- SYSTEM NOTIFICATION MODAL (for kicks and deletes) -->
+<div class="modal-overlay" *ngIf="systemModalVisible">
+  <div class="modal-content system-modal">
+    <div class="modal-header relative-z" style="border-bottom: 1px solid rgba(255, 51, 102, 0.3);">
+      <div class="title-wrapper" style="display: flex; align-items: center; gap: 0.75rem;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF3366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <h2 class="font-orbitron" style="color: #FF3366; margin: 0; font-size: 1.5rem;">Access Notification</h2>
+      </div>
+    </div>
+
+    <div class="modal-body relative-z" style="padding: 2rem;">
+      <p class="font-space-mono" style="color: #fff; font-size: 1rem; line-height: 1.5; margin: 0; text-align: center;">
+        {{ systemMessage }}
+      </p>
+    </div>
+
+    <div class="modal-footer relative-z" style="padding: 1.5rem; display: flex; justify-content: center; background: transparent;">
+      <button class="btn-solid-neon" style="width: 100%; max-width: 250px; background: #FF3366; color: #fff; border: none; font-family: 'Space Mono', monospace; font-weight: 700; padding: 1rem; border-radius: 8px; cursor: pointer;" (click)="closeSystemModal()">
+        Understood
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- ─── Modals ───────────────────────────────────────────────────────────────── -->
 <app-settings-modal
   [isOpen]="isSettingsModalOpen"

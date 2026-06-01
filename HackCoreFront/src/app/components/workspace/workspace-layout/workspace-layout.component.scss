@@ -5,7 +5,6 @@ $text-primary: #FFFFFF;
 $text-secondary: #8B92A5;
 
 .workspace-wrapper {
-  /* Дефолтний колір, якщо з бекенду нічого не прийшло */
   --theme-color: #00FF66;
   display: flex;
   flex-direction: column;
@@ -31,7 +30,7 @@ $text-secondary: #8B92A5;
   .header-left {
     display: flex;
     align-items: center;
-    gap: 20px; /* Збільшено проміжок між лого та назвою */
+    gap: 20px;
 
     .brand {
       display: flex;
@@ -86,7 +85,7 @@ $text-secondary: #8B92A5;
       .status-indicator {
         width: 8px;
         height: 8px;
-        background-color: #FF9900; /* Оранжевий індикатор */
+        background-color: #FF9900;
         border-radius: 50%;
         box-shadow: 0 0 6px #FF9900;
       }
@@ -102,7 +101,8 @@ $text-secondary: #8B92A5;
         font-family: 'Space Mono', monospace;
         font-size: 16px;
         font-weight: 700;
-        color: #FF9900; /* Оранжевий текст таймера */      }
+        color: #FF9900;
+      }
 
       &.running {
         .status-indicator {
@@ -122,7 +122,7 @@ $text-secondary: #8B92A5;
 
     .notification-bell {
       position: relative;
-      margin-right: 12px; /* Щоб бейдж не вилазив за екран */
+      margin-right: 12px;
 
       .icon-btn {
         background: none;
@@ -135,26 +135,21 @@ $text-secondary: #8B92A5;
         justify-content: center;
         transition: color 0.2s;
 
-        &:hover {
-          color: #FFFFFF; /* Ховер на сам дзвіночок кольором теми */
-        }
+        &:hover { color: #FFFFFF; }
 
-        .bell-icon {
-          width: 20px;
-          height: 20px;
-        }
+        .bell-icon { width: 20px; height: 20px; }
       }
 
       .badge {
         position: absolute;
         top: -2px;
-        right: -6px; /* Трохи вбік, щоб не перекривав центр */
-        background-color: var(--theme-color); /* Колір теми для бейджа */
-        color: $bg-dark-main; /* Темний текст для контрасту */
+        right: -6px;
+        background-color: var(--theme-color);
+        color: $bg-dark-main;
         font-family: 'Space Mono', monospace;
         font-size: 11px;
         font-weight: 700;
-        width: 18px; /* Завжди круглий (однакова ширина і висота) */
+        width: 18px;
         height: 18px;
         border-radius: 50%;
         display: flex;
@@ -165,7 +160,6 @@ $text-secondary: #8B92A5;
   }
 }
 
-/* Анімація для логотипу */
 @keyframes neon-pulse {
   0% { opacity: 1; box-shadow: 0 0 8px var(--theme-color); }
   100% { opacity: 0.4; box-shadow: 0 0 2px var(--theme-color); }
@@ -203,13 +197,12 @@ $text-secondary: #8B92A5;
       color: $text-secondary;
       text-decoration: none;
       background: rgba(139, 146, 165, 0.05);
-      border: 1px solid rgba(139, 146, 165, 0.3); /* Сірий видимий бордер */
+      border: 1px solid rgba(139, 146, 165, 0.3);
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: var(--theme-color); /* При наведенні бордер стає кольоровим */
-        color: var(--theme-color); /* І текст також */
-
+        border-color: var(--theme-color);
+        color: var(--theme-color);
         .back-icon { color: var(--theme-color); }
       }
 
@@ -240,7 +233,6 @@ $text-secondary: #8B92A5;
       background: transparent;
       border: 1px solid transparent;
       box-shadow: 0 0 0 transparent;
-
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
       .menu-icon {
@@ -250,35 +242,25 @@ $text-secondary: #8B92A5;
         transition: color 0.2s;
       }
 
-      /* Ефект при наведенні (Hover) */
       &:hover {
-        /* Фон стає темнішим (можете налаштувати прозорість під свої потреби) */
         background-color: rgba(0, 0, 0, 0.3);
         color: var(--theme-color);
-
-        /* Зберігаємо делікатне свічення рамки при наведенні */
         border-color: color-mix(in srgb, var(--theme-color) 40%, transparent);
         box-shadow: 0 0 8px color-mix(in srgb, var(--theme-color) 15%, transparent);
 
-        .menu-icon {
-          color: var(--theme-color);
-        }
+        .menu-icon { color: var(--theme-color); }
       }
 
-      /* Ефект активної вкладки (Active) */
       &.active {
-        /* Фон стає кольором теми, а текст - білим */
         background-color: var(--theme-color);
-        color: var(--text-on-theme); /* Замість жорсткого #FFFFFF */
+        color: var(--text-on-theme);
         font-weight: 700;
         border: 1px solid var(--theme-color);
-
-        /* Залишаємо лише зовнішнє свічення (glow) навколо кнопки */
         box-shadow: 0 0 12px color-mix(in srgb, var(--theme-color) 50%, transparent);
 
         .menu-icon {
-          color: var(--text-on-theme); /* Замість жорсткого #FFFFFF */
-          filter: none; /* Прибираємо тінь з іконки, щоб вона була чіткою на кольоровому фоні */
+          color: var(--text-on-theme);
+          filter: none;
         }
       }
     }
@@ -303,8 +285,6 @@ $text-secondary: #8B92A5;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-
-      /* Колір теми застосовується до тексту та легкої обводки */
       color: var(--theme-color);
       border: 1px solid var(--theme-color);
       background: rgba(139, 146, 165, 0.05);
@@ -323,5 +303,48 @@ $text-secondary: #8B92A5;
     flex: 1;
     overflow-y: auto;
     padding: 32px;
+  }
+}
+
+/* ── Модалка видалення/кіку ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+.kicked-modal {
+  width: 100%;
+  max-width: 460px;
+  background: #1A1A24;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 51, 102, 0.4);
+  box-shadow: 0 0 30px rgba(255, 51, 102, 0.15);
+  display: flex;
+  flex-direction: column;
+
+  .modal-header {
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    .title-wrapper {
+      display: flex; align-items: center; gap: 0.75rem;
+      h2 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    }
+  }
+
+  .modal-body {
+    padding: 2rem;
+  }
+
+  .modal-footer {
+    padding: 1.5rem;
+    display: flex;
   }
 }

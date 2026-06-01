@@ -39,10 +39,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
   isDetailModalOpen   = false;
   selectedHackathonId: string | null = null;
 
-  // ─── Confirm Modal ────────────────────────────────────────────────────────
-  confirmConfig: ConfirmConfig | null = null;
-  isConfirmLoading = false;
-  confirmError     = '';
+  // Модальне вікно для системних повідомлень (кік, видалення)
+  systemModalVisible = false;
+  systemMessage = '';
 
   private hackUpdatedSub!: Subscription;
   private hackDeletedSub!: Subscription;
@@ -64,7 +63,15 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private hackathonService: HackathonService,
     private signalRService: SignalrService,
-  ) {}
+  ) {
+    // Перевіряємо, чи не перекинули нас сюди з помилкою (наприклад, з воркспейсу)
+    const nav = this.router.getCurrentNavigation();
+    const state = nav?.extras.state as { kickedMessage?: string };
+    if (state && state.kickedMessage) {
+      this.systemMessage = state.kickedMessage;
+      this.systemModalVisible = true;
+    }
+  }
 
   ngOnInit() {
     this.loadProfile();
@@ -72,18 +79,16 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.signalRService.startConnection();
 
     this.hackUpdatedSub = this.signalRService.hackathonUpdated$.subscribe((hackId: string) => {
-      if (this.myHackathons().some(h => h.id === hackId)) {
-        this.loadHackathons();
-      }
+      this.loadHackathons();
     });
 
     this.hackDeletedSub = this.signalRService.hackathonDeleted$.subscribe((hackId: string) => {
-      if (!this.myHackathons().some(h => h.id === hackId)) return;
-
       if (this.isDetailModalOpen && this.selectedHackathonId === hackId) {
         this.closeDetailModal();
+        // Замінили стандартний браузерний alert на красиву модалку
+        this.systemMessage = 'This hackathon was just deleted by the organizer.';
+        this.systemModalVisible = true;
       }
-
       this.loadHackathons();
     });
   }
@@ -94,7 +99,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.signalRService.stopConnection();
   }
 
-  // ─── Data ─────────────────────────────────────────────────────────────────
   loadProfile() {
     this.isLoading = true;
     this.authService.getMyProfile().subscribe({
@@ -106,7 +110,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   loadHackathons() {
     this.hackathonService.getMyHackathons().subscribe({
       next:  (d)    => this.myHackathons.set(d),
-      error: (_err) => {} // тихо — список просто не оновиться
+      error: (_err) => {}
     });
   }
 
@@ -117,7 +121,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   setFilter(f: 'All' | 'Organizer' | 'Participant') { this.filter.set(f); }
 
-  // ─── Модалки ──────────────────────────────────────────────────────────────
   openSettings()  { this.isSettingsModalOpen = true; }
   closeSettings() { this.isSettingsModalOpen = false; }
   onProfileUpdated() { this.loadProfile(); }
@@ -151,10 +154,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   logout() { this.authService.logout(); }
 
-  closeConfirm() {
-    if (this.isConfirmLoading) return;
-    this.confirmConfig    = null;
-    this.confirmError     = '';
-    this.isConfirmLoading = false;
+  closeSystemModal() {
+    this.systemModalVisible = false;
+    this.systemMessage = '';
   }
 }

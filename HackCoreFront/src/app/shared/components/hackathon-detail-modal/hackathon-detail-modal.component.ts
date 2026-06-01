@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnChanges, Output, OnDestroy, OnInit, S
 import { CommonModule } from '@angular/common';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
 import { SignalrService } from '../../../services/signalr.service';
+import { AuthService } from '../../../services/auth.service';
 import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 
@@ -22,29 +23,48 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
   isCopied = false;
   isLoading = false;
 
-  /** 'delete' | 'leave' | null — який режим підтвердження зараз активний */
   confirmMode: 'delete' | 'leave' | null = null;
   isActionLoading = false;
 
+  // ✅ FIX: зберігаємо userId для перевірки в кік-події
+  private currentUserId: string | null = null;
+
   private updateSub!: Subscription;
+  private kickSub!: Subscription;
 
   constructor(
     private hackathonService: HackathonService,
     private signalRService: SignalrService,
+    private authService: AuthService,
     private router: Router
   ) {}
 
   ngOnInit() {
+    // ✅ FIX: завантажуємо свій userId
+    this.authService.getMyProfile().subscribe({
+      next: (profile) => { this.currentUserId = profile.id; }
+    });
+
     this.updateSub = this.signalRService.hackathonUpdated$.subscribe((hackId: string) => {
       if (this.isOpen && this.hackathonId === hackId) {
-        console.log('[SignalR] Updating modal details silently...');
-        this.loadHackathonDetails(this.hackathonId, true);
+        this.loadHackathonDetails(this.hackathonId!, true);
+      }
+    });
+
+    // ✅ FIX: якщо юзера видалили поки відкрита модалка — закрити і перекинути на профіль
+    this.kickSub = this.signalRService.userRemovedFromHackathon$.subscribe(({ hackathonId, userId }) => {
+      if (this.isOpen && this.hackathonId === hackathonId && userId === this.currentUserId) {
+        this.close.emit(false); // закриваємо без refresh списку (він вже не учасник)
+        this.router.navigate(['/profile'], {
+          state: { kickedMessage: 'You have been removed from this hackathon by an administrator.' }
+        });
       }
     });
   }
 
   ngOnDestroy() {
-    if (this.updateSub) this.updateSub.unsubscribe();
+    this.updateSub?.unsubscribe();
+    this.kickSub?.unsubscribe();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -98,14 +118,14 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
   onEnter() {
     if (this.hackathonId) {
       this.router.navigate(['workspace', this.hackathonId]);
-      this.onClose()
+      this.onClose();
     }
   }
 
   onLeaveOrDelete() {
     if (!this.hackDetail) return;
-    const isManager = this.hackDetail.userRole === 'Admin' || this.hackDetail.userRole === 'Manager';
-    this.confirmMode = isManager ? 'delete' : 'leave';
+    const isAdmin = this.hackDetail.userRole === 'Admin';
+    this.confirmMode = isAdmin ? 'delete' : 'leave';
   }
 
   cancelConfirm() {

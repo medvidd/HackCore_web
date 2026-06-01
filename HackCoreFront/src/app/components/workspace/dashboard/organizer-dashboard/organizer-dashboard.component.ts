@@ -1,19 +1,27 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TimerStateService, TimerStatus } from '../../../../services/timer-state.service'; // Ваш шлях
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { TimerStateService, TimerStatus } from '../../../../services/timer-state.service';
+import { HackathonService, HackathonDetail } from '../../../../services/hackathon.service';
 
 @Component({
   selector: 'app-organizer-dashboard',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './organizer-dashboard.component.html', // <-- Крапка і правильна назва
-  styleUrls: ['./organizer-dashboard.component.scss']  // <-- Крапка і правильна назва
+  templateUrl: './organizer-dashboard.component.html',
+  styleUrls: ['./organizer-dashboard.component.scss']
 })
-export class OrganizerDashboardComponent implements OnInit {
+export class OrganizerDashboardComponent implements OnInit, OnDestroy {
   timerStatus: TimerStatus = 'WAITING';
   timerDisplay: string = '00:00:00';
 
-  // Мок-дані для статистики залишаються без змін...
+  hackathonDetail: HackathonDetail | null = null;
+
+  // Заглушка для Tracks, поки їх немає в бекенд-моделі
+  mockTracks = ['AI / ML', 'Web3', 'FinTech'];
+
+  // Мок-дані для статистики
   approvedTeams = { current: 28, total: 30 };
   onLocation = { current: 95, total: 120 };
   organizersOnline = 4;
@@ -25,23 +33,40 @@ export class OrganizerDashboardComponent implements OnInit {
     { teamName: 'Team Alpha', issue: 'WiFi not working in Hall B', timeAgo: '5m ago' }
   ];
 
-  constructor(public timerService: TimerStateService) {}
+  private timerSub?: Subscription;
+  private displaySub?: Subscription;
+
+  constructor(
+    public timerService: TimerStateService,
+    private route: ActivatedRoute,
+    private hackathonService: HackathonService
+  ) {}
 
   ngOnInit(): void {
-    this.timerService.status$.subscribe(status => {
-      setTimeout(() => {
-        this.timerStatus = status;
+    // 1. Отримуємо ID хакатону з батьківського маршруту (/workspace/:id)
+    const hackathonId = this.route.parent?.snapshot.paramMap.get('id');
+    if (hackathonId) {
+      this.hackathonService.getHackathonDetails(hackathonId).subscribe({
+        next: (detail) => this.hackathonDetail = detail,
+        error: (err) => console.error('Failed to load hackathon info', err)
       });
+    }
+
+    // 2. Підписуємось на таймер
+    this.timerSub = this.timerService.status$.subscribe(status => {
+      setTimeout(() => this.timerStatus = status);
     });
 
-    this.timerService.display$.subscribe(display => {
-      setTimeout(() => {
-        this.timerDisplay = display;
-      });
+    this.displaySub = this.timerService.display$.subscribe(display => {
+      setTimeout(() => this.timerDisplay = display);
     });
   }
 
-  // Викликаємо методи сервісу
+  ngOnDestroy(): void {
+    this.timerSub?.unsubscribe();
+    this.displaySub?.unsubscribe();
+  }
+
   startTimer() { this.timerService.start(); }
   pauseTimer() { this.timerService.pause(); }
   stopTimer() { this.timerService.stop(); }

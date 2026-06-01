@@ -1,0 +1,249 @@
+<div class="settings-container" [style.--theme-color]="settings.themeColor">
+
+  <section class="settings-card">
+    <div class="card-header">
+      <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"></path>
+        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+      </svg>
+      <h2>General Settings</h2>
+    </div>
+
+    <div class="settings-content">
+
+      <div class="server-error font-space-mono" *ngIf="generalError">
+        <span class="err-icon">⚠</span> {{ generalError }}
+      </div>
+      <div class="server-success font-space-mono" *ngIf="generalSuccess">
+        <span>✓</span> {{ generalSuccess }}
+      </div>
+
+      <div class="settings-group">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Basic Information</h3>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Event Name *</label>
+            <input type="text" [(ngModel)]="settings.name" [disabled]="!isAdmin" class="form-input">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Description</label>
+            <textarea [(ngModel)]="settings.description" [disabled]="!isAdmin" class="form-input textarea"></textarea>
+          </div>
+        </div>
+        <div class="form-row flex-row align-end">
+          <div class="form-group flex-1">
+            <label>Logo URL</label>
+            <input type="text" [(ngModel)]="settings.logoUrl" [disabled]="!isAdmin" class="form-input" placeholder="https://example.com/logo.png">
+          </div>
+          <button class="btn btn-secondary upload-btn" [disabled]="!isAdmin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            Upload
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Branding</h3>
+        <div class="form-group">
+          <label>Theme Color</label>
+          <div class="color-picker-row">
+            <label class="custom-color-btn"
+                   [class.active]="!availableColors.includes(settings.themeColor)"
+                   [style.background]="!availableColors.includes(settings.themeColor) ? settings.themeColor : null"
+                   [style.box-shadow]="!availableColors.includes(settings.themeColor) ? '0 0 0 3px #1A1A24, 0 0 0 5px ' + settings.themeColor : null">
+              <input type="color" [value]="settings.themeColor" (input)="onCustomColorChange($event)" [disabled]="!isAdmin">
+              <svg *ngIf="availableColors.includes(settings.themeColor)" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+              <div *ngIf="!availableColors.includes(settings.themeColor)" class="check-icon">✓</div>
+            </label>
+            @for (color of availableColors; track color) {
+              <button type="button" class="color-btn"
+                      [style.background]="color"
+                      [class.active]="settings.themeColor === color"
+                      (click)="selectColor(color)">
+                <div *ngIf="settings.themeColor === color" class="check-icon">✓</div>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Security</h3>
+        <div class="form-group">
+          <label>Join Code</label>
+          <div class="join-code-box">
+            <div class="code-display">{{ settings.joinCode }}</div>
+            <div class="code-actions">
+              <button class="btn btn-secondary action-btn" [class.copied]="isCopied" (click)="copyCode()">
+                <svg *ngIf="!isCopied" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <svg *ngIf="isCopied" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                {{ isCopied ? 'Copied!' : 'Copy' }}
+              </button>
+              <button class="btn btn-danger action-btn" (click)="regenerateCode()" *ngIf="isAdmin">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
+                Regenerate
+              </button>
+            </div>
+          </div>
+          <p class="helper-text">Regenerating the code will invalidate the old one. All participants use this code to join.</p>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Event Schedule</h3>
+        <div class="form-row grid-3">
+          <div class="form-group">
+            <label>Start Date</label>
+            <input type="date" [(ngModel)]="settings.startDate" [disabled]="!isAdmin" class="form-input custom-date-input">
+          </div>
+          <div class="form-group">
+            <label>End Date</label>
+            <input type="date" [(ngModel)]="settings.endDate" [disabled]="!isAdmin" class="form-input custom-date-input">
+          </div>
+          <div class="form-group">
+            <label>Coding Time (Days)</label>
+            <input type="number" [(ngModel)]="settings.codingDays" [disabled]="!isAdmin" class="form-input" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Team Settings</h3>
+        <div class="form-row grid-2">
+          <div class="form-group">
+            <label>Maximum Teams *</label>
+            <input type="number" [(ngModel)]="settings.maxTeams" [disabled]="!isAdmin" class="form-input" min="1">
+          </div>
+          <div class="form-group">
+            <label>Max Members per Team *</label>
+            <input type="number" [(ngModel)]="settings.maxTeamMembers" [disabled]="!isAdmin" class="form-input" min="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Results</h3>
+        <div class="toggle-row" [class.disabled]="!isAdmin">
+          <label class="toggle-switch">
+            <input type="checkbox" [(ngModel)]="settings.publishResults" [disabled]="!isAdmin">
+            <span class="slider"></span>
+          </label>
+          <div class="toggle-info">
+            <span class="title">Publish Results</span>
+            <span class="desc">When enabled, all participants can view the final leaderboard</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer" *ngIf="isAdmin">
+      <button class="btn btn-save full-width"
+              [class.disabled]="!isDirty || isSaving"
+              [disabled]="!isDirty || isSaving"
+              (click)="saveSettings()">
+        {{ isSaving ? 'Saving...' : (isDirty ? 'Save Changes' : 'No Changes to Save') }}
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-card crew-card">
+    <div class="card-header flex-between">
+      <div class="header-left">
+        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <h2>Project Crew</h2>
+      </div>
+      <div class="badge-count">{{ crewMembers.length }} organizers</div>
+    </div>
+
+    <div class="settings-content">
+
+      <div class="server-error font-space-mono" *ngIf="crewError">
+        <span class="err-icon">⚠</span> {{ crewError }}
+      </div>
+      <div class="server-success font-space-mono" *ngIf="crewSuccess">
+        <span>✓</span> {{ crewSuccess }}
+      </div>
+
+      <div class="add-member-box" *ngIf="isAdmin">
+        <h3 class="group-title"><span class="accent-arrow">&gt;</span> Add New Member</h3>
+        <div class="form-row flex-row align-end relative">
+
+          <div class="autocomplete-wrapper flex-1">
+            <input type="email"
+                   [(ngModel)]="newMemberEmail"
+                   (ngModelChange)="onSearchEmail($event)"
+                   (blur)="hideDropdown()"
+                   class="form-input"
+                   placeholder="Enter user's email address...">
+
+            <div class="autocomplete-dropdown" *ngIf="searchResults.length > 0">
+              <div class="dropdown-item" *ngFor="let user of searchResults" (mousedown)="selectUserFromSearch(user.email)">
+                <div class="dd-email">{{ user.email }}</div>
+                <div class="dd-name">{{ user.firstName }} {{ user.lastName }}</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-secondary add-btn" (click)="addMember()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Add
+          </button>
+        </div>
+      </div>
+
+      <div class="crew-list">
+        @for (member of crewMembers; track member.id) {
+          <div class="crew-item" [class.highlight]="member.id === currentUserId">
+            <div class="avatar"
+                 [ngStyle]="{'background': member.isCreator || member.role === 'Admin' ? 'linear-gradient(135deg, #00FF66 0%, #00CC52 100%)' : 'linear-gradient(135deg, #8B92A5 0%, #718096 100%)'}">
+              {{ getInitial(member.firstName) }}
+            </div>
+
+            <div class="member-info">
+              <div class="name-row">
+                <span class="name">{{ member.firstName }} {{ member.lastName }} <span class="you-badge" *ngIf="member.id === currentUserId">(You)</span></span>
+                <span *ngIf="member.isCreator" class="role-badge creator">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  Creator
+                </span>
+              </div>
+              <span class="email">
+                {{ member.email }}
+                <span *ngIf="member.phoneNumber" class="phone-number"> • {{ member.phoneNumber }}</span>
+              </span>
+            </div>
+
+            <select *ngIf="isAdmin && !member.isCreator && member.id !== currentUserId"
+                    [ngModel]="member.role"
+                    (ngModelChange)="changeRole(member.id, $event)"
+                    class="role-select"
+                    [class.is-admin]="member.role === 'Admin'">
+              <option value="Admin">Admin</option>
+              <option value="Manager">Manager</option>
+            </select>
+
+            <div *ngIf="!isAdmin || member.isCreator || member.id === currentUserId" class="role-static">
+              <div *ngIf="member.role === 'Admin'" class="role-tag admin">Admin</div>
+              <div *ngIf="member.role === 'Manager'" class="role-tag manager">Manager</div>
+            </div>
+
+            <button *ngIf="!member.isCreator && isAdmin && member.id !== currentUserId" class="btn-icon trash-btn" (click)="removeMember(member.id)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="role-helper">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+        <p><span>Roles:</span> Admins have full access to all settings. Managers can moderate teams and handle help requests but cannot modify event settings or manage crew.</p>
+      </div>
+    </div>
+  </section>
+</div>

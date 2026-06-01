@@ -1,9 +1,11 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
-import { Subscription, interval } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
 import { TimerStateService, TimerStatus } from '../../../services/timer-state.service';
+import { SignalrService } from '../../../services/signalr.service';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-workspace-layout',
@@ -14,37 +16,47 @@ import { TimerStateService, TimerStatus } from '../../../services/timer-state.se
 })
 export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
   hackathonId: string | null = null;
-  hackathonName: string = 'Завантаження...';
+  hackathonName: string = 'Loading...';
 
   themeColor: string = '#00FF66';
   userRole: 'organizer' | 'participant' | null = null;
 
   timerStatus: TimerStatus = 'WAITING';
   timerValue: string = '00:00:00';
-
   notificationCount: number = 3;
 
+  // ✅ FIX: зберігаємо userId щоб порівнювати в кік-події
+  private currentUserId: string | null = null;
+
   private timerSubscription?: Subscription;
+  private settingsSub?: Subscription;
+  private signalRUpdateSub?: Subscription;
+  private signalRDeleteSub?: Subscription;
+  private signalRKickSub?: Subscription;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private hackathonService: HackathonService,
     private timerService: TimerStateService,
+    private signalRService: SignalrService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    // Обертаємо в setTimeout, щоб уникнути помилки NG0100
-    this.timerService.status$.subscribe(status => {
-      setTimeout(() => {
-        this.timerStatus = status;
-      });
+    this.signalRService.startConnection();
+
+    // ✅ FIX: завантажуємо свій userId одразу
+    this.authService.getMyProfile().subscribe({
+      next: (profile) => { this.currentUserId = profile.id; }
+    });
+
+    this.timerSubscription = this.timerService.status$.subscribe(status => {
+      setTimeout(() => { this.timerStatus = status; });
     });
 
     this.timerService.display$.subscribe(display => {
-      setTimeout(() => {
-        this.timerValue = display;
-      });
+      setTimeout(() => { this.timerValue = display; });
     });
 
     this.route.paramMap.subscribe(params => {
@@ -53,9 +65,32 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         this.loadHackathonData(this.hackathonId);
       }
     });
+
+    this.settingsSub = this.hackathonService.hackathonSettingsUpdated$.subscribe(() => {
+      if (this.hackathonId) this.loadHackathonData(this.hackathonId, true);
+    });
+
+    this.signalRUpdateSub = this.signalRService.hackathonUpdated$.subscribe((updatedId) => {
+      if (updatedId === this.hackathonId) {
+        this.loadHackathonData(this.hackathonId!, true);
+      }
+    });
+
+    this.signalRDeleteSub = this.signalRService.hackathonDeleted$.subscribe((deletedId) => {
+      if (deletedId === this.hackathonId) {
+        this.redirectAfterRemoval('This hackathon was permanently deleted by the administrator.');
+      }
+    });
+
+    // ✅ FIX: підписуємось на кік-подію і порівнюємо userId
+    this.signalRKickSub = this.signalRService.userRemovedFromHackathon$.subscribe(({ hackathonId, userId }) => {
+      if (hackathonId === this.hackathonId && userId === this.currentUserId) {
+        this.redirectAfterRemoval('You have been removed from this hackathon by an administrator.');
+      }
+    });
   }
 
-  loadHackathonData(id: string): void {
+  loadHackathonData(id: string, isUpdate: boolean = false): void {
     this.hackathonService.getHackathonDetails(id).subscribe({
       next: (detail: HackathonDetail) => {
         this.hackathonName = detail.name;
@@ -64,52 +99,51 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         const textOnTheme = this.getContrastColor(this.themeColor);
         document.documentElement.style.setProperty('--text-on-theme', textOnTheme);
 
-        // Використовуємо displayRole з бекенду ('Organizer' або 'Participant')
         this.userRole = detail.displayRole === 'Organizer' ? 'organizer' : 'participant';
 
-        // 1. Визначаємо початковий статус у форматі нашого сервісу (TimerStatus)
-        let initialStatus: TimerStatus = 'WAITING';
+        if (!isUpdate) {
+          let initialStatus: TimerStatus = 'WAITING';
+          if (detail.status === 'In Progress') initialStatus = 'RUNNING';
+          else if (detail.status === 'Completed') initialStatus = 'FINISHED';
 
-        if (detail.status === 'In Progress') {
-          initialStatus = 'RUNNING';
-        } else if (detail.status === 'Completed') {
-          initialStatus = 'FINISHED';
+          this.timerService.initializeTimer(detail.totalMinutes * 60, initialStatus);
         }
-
-        this.timerService.initializeTimer(detail.totalMinutes * 60, initialStatus);
-        },
+      },
       error: (err) => {
-        console.error('Помилка при завантаженні даних хакатону', err);
-        this.hackathonName = 'Помилка завантаження';
+        // ✅ FIX: редирект при 403/404 спрацьовує ЗАВЖДИ — і при першому завантаженні, і при оновленні через SignalR
+        if (err.status === 403 || err.status === 404) {
+          this.redirectAfterRemoval('Your access has been revoked or you were removed from this hackathon.');
+        } else {
+          console.error('Error loading workspace', err);
+          if (!isUpdate) {
+            this.hackathonName = 'Connection Error';
+          }
+        }
       }
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.timerSubscription) {
-      this.timerSubscription.unsubscribe();
-    }
+  // ✅ FIX: єдиний метод для редиректу — щоб не дублювати логіку
+  private redirectAfterRemoval(message: string): void {
+    this.router.navigate(['/profile'], {
+      state: { kickedMessage: message }
+    });
   }
 
-  private formatTime(seconds: number): string {
-    const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
-    const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
-    const s = (seconds % 60).toString().padStart(2, '0');
-    return `${h}:${m}:${s}`;
+  ngOnDestroy(): void {
+    this.timerSubscription?.unsubscribe();
+    this.settingsSub?.unsubscribe();
+    this.signalRUpdateSub?.unsubscribe();
+    this.signalRDeleteSub?.unsubscribe();
+    this.signalRKickSub?.unsubscribe();
   }
 
   private getContrastColor(hexColor: string): string {
-    // Видаляємо # якщо є
     const hex = hexColor.replace('#', '');
-    // Перетворюємо у RGB
     const r = parseInt(hex.substring(0, 2), 16);
     const g = parseInt(hex.substring(2, 4), 16);
     const b = parseInt(hex.substring(4, 6), 16);
-
-    // Формула яскравості (YIQ)
     const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-
-    // Якщо колір світлий (>= 128), текст має бути темним. Якщо темний - світлим.
     return (yiq >= 128) ? '#0D0D12' : '#FFFFFF';
   }
 }

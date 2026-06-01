@@ -102,6 +102,8 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasColumnName("coding_timer_status")
                 .HasColumnType("enm_timer_status")
                 .HasDefaultValueSql("'not_started'::enm_timer_status");
+            entity.Property(e => e.CreatorId)
+                .HasColumnName("creator_id");
         });
 
         modelBuilder.Entity<HackathonMember>(entity =>

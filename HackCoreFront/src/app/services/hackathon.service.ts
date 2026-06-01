@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import { Subject } from 'rxjs';
 
 export interface HackathonCard {
   id: string;
@@ -16,6 +17,7 @@ export interface HackathonDetail {
   name: string;
   description: string;
   themeColorHex: string;
+  logoUrl: string;
   userRole: string;
   displayRole: string;
   status: string;
@@ -27,9 +29,37 @@ export interface HackathonDetail {
   maxTeams: number;
   maxTeamMembers: number;
   areResultsPublished: boolean;
-  // Додано відсутні поля:
   totalMinutes: number;
   participantsCount: number;
+}
+
+export interface HackathonUpdateSettingsDto {
+  name: string;
+  description?: string;
+  logoUrl?: string;
+  themeColorHex: string;
+  startDate: string;
+  endDate: string;
+  allocatedCodingDays: number;
+  allocatedCodingHours: number;
+  maxTeams: number;
+  maxTeamMembers: number;
+  areResultsPublished: boolean;
+}
+
+export interface AddCrewMemberDto {
+  email: string;
+  role: string;
+}
+
+export interface CrewMemberDto {
+  id: string; // Це UserId
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string; // <--- Додано
+  role: string;
+  isCreator?: boolean;
 }
 
 @Injectable({
@@ -39,6 +69,8 @@ export class HackathonService {
   private apiUrl = 'http://localhost:5214/api/Hackathons';
 
   constructor(private http: HttpClient) {}
+
+  public hackathonSettingsUpdated$ = new Subject<void>();
 
   getMyHackathons(): Observable<HackathonCard[]> {
     return this.http.get<any[]>(this.apiUrl).pipe(
@@ -83,6 +115,39 @@ export class HackathonService {
 
   leaveHackathon(id: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${id}/leave`, {});
+  }
+
+  updateHackathonSettings(id: string, settings: HackathonUpdateSettingsDto) {
+    return this.http.put(`${this.apiUrl}/${id}/settings`, settings);
+  }
+
+  // Зміна Join Code
+  regenerateJoinCode(id: string) {
+    return this.http.post<{ message: string, joinCode: string }>(`${this.apiUrl}/${id}/regenerate-code`, {});
+  }
+
+  // Отримання списку команди (Вам потрібно буде додати цей GET метод на бекенді, якщо його ще немає)
+  getCrewMembers(id: string) {
+    return this.http.get<CrewMemberDto[]>(`${this.apiUrl}/${id}/members`);
+  }
+
+  // Додавання організатора
+  addCrewMember(id: string, data: AddCrewMemberDto) {
+    return this.http.post(`${this.apiUrl}/${id}/members/add`, data);
+  }
+
+  // Видалення організатора
+  removeCrewMember(hackathonId: string, memberUserId: string) {
+    return this.http.delete(`${this.apiUrl}/${hackathonId}/members/${memberUserId}`);
+  }
+
+  searchUsers(query: string): Observable<any[]> {
+    // URL змініть на ваш, якщо UsersController знаходиться за іншим шляхом
+    return this.http.get<any[]>(`http://localhost:5214/api/Users/search?query=${query}`);
+  }
+
+  changeCrewMemberRole(hackathonId: string, memberUserId: string, role: string) {
+    return this.http.put(`${this.apiUrl}/${hackathonId}/members/${memberUserId}/role`, {role});
   }
 
   // --- Допоміжні методи для форматування ---

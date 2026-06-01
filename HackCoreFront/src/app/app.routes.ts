@@ -30,6 +30,10 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./components/workspace/dashboard/dashboard.component').then(m => m.DashboardComponent)
+      },
+      {
+        path: 'settings-crew',
+        loadComponent: () => import('./components/workspace/settings-crew/settings-crew.component').then(m => m.SettingsCrewComponent)
       }
     ]
   },

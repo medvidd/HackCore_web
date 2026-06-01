@@ -147,11 +147,11 @@
         </button>
 
         <button class="btn-danger font-space-mono" (click)="onLeaveOrDelete()">
-          <ng-container *ngIf="hackDetail.userRole === 'Manager' || hackDetail.userRole === 'Admin'">
+          <ng-container *ngIf="hackDetail.userRole === 'Admin'">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             Delete Event
           </ng-container>
-          <ng-container *ngIf="hackDetail.userRole === 'Participant'">
+          <ng-container *ngIf="hackDetail.userRole === 'Participant' || hackDetail.userRole === 'Manager'">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
             Leave Event
           </ng-container>

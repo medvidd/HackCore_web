@@ -73,11 +73,15 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("are_results_published");
 
-                    b.Property<int>("CodingTimerStatus")
+                    b.Property<TimerStatus>("CodingTimerStatus")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("enm_timer_status")
                         .HasColumnName("coding_timer_status")
                         .HasDefaultValueSql("'not_started'::enm_timer_status");
+
+                    b.Property<Guid>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
 
                     b.Property<string>("Description")
                         .HasColumnType("text")
@@ -148,7 +152,7 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("hackathon_id");
 
-                    b.Property<int>("Role")
+                    b.Property<MemberRole>("Role")
                         .HasColumnType("enm_member_role")
                         .HasColumnName("role");
 
@@ -254,7 +258,7 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("order_index");
 
-                    b.Property<int>("Status")
+                    b.Property<KanbanTaskStatus>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("enm_task_status")
                         .HasColumnName("status")
@@ -319,7 +323,7 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("target_team_id");
 
-                    b.Property<int>("Type")
+                    b.Property<NotificationType>("Type")
                         .HasColumnType("enm_notification_type")
                         .HasColumnName("type");
 
@@ -388,7 +392,7 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("end_time");
 
-                    b.Property<int>("EventType")
+                    b.Property<EventType>("EventType")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("enm_event_type")
                         .HasColumnName("event_type")
@@ -481,7 +485,7 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("text")
                         .HasColumnName("qualification_link");
 
-                    b.Property<int>("Status")
+                    b.Property<TeamStatus>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("enm_team_status")
                         .HasColumnName("status")

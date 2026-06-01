@@ -78,4 +78,63 @@ namespace HackCoreBack.DTOs
         [Required, StringLength(10, MinimumLength = 10)]
         public string JoinCode { get; set; } = null!;
     }
+
+    public class HackathonUpdateSettingsDto
+    {
+        [Required, MaxLength(200)]
+        public string Name { get; set; } = null!;
+
+        public string? Description { get; set; }
+
+        public string? LogoUrl { get; set; }
+
+        [Required, MaxLength(7)]
+        public string ThemeColorHex { get; set; } = null!;
+
+        [Required]
+        public DateTime StartDate { get; set; }
+
+        [Required]
+        public DateTime EndDate { get; set; }
+
+        // У Figma вказано "Coding Time (Days)", тому беремо дні
+        [Range(0, 30)]
+        public int AllocatedCodingDays { get; set; }
+
+        [Required, Range(1, 1000)]
+        public int MaxTeams { get; set; }
+
+        [Required, Range(1, 50)]
+        public int MaxTeamMembers { get; set; }
+
+        public bool AreResultsPublished { get; set; }
+    }
+
+    // DTO для додавання нового члена команди (Project Crew)
+    public class AddCrewMemberDto
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = null!;
+
+        [Required]
+        public string Role { get; set; } = null!; // "Admin" або "Manager"
+    }
+
+    public class CrewMemberDto
+    {
+        public string Id { get; set; } = null!;
+        public string FirstName { get; set; } = null!;
+        public string LastName { get; set; } = null!;
+        public string Email { get; set; } = null!;
+        public string? PhoneNumber { get; set; } // <--- Додано
+
+        public string Role { get; set; } = null!; // "Admin" або "Manager"
+        public bool IsCreator { get; set; } // Для бейджа Creator
+    }
+
+    public class UpdateRoleDto 
+    {
+        [Required]
+        public string Role { get; set; } = null!;
+    }
 }

@@ -1,0 +1,365 @@
+$bg-main: #0D0D12;
+$bg-card: #1A1A24;
+$text-primary: #FFFFFF;
+$text-secondary: #8B92A5;
+$border-color: rgba(139, 146, 165, 0.2);
+$color-green: #00FF66;
+$color-red: #FF3366;
+
+/* ─── Глобальні нотифікації (як у create) ─── */
+.server-error,
+.server-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin-bottom: 24px;
+  animation: fadeInBanner 0.3s ease;
+  .err-icon { flex-shrink: 0; }
+}
+
+.server-error {
+  background: rgba(255, 95, 86, 0.08);
+  border: 1px solid rgba(255, 95, 86, 0.35);
+  border-left: 3px solid $color-red;
+  color: $color-red;
+}
+
+.server-success {
+  background: rgba(0, 255, 102, 0.06);
+  border: 1px solid rgba(0, 255, 102, 0.3);
+  border-left: 3px solid $color-green;
+  color: $color-green;
+}
+
+@keyframes fadeInBanner {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.settings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+}
+
+.settings-card {
+  background: $bg-card;
+  border-radius: 12px;
+  border: 1px solid $border-color;
+  display: flex;
+  flex-direction: column;
+
+  .card-header {
+    padding: 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid transparent;
+
+    &.flex-between { justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-icon { width: 24px; height: 24px; color: var(--theme-color); }
+
+    h2 {
+      margin: 0; color: $text-primary; font-family: 'Orbitron', sans-serif;
+      font-size: 24px; font-weight: 700;
+    }
+
+    .badge-count {
+      padding: 6px 12px; background: $bg-main; border: 1px solid rgba(139, 146, 165, 0.3);
+      border-radius: 20px; color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 14px;
+    }
+  }
+
+  .settings-content {
+    padding: 0 32px 32px 32px;
+    display: flex; flex-direction: column; gap: 24px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .card-footer {
+    padding: 24px 32px; border-top: 1px solid $border-color;
+    width: 100%; box-sizing: border-box;
+  }
+}
+
+.group-title {
+  margin: 0 0 16px 0; color: $text-primary; font-family: 'Space Mono', monospace;
+  font-size: 18px; font-weight: 700;
+  .accent-arrow { color: var(--theme-color); margin-right: 8px; }
+}
+
+label {
+  display: block; color: $text-secondary; font-family: 'Space Mono', monospace;
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px;
+}
+
+.settings-group { display: flex; flex-direction: column; }
+
+.form-row {
+  margin-bottom: 24px;
+  width: 100%;
+
+  &.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  &.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+
+  &.flex-row { display: flex; gap: 16px; align-items: flex-start; }
+  &.align-end { align-items: flex-end; }
+  &:last-child { margin-bottom: 0; }
+  &.relative { position: relative; }
+}
+
+.form-group {
+  display: flex; flex-direction: column;
+  &.full-width { width: 100%; }
+  &.flex-1 { flex: 1; }
+}
+
+.form-input {
+  width: 100%; height: 50px; background: $bg-main; border: 1px solid rgba(139, 146, 165, 0.3);
+  border-radius: 6px; padding: 0 16px; color: $text-primary; box-sizing: border-box;
+  font-family: 'Space Mono', monospace; font-size: 15px; transition: border-color 0.2s;
+
+  &:focus { outline: none; border-color: var(--theme-color); }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+  &::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.6; cursor: pointer; }
+
+  &.textarea { height: auto; min-height: 100px; padding: 16px; resize: vertical; line-height: 1.5; }
+}
+
+.color-picker-row {
+  display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+
+  .color-btn {
+    width: 64px; height: 64px; border-radius: 8px;
+    border: 1.6px solid rgba(139, 146, 165, 0.2);
+    cursor: pointer; position: relative; transition: transform 0.2s, box-shadow 0.3s;
+
+    &:hover { transform: translateY(-2px); }
+    &.active { box-shadow: 0 0 15px currentColor; border-color: currentColor; transform: scale(1.05); }
+
+    .check-icon {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; background: #fff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 14px; color: #0D0D12;
+    }
+  }
+
+  .custom-color-btn {
+    width: 64px; height: 64px; border-radius: 8px;
+    background: linear-gradient(135deg, rgba(139, 146, 165, 0.1), rgba(139, 146, 165, 0.05));
+    border: 1.6px solid rgba(139, 146, 165, 0.4);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; overflow: hidden; transition: transform 0.2s;
+
+    input[type="color"] { position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    &.active { transform: scale(1.05); border: none; }
+
+    .check-icon {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; background: #fff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 14px; color: #0D0D12;
+    }
+  }
+}
+
+.join-code-box {
+  background: $bg-main; border: 1px solid color-mix(in srgb, var(--theme-color) 20%, transparent);
+  border-radius: 8px; padding: 16px 20px; display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 12px; width: 100%; box-sizing: border-box;
+
+  .code-display {
+    color: var(--theme-color); font-family: 'Space Mono', monospace; font-size: 24px;
+    font-weight: 700; letter-spacing: 4px;
+  }
+  .code-actions { display: flex; gap: 12px; }
+}
+.helper-text { margin: 0; color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 12px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 24px; border-radius: 6px; font-family: 'Space Mono', monospace;
+  font-size: 15px; font-weight: 700; cursor: pointer; border: none; transition: all 0.2s;
+  box-sizing: border-box; height: 50px;
+
+  svg { width: 18px; height: 18px; }
+  &.full-width { width: 100%; }
+
+  &.btn-secondary {
+    background: $bg-card; border: 1px solid rgba(139, 146, 165, 0.3); color: $text-secondary;
+    &:hover:not(.copied) { color: $text-primary; border-color: $text-primary; }
+
+    /* Анімація копіювання */
+    &.copied {
+      background: rgba(0, 255, 102, 0.1);
+      border-color: $color-green;
+      color: $color-green;
+      pointer-events: none;
+    }
+  }
+  &.btn-danger {
+    background: rgba($color-red, 0.1); border: 1px solid rgba($color-red, 0.3); color: $color-red;
+    &:hover { background: $color-red; color: #FFF; box-shadow: 0 0 10px rgba($color-red, 0.4); }
+  }
+  &.btn-save {
+    background: var(--theme-color); color: #0D0D12; border-radius: 8px; font-size: 16px; height: 56px;
+    &:hover:not(.disabled) { filter: brightness(1.1); box-shadow: 0 0 15px color-mix(in srgb, var(--theme-color) 40%, transparent); }
+    &.disabled { background: $bg-main; border: 1px solid rgba(139, 146, 165, 0.2); color: rgba(139, 146, 165, 0.5); cursor: not-allowed; }
+  }
+}
+.upload-btn { width: 120px; flex-shrink: 0; }
+.add-btn { width: 110px; flex-shrink: 0; }
+.action-btn { height: 42px; }
+
+.toggle-row {
+  display: flex; align-items: center; gap: 16px; background: $bg-main; padding: 12px 20px;
+  border-radius: 12px; border: 1px solid rgba(139, 146, 165, 0.2); width: 100%; box-sizing: border-box;
+  &.disabled { opacity: 0.6; pointer-events: none; }
+
+  .toggle-switch {
+    position: relative; display: inline-block; width: 56px; height: 28px; flex-shrink: 0;
+    input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #1A1A24; border: 1px solid rgba(139, 146, 165, 0.3);
+      transition: .3s; border-radius: 34px;
+      &:before {
+        position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+        background-color: $text-secondary; transition: .3s; border-radius: 50%;
+      }
+    }
+    input:checked + .slider {
+      background-color: var(--theme-color); border-color: var(--theme-color);
+      &:before { transform: translateX(28px); background-color: #0D0D12; }
+    }
+  }
+  .toggle-info {
+    display: flex; flex-direction: column; gap: 4px;
+    .title { color: $text-primary; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 15px; }
+    .desc { color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 12px; }
+  }
+}
+
+.autocomplete-wrapper { position: relative; width: 100%; }
+.autocomplete-dropdown {
+  position: absolute; top: 100%; left: 0; right: 0; margin-top: 8px;
+  background: $bg-card; border: 1px solid var(--theme-color); border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); z-index: 100; max-height: 250px; overflow-y: auto;
+
+  .dropdown-item {
+    padding: 12px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+    border-bottom: 1px solid $border-color;
+    &:last-child { border-bottom: none; }
+    &:hover { background: color-mix(in srgb, var(--theme-color) 10%, transparent); }
+
+    .dd-email { color: $text-primary; font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; }
+    .dd-name { color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 12px; }
+  }
+}
+
+.crew-card {
+  .add-member-box { margin-bottom: 24px; }
+  .crew-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; width: 100%; }
+
+  .crew-item {
+    display: flex; align-items: center; gap: 16px; background: $bg-main;
+    border: 1px solid rgba(139, 146, 165, 0.2); border-radius: 8px; padding: 16px;
+    width: 100%; box-sizing: border-box; transition: border-color 0.3s;
+
+    &.highlight { border-color: rgba(0, 255, 102, 0.3); }
+
+    .avatar {
+      width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      color: $bg-main; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 18px; flex-shrink: 0;
+    }
+    .member-info {
+      flex: 1; display: flex; flex-direction: column; gap: 4px;
+      .name-row {
+        display: flex; align-items: center; gap: 12px;
+        .name { color: $text-primary; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 16px; }
+        .you-badge { color: $color-green; font-size: 12px; margin-left: 4px; }
+        .role-badge.creator {
+          background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.3); color: #FFD700;
+          padding: 2px 8px; border-radius: 4px; font-family: 'Space Mono', monospace; font-size: 12px;
+          display: flex; align-items: center; gap: 6px;
+          svg { width: 12px; height: 12px; }
+        }
+      }
+      .email {
+        color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 14px;
+        .phone-number { opacity: 0.7; }
+      }
+    }
+    .role-tag.admin {
+      background: rgba(0, 255, 102, 0.1); border: 1px solid rgba(0, 255, 102, 0.3); color: $color-green;
+      padding: 8px 16px; border-radius: 4px; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 16px;
+    }
+
+    .role-select {
+      background: rgba(139, 146, 165, 0.1);
+      border: 1px solid rgba(139, 146, 165, 0.3);
+      color: $text-secondary;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%238B92A5%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px top 50%;
+      background-size: 16px auto;
+      padding-right: 32px;
+      transition: 0.2s;
+
+      &:hover { border-color: $text-primary; }
+
+      &.is-admin {
+        background-color: rgba(0, 255, 102, 0.1);
+        border-color: rgba(0, 255, 102, 0.3);
+        color: $color-green;
+        background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2300FF66%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E");
+      }
+
+      option { background: $bg-card; color: $text-primary; }
+    }
+
+    .role-tag.manager {
+      background: rgba(139, 146, 165, 0.1); border: 1px solid rgba(139, 146, 165, 0.3); color: $text-secondary;
+      padding: 8px 16px; border-radius: 4px; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 14px;
+    }
+
+    .trash-btn {
+      width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+      background: $bg-card; border: 1px solid rgba(139, 146, 165, 0.3); border-radius: 4px;
+      color: $text-secondary; cursor: pointer; transition: 0.2s;
+
+      &:hover {
+        background: rgba($color-red, 0.1);
+        border-color: rgba($color-red, 0.3);
+        color: $color-red;
+      }
+      svg { width: 18px; height: 18px; }
+    }
+  }
+
+  .role-helper {
+    display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px;
+    background: color-mix(in srgb, var(--theme-color) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--theme-color) 20%, transparent); border-radius: 8px;
+    svg { width: 20px; height: 20px; color: var(--theme-color); flex-shrink: 0; margin-top: 2px; }
+    p { margin: 0; color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 14px; line-height: 1.5;
+      span { color: $text-primary; font-weight: 700; }
+    }
+  }
+}
