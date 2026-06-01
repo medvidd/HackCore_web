@@ -1,76 +1,134 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, interval, Subscription } from 'rxjs';
 
 export type TimerStatus = 'WAITING' | 'RUNNING' | 'PAUSED' | 'FINISHED';
 
+interface TimerPayload {
+  status: string;
+  remainingSeconds: number;
+  serverUtcNow: string;
+}
+
+/**
+ * TimerStateService — єдине джерело правди про стан таймера на фронтенді.
+ *
+ * Логіка:
+ * 1. При відкритті воркспейсу — WorkspaceLayoutComponent робить GET /timer
+ *    і викликає syncFromServer() з отриманим payload.
+ * 2. При будь-якій зміні від організатора — SignalR доставляє payload
+ *    і WorkspaceLayoutComponent знову викликає syncFromServer().
+ * 3. Якщо статус RUNNING — сервіс сам декрементує лічильник кожну секунду
+ *    локально (щоб не навантажувати SignalR).
+ * 4. Команди start/pause/stop/addTime надсилаються через HTTP на бекенд —
+ *    відповідь з бекенду або SignalR-подія синхронізують всіх.
+ */
 @Injectable({ providedIn: 'root' })
 export class TimerStateService {
+  private readonly apiBase = 'http://localhost:5214/api/Hackathons';
+
   private statusSubj = new BehaviorSubject<TimerStatus>('WAITING');
   private secondsSubj = new BehaviorSubject<number>(0);
   private displaySubj = new BehaviorSubject<string>('00:00:00');
 
-  // Змінні, на які підпишуться компоненти
   status$ = this.statusSubj.asObservable();
   seconds$ = this.secondsSubj.asObservable();
   display$ = this.displaySubj.asObservable();
 
   private timerSub?: Subscription;
 
-  // Ініціалізація при завантаженні (наприклад, 72 години)
-  initializeTimer(totalSeconds: number, status: TimerStatus) {
-    // Оновлюємо кількість секунд
-    this.secondsSubj.next(totalSeconds);
+  constructor(private http: HttpClient) {}
 
-    // Встановлюємо статус, який прийшов з бекенду (WAITING, RUNNING або FINISHED)
-    this.statusSubj.next(status);
+  // ─── Синхронізація з сервером ─────────────────────────────────────────
 
-    // Оновлюємо красиве відображення стрічки таймера
-    this.updateDisplay(totalSeconds);
+  /**
+   * Викликається при першому завантаженні та при кожній SignalR-події TimerUpdated.
+   * payload.serverUtcNow компенсує мережеву затримку — якщо таймер Running,
+   * ми одразу віднімаємо час, що минув з моменту формування payload на сервері.
+   */
+  syncFromServer(payload: TimerPayload): void {
+    // Компенсація мережевої затримки
+    let remaining = payload.remainingSeconds;
+    if (payload.status === 'Running') {
+      const serverTime = new Date(payload.serverUtcNow).getTime();
+      const latencyMs = Date.now() - serverTime;
+      remaining = Math.max(0, remaining - Math.round(latencyMs / 1000));
+    }
 
-    // Якщо статус з бази даних вже 'RUNNING' (хакатон триває), автоматично запускаємо відлік
-    if (status === 'RUNNING') {
-      this.start();
+    this.stopLocalTick();
+    this.secondsSubj.next(remaining);
+    this.updateDisplay(remaining);
+
+    const mappedStatus = this.mapServerStatus(payload.status);
+    this.statusSubj.next(mappedStatus);
+
+    if (mappedStatus === 'RUNNING') {
+      this.startLocalTick();
     }
   }
 
-  start() {
-    if (this.statusSubj.value === 'RUNNING') return;
-    this.statusSubj.next('RUNNING');
+  // ─── HTTP-команди (викликаються з organizer-dashboard) ───────────────
 
+  sendStart(hackathonId: string) {
+    return this.http.post<TimerPayload>(
+      `${this.apiBase}/${hackathonId}/timer/start`, {}
+    );
+  }
+
+  sendPause(hackathonId: string) {
+    return this.http.post<TimerPayload>(
+      `${this.apiBase}/${hackathonId}/timer/pause`, {}
+    );
+  }
+
+  sendStop(hackathonId: string) {
+    return this.http.post<TimerPayload>(
+      `${this.apiBase}/${hackathonId}/timer/stop`, {}
+    );
+  }
+
+  sendAddTime(hackathonId: string, minutes: number) {
+    return this.http.post<TimerPayload>(
+      `${this.apiBase}/${hackathonId}/timer/add-time`, { minutes }
+    );
+  }
+
+  // ─── Приватні методи ──────────────────────────────────────────────────
+
+  private startLocalTick(): void {
     this.timerSub = interval(1000).subscribe(() => {
-      let current = this.secondsSubj.value;
+      const current = this.secondsSubj.value;
       if (current > 0) {
-        current--;
-        this.secondsSubj.next(current);
-        this.updateDisplay(current);
+        const next = current - 1;
+        this.secondsSubj.next(next);
+        this.updateDisplay(next);
       } else {
-        this.stop();
+        // Час вийшов локально — зупиняємо UI (сервер теж автоматично переводить у Finished)
+        this.stopLocalTick();
+        this.statusSubj.next('FINISHED');
+        this.updateDisplay(0);
       }
     });
   }
 
-  pause() {
-    this.statusSubj.next('PAUSED');
+  private stopLocalTick(): void {
     this.timerSub?.unsubscribe();
+    this.timerSub = undefined;
   }
 
-  stop() {
-    this.statusSubj.next('FINISHED');
-    this.secondsSubj.next(0);
-    this.updateDisplay(0);
-    this.timerSub?.unsubscribe();
-  }
-
-  addTime(minutes: number) {
-    let current = this.secondsSubj.value + (minutes * 60);
-    this.secondsSubj.next(current);
-    this.updateDisplay(current);
-  }
-
-  private updateDisplay(seconds: number) {
+  private updateDisplay(seconds: number): void {
     const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
     const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
     const s = (seconds % 60).toString().padStart(2, '0');
     this.displaySubj.next(`${h}:${m}:${s}`);
+  }
+
+  private mapServerStatus(serverStatus: string): TimerStatus {
+    switch (serverStatus) {
+      case 'Running':  return 'RUNNING';
+      case 'Paused':   return 'PAUSED';
+      case 'Finished': return 'FINISHED';
+      default:         return 'WAITING';  // NotStarted
+    }
   }
 }

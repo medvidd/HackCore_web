@@ -18,10 +18,11 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
 
   hackathonDetail: HackathonDetail | null = null;
 
-  // Заглушка для Tracks, поки їх немає в бекенд-моделі
+  // ID хакатону — потрібен для HTTP-команд таймера
+  private hackathonId: string | null = null;
+
   mockTracks = ['AI / ML', 'Web3', 'FinTech'];
 
-  // Мок-дані для статистики
   approvedTeams = { current: 28, total: 30 };
   onLocation = { current: 95, total: 120 };
   organizersOnline = 4;
@@ -33,8 +34,10 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
     { teamName: 'Team Alpha', issue: 'WiFi not working in Hall B', timeAgo: '5m ago' }
   ];
 
-  private timerSub?: Subscription;
-  private displaySub?: Subscription;
+  // Стан кнопок — блокуємо під час відправки HTTP-запиту
+  isActionPending = false;
+
+  private subs: Subscription[] = [];
 
   constructor(
     public timerService: TimerStateService,
@@ -43,32 +46,96 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // 1. Отримуємо ID хакатону з батьківського маршруту (/workspace/:id)
-    const hackathonId = this.route.parent?.snapshot.paramMap.get('id');
-    if (hackathonId) {
-      this.hackathonService.getHackathonDetails(hackathonId).subscribe({
+    // Отримуємо ID хакатону з батьківського маршруту (/workspace/:id)
+    this.hackathonId = this.route.parent?.snapshot.paramMap.get('id') ?? null;
+
+    if (this.hackathonId) {
+      this.hackathonService.getHackathonDetails(this.hackathonId).subscribe({
         next: (detail) => this.hackathonDetail = detail,
         error: (err) => console.error('Failed to load hackathon info', err)
       });
     }
 
-    // 2. Підписуємось на таймер
-    this.timerSub = this.timerService.status$.subscribe(status => {
-      setTimeout(() => this.timerStatus = status);
-    });
-
-    this.displaySub = this.timerService.display$.subscribe(display => {
-      setTimeout(() => this.timerDisplay = display);
-    });
+    // Підписуємось на стан таймера (синхронізується через WorkspaceLayout → SignalR)
+    this.subs.push(
+      this.timerService.status$.subscribe(status => {
+        setTimeout(() => this.timerStatus = status);
+      }),
+      this.timerService.display$.subscribe(display => {
+        setTimeout(() => this.timerDisplay = display);
+      })
+    );
   }
 
   ngOnDestroy(): void {
-    this.timerSub?.unsubscribe();
-    this.displaySub?.unsubscribe();
+    this.subs.forEach(s => s.unsubscribe());
   }
 
-  startTimer() { this.timerService.start(); }
-  pauseTimer() { this.timerService.pause(); }
-  stopTimer() { this.timerService.stop(); }
-  addTime(m: number) { this.timerService.addTime(m); }
+  // ─── Команди таймера ──────────────────────────────────────────────────
+  // Кожна команда йде на бекенд.
+  // Бекенд зберігає новий стан у БД та розсилає TimerUpdated через SignalR.
+  // WorkspaceLayout отримує подію і викликає timerService.syncFromServer() —
+  // це оновлює стан одночасно для всіх відкритих вкладок і клієнтів.
+
+  startTimer(): void {
+    if (!this.hackathonId || this.isActionPending) return;
+    this.isActionPending = true;
+    this.timerService.sendStart(this.hackathonId).subscribe({
+      next: (payload) => {
+        // Відповідь від HTTP теж синхронізує локальний стан організатора одразу,
+        // без очікування SignalR-події (SignalR синхронізує інших)
+        this.timerService.syncFromServer(payload);
+        this.isActionPending = false;
+      },
+      error: (err) => {
+        console.error('Failed to start timer', err);
+        this.isActionPending = false;
+      }
+    });
+  }
+
+  pauseTimer(): void {
+    if (!this.hackathonId || this.isActionPending) return;
+    this.isActionPending = true;
+    this.timerService.sendPause(this.hackathonId).subscribe({
+      next: (payload) => {
+        this.timerService.syncFromServer(payload);
+        this.isActionPending = false;
+      },
+      error: (err) => {
+        console.error('Failed to pause timer', err);
+        this.isActionPending = false;
+      }
+    });
+  }
+
+  stopTimer(): void {
+    if (!this.hackathonId || this.isActionPending) return;
+    this.isActionPending = true;
+    this.timerService.sendStop(this.hackathonId).subscribe({
+      next: (payload) => {
+        this.timerService.syncFromServer(payload);
+        this.isActionPending = false;
+      },
+      error: (err) => {
+        console.error('Failed to stop timer', err);
+        this.isActionPending = false;
+      }
+    });
+  }
+
+  addTime(minutes: number): void {
+    if (!this.hackathonId || this.isActionPending) return;
+    this.isActionPending = true;
+    this.timerService.sendAddTime(this.hackathonId, minutes).subscribe({
+      next: (payload) => {
+        this.timerService.syncFromServer(payload);
+        this.isActionPending = false;
+      },
+      error: (err) => {
+        console.error('Failed to add time', err);
+        this.isActionPending = false;
+      }
+    });
+  }
 }

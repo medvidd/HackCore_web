@@ -2,20 +2,34 @@ import { Injectable } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 
+export interface TimerPayload {
+  status: string;          // 'NotStarted' | 'Running' | 'Paused' | 'Finished'
+  remainingSeconds: number;
+  serverUtcNow: string;    // ISO string — для компенсації мережевої затримки
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class SignalrService {
   private hubConnection: signalR.HubConnection | undefined;
 
+  // ─── Існуючі події ────────────────────────────────────────────────────
   public hackathonUpdated$ = new Subject<string>();
   public hackathonDeleted$ = new Subject<string>();
-  // ✅ FIX: нова подія — юзера видалили з хакатону
   public userRemovedFromHackathon$ = new Subject<{ hackathonId: string; userId: string }>();
 
+  // ─── Нова подія синхронізації таймера ────────────────────────────────
+  public timerUpdated$ = new Subject<TimerPayload>();
+
+  // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
+  private currentHackathonId: string | null = null;
+
   public startConnection() {
-    if (this.hubConnection?.state === signalR.HubConnectionState.Connected ||
-      this.hubConnection?.state === signalR.HubConnectionState.Connecting) {
+    if (
+      this.hubConnection?.state === signalR.HubConnectionState.Connected ||
+      this.hubConnection?.state === signalR.HubConnectionState.Connecting
+    ) {
       return;
     }
 
@@ -24,10 +38,26 @@ export class SignalrService {
       .withAutomaticReconnect()
       .build();
 
+    // При автоматичному перепідключенні — знову входимо в групу хакатону
+    this.hubConnection.onreconnected(async () => {
+      console.log('SignalR reconnected');
+      if (this.currentHackathonId) {
+        await this.joinHackathonGroup(this.currentHackathonId);
+      }
+    });
+
     this.hubConnection
       .start()
-      .then(() => console.log('SignalR Connection Started!'))
-      .catch(err => console.log('Error while starting connection: ' + err));
+      .then(() => {
+        console.log('SignalR Connection Started!');
+        // Якщо є активний хакатон — одразу приєднуємося до групи
+        if (this.currentHackathonId) {
+          this.joinHackathonGroup(this.currentHackathonId);
+        }
+      })
+      .catch(err => console.error('SignalR connection error:', err));
+
+    // ─── Підписки на події від сервера ───────────────────────────────
 
     this.hubConnection.on('HackathonUpdated', (hackathonId: string) => {
       this.hackathonUpdated$.next(hackathonId);
@@ -37,10 +67,33 @@ export class SignalrService {
       this.hackathonDeleted$.next(hackathonId);
     });
 
-    // ✅ FIX: слухаємо нову подію кіку
     this.hubConnection.on('UserRemovedFromHackathon', (hackathonId: string, userId: string) => {
       this.userRemovedFromHackathon$.next({ hackathonId, userId });
     });
+
+    // Нова подія — оновлення таймера
+    this.hubConnection.on('TimerUpdated', (payload: TimerPayload) => {
+      this.timerUpdated$.next(payload);
+    });
+  }
+
+  // ─── Групи SignalR ────────────────────────────────────────────────────
+
+  public async joinHackathonGroup(hackathonId: string): Promise<void> {
+    this.currentHackathonId = hackathonId;
+    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      await this.hubConnection.invoke('JoinHackathonGroup', hackathonId);
+      console.log(`Joined SignalR group: hackathon-${hackathonId}`);
+    }
+  }
+
+  public async leaveHackathonGroup(hackathonId: string): Promise<void> {
+    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      await this.hubConnection.invoke('LeaveHackathonGroup', hackathonId);
+    }
+    if (this.currentHackathonId === hackathonId) {
+      this.currentHackathonId = null;
+    }
   }
 
   public stopConnection() {

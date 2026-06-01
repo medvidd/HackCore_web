@@ -296,7 +296,7 @@ namespace HackCoreBack.Controllers
             hackathon.JoinCode = newJoinCode;
             await _context.SaveChangesAsync();
 
-            await _hubContext.Clients.All.SendAsync("HackathonUpdated", id);
+            await _hubContext.Clients.Group($"hackathon-{id}").SendAsync("HackathonUpdated", id.ToString());
 
             return Ok(new { message = "Join code regenerated.", joinCode = newJoinCode });
         }
@@ -337,7 +337,7 @@ namespace HackCoreBack.Controllers
             _context.HackathonMembers.Add(newMember);
             await _context.SaveChangesAsync();
 
-            await _hubContext.Clients.All.SendAsync("HackathonUpdated", id);
+            await _hubContext.Clients.Group($"hackathon-{id}").SendAsync("HackathonUpdated", id.ToString());
 
             return Ok(new { message = "Crew member added successfully." });
         }
@@ -361,7 +361,6 @@ namespace HackCoreBack.Controllers
             var memberToRemove = hackathon.HackathonMembers.FirstOrDefault(hm => hm.UserId == memberUserId);
             if (memberToRemove == null) return NotFound(new { message = "Member not found in this hackathon." });
 
-            // ✅ FIX: захищаємо creator від видалення
             if (memberToRemove.UserId == hackathon.CreatorId)
                 return BadRequest(new { message = "The creator of the hackathon cannot be removed." });
 
@@ -375,9 +374,8 @@ namespace HackCoreBack.Controllers
             _context.HackathonMembers.Remove(memberToRemove);
             await _context.SaveChangesAsync();
 
-            // ✅ FIX: надсилаємо окрему подію для кікнутого юзера
             await _hubContext.Clients.All.SendAsync("UserRemovedFromHackathon", id.ToString(), memberUserId.ToString());
-            await _hubContext.Clients.All.SendAsync("HackathonUpdated", id);
+            await _hubContext.Clients.Group($"hackathon-{id}").SendAsync("HackathonUpdated", id.ToString());
 
             return Ok(new { message = "Crew member removed successfully." });
         }

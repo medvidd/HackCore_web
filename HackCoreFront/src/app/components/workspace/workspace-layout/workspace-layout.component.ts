@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
 import { TimerStateService, TimerStatus } from '../../../services/timer-state.service';
@@ -25,71 +26,101 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
   timerValue: string = '00:00:00';
   notificationCount: number = 3;
 
-  // ✅ FIX: зберігаємо userId щоб порівнювати в кік-події
   private currentUserId: string | null = null;
-
-  private timerSubscription?: Subscription;
-  private settingsSub?: Subscription;
-  private signalRUpdateSub?: Subscription;
-  private signalRDeleteSub?: Subscription;
-  private signalRKickSub?: Subscription;
+  private subs: Subscription[] = [];
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
+    private http: HttpClient,
     private hackathonService: HackathonService,
-    private timerService: TimerStateService,
+    public timerService: TimerStateService,
     private signalRService: SignalrService,
     private authService: AuthService
   ) {}
 
   ngOnInit(): void {
+    // 1. Запускаємо SignalR-підключення
     this.signalRService.startConnection();
 
-    // ✅ FIX: завантажуємо свій userId одразу
+    // 2. Завантажуємо свій userId для перевірки кік-події
     this.authService.getMyProfile().subscribe({
       next: (profile) => { this.currentUserId = profile.id; }
     });
 
-    this.timerSubscription = this.timerService.status$.subscribe(status => {
-      setTimeout(() => { this.timerStatus = status; });
-    });
+    // 3. Відображаємо стан таймера з сервісу
+    this.subs.push(
+      this.timerService.status$.subscribe(status => {
+        setTimeout(() => { this.timerStatus = status; });
+      }),
+      this.timerService.display$.subscribe(display => {
+        setTimeout(() => { this.timerValue = display; });
+      })
+    );
 
-    this.timerService.display$.subscribe(display => {
-      setTimeout(() => { this.timerValue = display; });
-    });
+    // 4. При зміні :id в маршруті — завантажуємо дані хакатону
+    this.subs.push(
+      this.route.paramMap.subscribe(params => {
+        const newId = params.get('id');
 
-    this.route.paramMap.subscribe(params => {
-      this.hackathonId = params.get('id');
-      if (this.hackathonId) {
-        this.loadHackathonData(this.hackathonId);
-      }
-    });
+        if (this.hackathonId && this.hackathonId !== newId) {
+          this.signalRService.leaveHackathonGroup(this.hackathonId);
+        }
 
-    this.settingsSub = this.hackathonService.hackathonSettingsUpdated$.subscribe(() => {
-      if (this.hackathonId) this.loadHackathonData(this.hackathonId, true);
-    });
+        this.hackathonId = newId;
 
-    this.signalRUpdateSub = this.signalRService.hackathonUpdated$.subscribe((updatedId) => {
-      if (updatedId === this.hackathonId) {
-        this.loadHackathonData(this.hackathonId!, true);
-      }
-    });
+        if (this.hackathonId) {
+          this.signalRService.joinHackathonGroup(this.hackathonId);
+          this.loadHackathonData(this.hackathonId);
+          // ✅ Окремо завантажуємо точний стан таймера через GET
+          this.loadTimerState(this.hackathonId);
+        }
+      })
+    );
 
-    this.signalRDeleteSub = this.signalRService.hackathonDeleted$.subscribe((deletedId) => {
-      if (deletedId === this.hackathonId) {
-        this.redirectAfterRemoval('This hackathon was permanently deleted by the administrator.');
-      }
-    });
+    // 5. Реакція на зміну налаштувань через внутрішній Subject
+    this.subs.push(
+      this.hackathonService.hackathonSettingsUpdated$.subscribe(() => {
+        if (this.hackathonId) this.loadHackathonData(this.hackathonId, true);
+      })
+    );
 
-    // ✅ FIX: підписуємось на кік-подію і порівнюємо userId
-    this.signalRKickSub = this.signalRService.userRemovedFromHackathon$.subscribe(({ hackathonId, userId }) => {
-      if (hackathonId === this.hackathonId && userId === this.currentUserId) {
-        this.redirectAfterRemoval('You have been removed from this hackathon by an administrator.');
-      }
-    });
+    // 6. SignalR: хакатон оновлено (налаштування, назва тощо)
+    this.subs.push(
+      this.signalRService.hackathonUpdated$.subscribe((updatedId) => {
+        if (updatedId === this.hackathonId) {
+          this.loadHackathonData(this.hackathonId!, true);
+        }
+      })
+    );
+
+    // 7. SignalR: хакатон видалено
+    this.subs.push(
+      this.signalRService.hackathonDeleted$.subscribe((deletedId) => {
+        if (deletedId === this.hackathonId) {
+          this.redirectAfterRemoval('This hackathon was permanently deleted by the administrator.');
+        }
+      })
+    );
+
+    // 8. SignalR: поточного юзера видалено з хакатону
+    this.subs.push(
+      this.signalRService.userRemovedFromHackathon$.subscribe(({ hackathonId, userId }) => {
+        if (hackathonId === this.hackathonId && userId === this.currentUserId) {
+          this.redirectAfterRemoval('You have been removed from this hackathon by an administrator.');
+        }
+      })
+    );
+
+    // 9. ✅ SignalR: оновлення таймера — синхронізуємо всіх клієнтів
+    this.subs.push(
+      this.signalRService.timerUpdated$.subscribe((payload) => {
+        this.timerService.syncFromServer(payload);
+      })
+    );
   }
 
+  // Завантажує метадані хакатону (назва, тема, роль)
   loadHackathonData(id: string, isUpdate: boolean = false): void {
     this.hackathonService.getHackathonDetails(id).subscribe({
       next: (detail: HackathonDetail) => {
@@ -100,42 +131,41 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         document.documentElement.style.setProperty('--text-on-theme', textOnTheme);
 
         this.userRole = detail.displayRole === 'Organizer' ? 'organizer' : 'participant';
-
-        if (!isUpdate) {
-          let initialStatus: TimerStatus = 'WAITING';
-          if (detail.status === 'In Progress') initialStatus = 'RUNNING';
-          else if (detail.status === 'Completed') initialStatus = 'FINISHED';
-
-          this.timerService.initializeTimer(detail.totalMinutes * 60, initialStatus);
-        }
       },
       error: (err) => {
-        // ✅ FIX: редирект при 403/404 спрацьовує ЗАВЖДИ — і при першому завантаженні, і при оновленні через SignalR
         if (err.status === 403 || err.status === 404) {
           this.redirectAfterRemoval('Your access has been revoked or you were removed from this hackathon.');
         } else {
           console.error('Error loading workspace', err);
-          if (!isUpdate) {
-            this.hackathonName = 'Connection Error';
-          }
+          if (!isUpdate) this.hackathonName = 'Connection Error';
         }
       }
     });
   }
 
-  // ✅ FIX: єдиний метод для редиректу — щоб не дублювати логіку
+  // ✅ Окремо завантажуємо стан таймера — GET /api/Hackathons/{id}/timer
+  private loadTimerState(hackathonId: string): void {
+    this.http
+      .get<{ status: string; remainingSeconds: number; serverUtcNow: string }>(
+        `http://localhost:5214/api/Hackathons/${hackathonId}/timer`
+      )
+      .subscribe({
+        next: (payload) => this.timerService.syncFromServer(payload),
+        error: (err) => console.error('Failed to load timer state', err)
+      });
+  }
+
+  ngOnDestroy(): void {
+    if (this.hackathonId) {
+      this.signalRService.leaveHackathonGroup(this.hackathonId);
+    }
+    this.subs.forEach(s => s.unsubscribe());
+  }
+
   private redirectAfterRemoval(message: string): void {
     this.router.navigate(['/profile'], {
       state: { kickedMessage: message }
     });
-  }
-
-  ngOnDestroy(): void {
-    this.timerSubscription?.unsubscribe();
-    this.settingsSub?.unsubscribe();
-    this.signalRUpdateSub?.unsubscribe();
-    this.signalRDeleteSub?.unsubscribe();
-    this.signalRKickSub?.unsubscribe();
   }
 
   private getContrastColor(hexColor: string): string {
@@ -144,6 +174,6 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
     const g = parseInt(hex.substring(2, 4), 16);
     const b = parseInt(hex.substring(4, 6), 16);
     const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-    return (yiq >= 128) ? '#0D0D12' : '#FFFFFF';
+    return yiq >= 128 ? '#0D0D12' : '#FFFFFF';
   }
 }
