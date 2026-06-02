@@ -1,4 +1,4 @@
-<div class="people-teams-container">
+<div class="people-teams-container" [style.--theme-color]="themeColor">
 
   <div class="header">
     <div class="tabs-container">
@@ -49,20 +49,20 @@
             <span class="status-badge" [ngClass]="team.status">{{ team.status }}</span>
           </div>
           <div class="meta-row">
-            <span>Track: {{ team.track }}</span>
+            <span>Track: {{ team.trackName }}</span>
             <span class="dot">•</span>
             <span>{{ team.membersCount }}/{{ team.maxMembers }} members</span>
             <span class="dot">•</span>
-            <span>{{ team.checkedIn }} checked in</span>
+            <span>{{ team.checkedInCount }}/{{ team.membersCount }} checked in</span>
             <span class="dot">•</span>
-            <span class="recruitment-badge" [ngClass]="{'hiring': team.recruitmentStatus === 'Looking for members'}">
-              {{ team.recruitmentStatus }}
+            <span class="recruitment-badge" [ngClass]="{'hiring': team.isLookingForMembers}">
+              {{ team.isLookingForMembers ? 'Looking for members' : 'Team Full' }}
             </span>
           </div>
         </div>
 
         <div class="header-actions">
-          <button class="btn btn-notify" *ngIf="team.status === 'approved'" (click)="notifyTeam(team); $event.stopPropagation()">
+          <button class="btn btn-notify" *ngIf="team.status === 'approved'" (click)="notifyTeam(team, $event)">
             <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2.66663 4H13.3333C14.0697 4 14.6666 4.59695 14.6666 5.33333V10.6667C14.6666 11.403 14.0697 12 13.3333 12H2.66663C1.93025 12 1.33329 11.403 1.33329 10.6667V5.33333C1.33329 4.59695 1.93025 4 2.66663 4Z" stroke="white" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.6666 4L7.99996 8.66667L1.33329 4" stroke="white" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Notify
           </button>
@@ -110,16 +110,16 @@
 
               <div class="member-info">
                 <div class="member-name">{{ member.name }}</div>
-                <div class="member-meta">{{ member.email }} • {{ member.role }}</div>
+                <div class="member-meta">{{ member.email }} • {{ member.roleInTeam || 'Participant' }}</div>
                 <div class="skills-list">
                   <span *ngFor="let skill of member.skills" class="skill-tag">{{ skill }}</span>
                 </div>
               </div>
 
-              <div class="check-in-toggle" (click)="toggleCheckIn(member)">
-                <div class="toggle-pill" [class.present]="member.status === 'present'">
+              <div class="check-in-toggle" (click)="toggleCheckIn(member, team)">
+                <div class="toggle-pill" [class.present]="member.isPresent">
                   <div class="toggle-circle"></div>
-                  <span class="toggle-text">{{ member.status === 'present' ? 'Present' : 'Absent' }}</span>
+                  <span class="toggle-text">{{ member.isPresent ? 'Present' : 'Absent' }}</span>
                 </div>
               </div>
             </div>
@@ -142,7 +142,7 @@
           </div>
         </div>
 
-        <div class="wolf-description">{{ wolf.description }}</div>
+        <div class="wolf-description">{{ wolf.description || 'No description provided' }}</div>
 
         <div class="wolf-skills-section">
           <div class="section-label">SKILLS</div>
@@ -157,11 +157,28 @@
             Contact
           </button>
 
+          <!-- Contact Revealed -->
           <div class="contact-revealed" *ngIf="wolf.showContact">
             <span class="email-text">{{ wolf.email }}</span>
-            <button class="btn-copy" (click)="copyToClipboard(wolf.email, $event)" title="Copy Email">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+
+            <!-- ОНОВЛЕНА КНОПКА КОПІЮВАННЯ -->
+            <button class="btn-copy"
+                    [class.copied]="wolf.isCopied"
+                    (click)="copyToClipboard(wolf, $event)"
+                    [title]="wolf.isCopied ? 'Copied!' : 'Copy Email'">
+
+              <!-- Іконка Copy (показується за замовчуванням) -->
+              <svg *ngIf="!wolf.isCopied" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+
+              <!-- Іконка Check (показується при успішному копіюванні) -->
+              <svg *ngIf="wolf.isCopied" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
             </button>
+
             <button class="btn-close" (click)="toggleContact(wolf)" title="Close">✕</button>
           </div>
         </div>

@@ -1,18 +1,22 @@
 /* Змінні кольорів на основі Figma */
 $bg-main: #0D0D12;
 $bg-panel: #1A1A24;
-$accent-green: #00FF66;
-$accent-green-bg: rgba(0, 255, 102, 0.10);
-$accent-green-border: rgba(0, 255, 102, 0.30);
-$accent-amber: #F59E0B;
-$accent-amber-bg: rgba(245, 158, 11, 0.10);
-$accent-amber-border: rgba(245, 158, 11, 0.30);
-$accent-red: #FF3366;
-$accent-red-bg: rgba(255, 51, 102, 0.10);
-$accent-red-border: rgba(255, 51, 102, 0.30);
 $text-primary: #FFFFFF;
 $text-secondary: #8B92A5;
 $border-color: rgba(139, 146, 165, 0.3);
+
+// Замінюємо хардкод на CSS-змінну. Fallback колір - зелений.
+@mixin theme-text { color: var(--theme-color, #00FF66); }
+@mixin theme-bg { background: var(--theme-color, #00FF66); }
+@mixin theme-border { border-color: var(--theme-color, #00FF66); }
+
+// Міксини для прозорих кольорів теми
+@mixin theme-bg-transparent {
+  background: color-mix(in srgb, var(--theme-color, #00FF66) 10%, transparent);
+}
+@mixin theme-border-transparent {
+  border-color: color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent);
+}
 
 .people-teams-container {
   padding: 32px;
@@ -51,8 +55,8 @@ $border-color: rgba(139, 146, 165, 0.3);
   }
 
   &.active {
-    background: $accent-green;
-    border-color: $accent-green;
+    @include theme-bg;
+    @include theme-border;
     color: $bg-main;
     font-weight: 700;
   }
@@ -93,7 +97,7 @@ $border-color: rgba(139, 146, 165, 0.3);
     }
     &:focus {
       outline: none;
-      border-color: $text-secondary;
+      border-color: var(--theme-color, #00FF66);
     }
   }
 }
@@ -126,8 +130,14 @@ $border-color: rgba(139, 146, 165, 0.3);
 
   &:hover { opacity: 0.8; }
 
-  &.btn-approve { background: $accent-green; color: $bg-main; }
-  &.btn-reject { background: $accent-red; color: $text-primary; }
+  &.btn-approve {
+    @include theme-bg;
+    color: $bg-main;
+  }
+  &.btn-reject {
+    background: #FF3366;
+    color: $text-primary;
+  }
   &.btn-notify, &.btn-contact {
     background: transparent;
     color: $text-primary;
@@ -208,7 +218,7 @@ $border-color: rgba(139, 146, 165, 0.3);
   }
 }
 
-// Badges
+// --- Badges (Semantic Fixed Colors) ---
 .status-badge {
   padding: 4px 12px;
   border-radius: 20px;
@@ -216,9 +226,21 @@ $border-color: rgba(139, 146, 165, 0.3);
   font-weight: 700;
   text-transform: uppercase;
 
-  &.approved { background: $accent-green-bg; color: $accent-green; border: 1px solid $accent-green-border; }
-  &.pending { background: $accent-amber-bg; color: $accent-amber; border: 1px solid $accent-amber-border; }
-  &.rejected { background: $accent-red-bg; color: $accent-red; border: 1px solid $accent-red-border; }
+  &.approved {
+    background: rgba(0, 255, 102, 0.1);
+    color: #00FF66;
+    border: 1px solid rgba(0, 255, 102, 0.3);
+  }
+  &.pending {
+    background: rgba(245, 158, 11, 0.1);
+    color: #F59E0B;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  &.rejected {
+    background: rgba(255, 51, 102, 0.1);
+    color: #FF3366;
+    border: 1px solid rgba(255, 51, 102, 0.3);
+  }
 }
 
 .recruitment-badge {
@@ -228,16 +250,16 @@ $border-color: rgba(139, 146, 165, 0.3);
   border-radius: 4px;
   background: rgba(139, 146, 165, 0.1);
   border: 1px solid rgba(139, 146, 165, 0.2);
-  color: $text-secondary;
+  color: #8B92A5;
 
   &.hiring {
-    background: rgba(0, 191, 255, 0.1);
-    border-color: rgba(0, 191, 255, 0.3);
-    color: #00BFFF;
+    background: rgba(255, 215, 0, 0.1);
+    border-color: rgba(255, 215, 0, 0.3);
+    color: #FFD700;
   }
 }
 
-// Expanded Content
+// --- Expanded Content ---
 .team-content {
   padding: 24px;
   background: $bg-main;
@@ -247,11 +269,12 @@ $border-color: rgba(139, 146, 165, 0.3);
   gap: 16px;
 }
 
+// Review Section
 .review-section {
   display: flex;
-  justify-content: space-between; // Розносить текст і кнопки по краях
+  justify-content: space-between;
   align-items: center;
-  min-height: 40px; // Щоб інтерфейс не "стрибав", коли з'являються кнопки
+  min-height: 40px;
   padding: 0 4px;
 
   .review-trigger {
@@ -264,8 +287,8 @@ $border-color: rgba(139, 146, 165, 0.3);
     transition: all 0.2s ease;
 
     &:hover, &.active {
-      color: $accent-green;
-      text-decoration-color: $accent-green;
+      @include theme-text;
+      text-decoration-color: var(--theme-color, #00FF66);
     }
   }
 
@@ -276,11 +299,17 @@ $border-color: rgba(139, 146, 165, 0.3);
   }
 }
 
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 .qual-link-box {
   background: $bg-panel;
   border-radius: 8px;
   padding: 16px;
-  border: 1px solid $accent-green-border;
+  border: 1px solid;
+  @include theme-border-transparent;
 
   .qual-label {
     color: $text-secondary;
@@ -289,14 +318,14 @@ $border-color: rgba(139, 146, 165, 0.3);
     margin-bottom: 8px;
   }
   .qual-url {
-    color: $accent-green;
+    @include theme-text;
     font-size: 16px;
     text-decoration: none;
     &:hover { text-decoration: underline; }
   }
 }
 
-// Members
+// --- Members ---
 .section-label {
   color: $text-secondary;
   font-size: 14px;
@@ -339,25 +368,24 @@ $border-color: rgba(139, 146, 165, 0.3);
 
 .skill-tag {
   background: $bg-main;
-  border: 1px solid $accent-green-border;
-  color: $accent-green;
+  border: 1px solid rgba(139, 146, 165, 0.3);
+  color: $text-primary;
   padding: 4px 12px;
   border-radius: 20px;
   font-size: 12px;
   font-weight: 700;
 }
 
-// Avatars (Gradients mapping based on initials for visual variety)
+// Avatars
 .member-avatar, .wolf-avatar {
   width: 40px; height: 40px;
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 18px; color: $bg-main;
 
-  &.A { background: linear-gradient(135deg, $accent-green 0%, #00CC52 100%); }
-  &.B, &.E { background: linear-gradient(135deg, $accent-green 0%, #00CC52 100%); }
+  &.A, &.B, &.E { background: linear-gradient(135deg, #00FF66 0%, #00CC52 100%); }
   &.C, &.D, &.F, &.G, &.H, &.I { background: linear-gradient(135deg, $text-secondary 0%, #718096 100%); }
-  &.J, &.K, &.L, &.M { background: linear-gradient(135deg, $accent-amber 0%, #D97706 100%); }
+  &.J, &.K, &.L, &.M { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
 }
 
 .wolf-avatar { width: 48px; height: 48px; }
@@ -384,10 +412,10 @@ $border-color: rgba(139, 146, 165, 0.3);
     }
 
     &.present {
-      border-color: $accent-green;
-      background: $accent-green-bg;
-      .toggle-circle { background: $accent-green; }
-      .toggle-text { color: $accent-green; }
+      @include theme-border;
+      @include theme-bg-transparent;
+      .toggle-circle { @include theme-bg; }
+      .toggle-text { @include theme-text; }
     }
   }
 }
@@ -421,9 +449,13 @@ $border-color: rgba(139, 146, 165, 0.3);
     flex-grow: 1;
   }
 
+  .wolf-skills-section {
+    margin-top: auto;
+  }
+
   .wolf-actions {
     margin-top: 8px;
-    min-height: 40px; // Зберігає висоту при перемиканні
+    min-height: 40px;
   }
 }
 
@@ -431,7 +463,8 @@ $border-color: rgba(139, 146, 165, 0.3);
   display: inline-flex;
   align-items: center;
   background: $bg-main;
-  border: 1px solid $accent-green-border;
+  border: 1px solid;
+  @include theme-border-transparent;
   border-radius: 4px;
   padding: 4px 4px 4px 12px;
   gap: 8px;
@@ -453,20 +486,15 @@ $border-color: rgba(139, 146, 165, 0.3);
     transition: all 0.2s;
 
     &:hover { background: rgba(255,255,255,0.1); color: white; }
+
+    // ДОДАНО СТИЛЬ ДЛЯ СТАТУСУ COPIED
+    &.copied {
+      color: var(--theme-color, #00FF66);
+      pointer-events: none; // блокуємо повторні кліки під час анімації
+    }
+
     svg { width: 16px; height: 16px; }
   }
 
   .btn-close { font-size: 12px; padding: 4px 8px; }
-}
-
-// Додай анімацію в кінець файлу
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
 }

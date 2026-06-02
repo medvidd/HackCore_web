@@ -1,39 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 
-export interface TeamMember {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  avatarInitial: string;
-  skills: string[];
-  status: 'present' | 'absent';
-}
-
-export interface Team {
-  id: string;
-  name: string;
-  track: string;
-  status: 'approved' | 'pending' | 'rejected';
-  recruitmentStatus: 'Looking for members' | 'Team Full';
-  membersCount: number;
-  maxMembers: number;
-  checkedIn: string;
-  qualificationLink: string;
-  members: TeamMember[];
-}
-
-export interface LoneWolf {
-  id: string;
-  name: string;
-  email: string;
-  description: string;
-  avatarInitial: string;
-  skills: string[];
-  showContact?: boolean; // Для UI-логіки розгортання контактів
-}
+import { HackathonService } from '../../../services/hackathon.service';
+import { SignalrService } from '../../../services/signalr.service';
+import { TeamManagementService, TeamSummaryDto, LoneWolfDto, TeamMemberDto } from '../../../services/team-management.service';
 
 @Component({
   selector: 'app-people-teams',
@@ -42,96 +15,97 @@ export interface LoneWolf {
   templateUrl: './people-teams.component.html',
   styleUrls: ['./people-teams.component.scss']
 })
-export class PeopleTeamsComponent {
+export class PeopleTeamsComponent implements OnInit, OnDestroy {
   activeTab: 'teams' | 'loneWolves' = 'teams';
   searchQuery: string = '';
   statusFilter: 'all' | 'approved' | 'pending' | 'rejected' = 'all';
 
-  expandedTeams: Set<string> = new Set(['1']);
+  hackathonId: string | null = null;
+  themeColor: string = '#00FF66';
+
+  teams: TeamSummaryDto[] = [];
+  loneWolves: LoneWolfDto[] = [];
+
+  expandedTeams: Set<string> = new Set();
   activeReviewTeams: Set<string> = new Set();
 
-  teams: Team[] = [
-    {
-      id: '1',
-      name: 'AI Innovators',
-      track: 'Artificial Intelligence',
-      status: 'approved',
-      recruitmentStatus: 'Team Full',
-      membersCount: 3,
-      maxMembers: 3,
-      checkedIn: '2/3',
-      qualificationLink: 'https://github.com/team/project',
-      members: [
-        { id: 'm1', name: 'Alice Johnson', email: 'alice@email.com', role: 'Team Lead', avatarInitial: 'A', skills: ['Python', 'TensorFlow', 'ML'], status: 'present' },
-        { id: 'm2', name: 'Bob Smith', email: 'bob@email.com', role: 'Developer', avatarInitial: 'B', skills: ['PyTorch', 'NLP'], status: 'present' },
-        { id: 'm3', name: 'Carol White', email: 'carol@email.com', role: 'Designer', avatarInitial: 'C', skills: ['Figma', 'UI/UX'], status: 'absent' }
-      ]
-    },
-    {
-      id: '2',
-      name: 'Blockchain Squad',
-      track: 'Web3',
-      status: 'pending',
-      recruitmentStatus: 'Looking for members',
-      membersCount: 2,
-      maxMembers: 4,
-      checkedIn: '0/2',
-      qualificationLink: 'https://github.com/team/dapp',
-      members: [
-        { id: 'm4', name: 'David Chen', email: 'david@email.com', role: 'Team Lead', avatarInitial: 'D', skills: ['Solidity', 'Web3.js'], status: 'absent' },
-        { id: 'm5', name: 'Eve Martinez', email: 'eve@email.com', role: 'Developer', avatarInitial: 'E', skills: ['React', 'Ethers.js'], status: 'absent' }
-      ]
-    },
-    {
-      id: '3',
-      name: 'Climate Coders',
-      track: 'Climate Tech',
-      status: 'rejected',
-      recruitmentStatus: 'Team Full',
-      membersCount: 4,
-      maxMembers: 4,
-      checkedIn: '0/4',
-      qualificationLink: '',
-      members: [
-        { id: 'm6', name: 'Frank Lee', email: 'frank@email.com', role: 'Team Lead', avatarInitial: 'F', skills: ['IoT', 'Arduino'], status: 'absent' }
-      ]
-    }
-  ];
+  private subs: Subscription = new Subscription();
 
-  loneWolves: LoneWolf[] = [
-    {
-      id: 'w1',
-      name: 'Jack Brown',
-      email: 'jack.brown@email.com',
-      description: 'Backend developer with 5 years experience',
-      avatarInitial: 'J',
-      skills: ['.NET', 'C#', 'Azure']
-    },
-    {
-      id: 'w2',
-      name: 'Kate Wilson',
-      email: 'kate.w@email.com',
-      description: 'Frontend specialist, love building UIs',
-      avatarInitial: 'K',
-      skills: ['Angular', 'TypeScript', 'RxJS']
-    },
-    {
-      id: 'w3',
-      name: 'Leo Davis',
-      email: 'leo.davis@email.com',
-      description: 'Product designer looking for a dev team',
-      avatarInitial: 'L',
-      skills: ['UI/UX', 'Figma', 'Illustration']
-    },
-    {
-      id: 'w4',
-      name: 'Maya Thompson',
-      email: 'maya.t@email.com',
-      description: 'Full-stack developer, prefer backend',
-      avatarInitial: 'M',
-      skills: ['Python', 'FastAPI', 'PostgreSQL']
+  constructor(
+    private route: ActivatedRoute,
+    private teamManagementService: TeamManagementService,
+    private hackathonService: HackathonService,
+    private signalrService: SignalrService
+  ) {}
+
+  ngOnInit(): void {
+    // Виправлення TS2322: додаємо ?? null
+    this.hackathonId = this.route.parent?.snapshot.paramMap.get('id') ?? null;
+
+    if (this.hackathonId) {
+      this.loadHackathonTheme();
+      this.loadData();
+      this.setupSignalR();
     }
-  ];
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  private loadHackathonTheme(): void {
+    if (!this.hackathonId) return;
+    this.subs.add(
+      this.hackathonService.getHackathonDetails(this.hackathonId).subscribe({
+        next: (detail) => {
+          if (detail && detail.themeColorHex) {
+            this.themeColor = detail.themeColorHex;
+          }
+        },
+        error: (err) => console.error('Failed to load hackathon theme', err)
+      })
+    );
+  }
+
+  private loadData(): void {
+    if (!this.hackathonId) return;
+    this.subs.add(
+      this.teamManagementService.getPeopleAndTeams(this.hackathonId).subscribe({
+        next: (response) => {
+          this.teams = response.teams;
+          this.loneWolves = response.loneWolves;
+
+          if (this.teams.length > 0) {
+            this.expandedTeams.add(this.teams[0].id);
+          }
+        },
+        error: (err) => console.error('Failed to load teams data', err)
+      })
+    );
+  }
+
+  private setupSignalR(): void {
+    this.subs.add(
+      this.signalrService.teamStatusUpdated$.subscribe(({ teamId, status }) => {
+        const team = this.teams.find(t => t.id === teamId);
+        if (team) {
+          team.status = status as any;
+        }
+      })
+    );
+
+    this.subs.add(
+      this.signalrService.participantCheckInUpdated$.subscribe(({ memberId, isPresent }) => {
+        this.teams.forEach(team => {
+          const member = team.members.find(m => m.memberId === memberId);
+          if (member) {
+            member.isPresent = isPresent;
+            team.checkedInCount = team.members.filter(m => m.isPresent).length;
+          }
+        });
+      })
+    );
+  }
 
   toggleTab(tab: 'teams' | 'loneWolves') {
     this.activeTab = tab;
@@ -146,7 +120,16 @@ export class PeopleTeamsComponent {
     }
   }
 
-  getFilteredTeams(): Team[] {
+  toggleReviewMode(teamId: string, event: Event) {
+    event.stopPropagation();
+    if (this.activeReviewTeams.has(teamId)) {
+      this.activeReviewTeams.delete(teamId);
+    } else {
+      this.activeReviewTeams.add(teamId);
+    }
+  }
+
+  getFilteredTeams(): TeamSummaryDto[] {
     let filtered = this.teams;
     if (this.statusFilter !== 'all') {
       filtered = filtered.filter(t => t.status === this.statusFilter);
@@ -155,14 +138,14 @@ export class PeopleTeamsComponent {
       const query = this.searchQuery.toLowerCase();
       filtered = filtered.filter(team =>
         team.name.toLowerCase().includes(query) ||
-        team.track.toLowerCase().includes(query) ||
-        team.members.some(member => member.name.toLowerCase().includes(query))
+        team.trackName?.toLowerCase().includes(query) ||
+        team.members.some(m => m.name.toLowerCase().includes(query))
       );
     }
     return filtered;
   }
 
-  getFilteredLoneWolves(): LoneWolf[] {
+  getFilteredLoneWolves(): LoneWolfDto[] {
     if (!this.searchQuery) return this.loneWolves;
     const query = this.searchQuery.toLowerCase();
     return this.loneWolves.filter(wolf =>
@@ -171,40 +154,63 @@ export class PeopleTeamsComponent {
     );
   }
 
-  // --- Дії з Командами ---
-  changeTeamStatus(team: Team, newStatus: 'approved' | 'pending' | 'rejected', event: Event) {
+  changeTeamStatus(team: TeamSummaryDto, newStatus: 'approved' | 'pending' | 'rejected', event: Event) {
     event.stopPropagation();
+    if (!this.hackathonId) return;
+
+    const oldStatus = team.status;
     team.status = newStatus;
-    // Після зміни статусу закриваємо кнопки
     this.activeReviewTeams.delete(team.id);
+
+    this.subs.add(
+      this.teamManagementService.updateTeamStatus(this.hackathonId, team.id, newStatus).subscribe({
+        error: (err) => {
+          console.error('Error updating status', err);
+          team.status = oldStatus;
+        }
+      })
+    );
   }
 
-  notifyTeam(team: Team) {
-    alert(`Notify modal opened for ${team.name}`);
+  toggleCheckIn(member: TeamMemberDto, team: TeamSummaryDto) {
+    if (!this.hackathonId) return;
+
+    const newStatus = !member.isPresent;
+    member.isPresent = newStatus;
+    team.checkedInCount += newStatus ? 1 : -1;
+
+    this.subs.add(
+      this.teamManagementService.toggleCheckIn(this.hackathonId, member.memberId, newStatus).subscribe({
+        error: (err) => {
+          console.error('Error toggling check-in', err);
+          member.isPresent = !newStatus;
+          team.checkedInCount += !newStatus ? 1 : -1;
+        }
+      })
+    );
   }
 
-  toggleCheckIn(member: TeamMember) {
-    member.status = member.status === 'present' ? 'absent' : 'present';
+  notifyTeam(team: TeamSummaryDto, event: Event) {
+    event.stopPropagation();
+    alert(`Feature coming soon: Notify team ${team.name}`);
   }
 
-  // --- Дії з Одинаками ---
-  toggleContact(wolf: LoneWolf) {
+  // --- Одинаки ---
+
+  toggleContact(wolf: LoneWolfDto) {
     wolf.showContact = !wolf.showContact;
   }
 
-  copyToClipboard(email: string, event: Event) {
+  // ОНОВЛЕНИЙ МЕТОД
+  copyToClipboard(wolf: LoneWolfDto, event: Event) {
     event.stopPropagation();
-    navigator.clipboard.writeText(email).then(() => {
-      alert(`Email ${email} copied to clipboard!`); // Можна замінити на красивий Toast
+    navigator.clipboard.writeText(wolf.email).then(() => {
+      wolf.isCopied = true;
+      setTimeout(() => {
+        wolf.isCopied = false;
+      }, 2000);
+    }).catch(err => {
+      alert('Failed to copy email to clipboard.');
     });
-  }
-
-  toggleReviewMode(teamId: string, event: Event) {
-    event.stopPropagation();
-    if (this.activeReviewTeams.has(teamId)) {
-      this.activeReviewTeams.delete(teamId);
-    } else {
-      this.activeReviewTeams.add(teamId);
-    }
   }
 }
