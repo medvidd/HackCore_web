@@ -34,6 +34,9 @@ export const routes: Routes = [
       {
         path: 'settings-crew',
         loadComponent: () => import('./components/workspace/settings-crew/settings-crew.component').then(m => m.SettingsCrewComponent)
+      },{
+        path: 'people-teams',
+        loadComponent: () => import('./components/workspace/people-teams/people-teams.component').then(m => m.PeopleTeamsComponent)
       }
     ]
   },

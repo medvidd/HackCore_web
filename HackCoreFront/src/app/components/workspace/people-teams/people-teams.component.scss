@@ -1,0 +1,500 @@
+/* Змінні кольорів на основі Figma */
+$bg-main: #0D0D12;
+$bg-panel: #1A1A24;
+$text-primary: #FFFFFF;
+$text-secondary: #8B92A5;
+$border-color: rgba(139, 146, 165, 0.3);
+
+// Замінюємо хардкод на CSS-змінну. Fallback колір - зелений.
+@mixin theme-text { color: var(--theme-color, #00FF66); }
+@mixin theme-bg { background: var(--theme-color, #00FF66); }
+@mixin theme-border { border-color: var(--theme-color, #00FF66); }
+
+// Міксини для прозорих кольорів теми
+@mixin theme-bg-transparent {
+  background: color-mix(in srgb, var(--theme-color, #00FF66) 10%, transparent);
+}
+@mixin theme-border-transparent {
+  border-color: color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent);
+}
+
+.people-teams-container {
+  padding: 32px;
+  font-family: 'Space Mono', monospace;
+  background: $bg-main;
+  min-height: 100vh;
+  color: $text-primary;
+  box-sizing: border-box;
+}
+
+// --- Tabs ---
+.header {
+  margin-bottom: 24px;
+}
+.tabs-container {
+  display: inline-flex;
+  gap: 8px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: $bg-panel;
+  border-radius: 8px;
+  border: 1px solid $border-color;
+  color: $text-secondary;
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .tab-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &.active {
+    @include theme-bg;
+    @include theme-border;
+    color: $bg-main;
+    font-weight: 700;
+  }
+}
+
+// --- Search & Filters ---
+.controls-container {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.search-input-wrapper {
+  position: relative;
+  flex: 1;
+
+  .search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+  }
+
+  .search-input {
+    width: 100%;
+    background: $bg-panel;
+    border: 1px solid $border-color;
+    border-radius: 8px;
+    padding: 12px 16px 12px 48px;
+    color: $text-primary;
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    box-sizing: border-box;
+
+    &::placeholder {
+      color: rgba(139, 146, 165, 0.5);
+    }
+    &:focus {
+      outline: none;
+      border-color: var(--theme-color, #00FF66);
+    }
+  }
+}
+.status-filter {
+  background: $bg-panel;
+  border: 1px solid $border-color;
+  border-radius: 8px;
+  padding: 0 16px;
+  color: $text-secondary;
+  font-family: 'Space Mono', monospace;
+  font-size: 16px;
+  cursor: pointer;
+  outline: none;
+}
+
+// --- Buttons ---
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.2s;
+
+  &:hover { opacity: 0.8; }
+
+  &.btn-approve {
+    @include theme-bg;
+    color: $bg-main;
+  }
+  &.btn-reject {
+    background: #FF3366;
+    color: $text-primary;
+  }
+  &.btn-notify, &.btn-contact {
+    background: transparent;
+    color: $text-primary;
+    border: 1px solid rgba(139, 146, 165, 0.4);
+    font-weight: 400;
+
+    &:hover { border-color: $text-primary; }
+    svg { width: 16px; height: 16px; }
+  }
+}
+
+// --- Teams Accordion ---
+.teams-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.team-card {
+  background: $bg-panel;
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  border-radius: 12px;
+  overflow: hidden;
+
+  &.expanded {
+    border-color: $border-color;
+  }
+}
+
+.team-header {
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.02); }
+
+  .header-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      .team-name {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: $text-secondary;
+      font-size: 14px;
+
+      .dot { color: $text-secondary; }
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    .chevron {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.3s;
+      &.rotated { transform: rotate(180deg); }
+    }
+  }
+}
+
+// --- Badges (Semantic Fixed Colors) ---
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+
+  &.approved {
+    background: rgba(0, 255, 102, 0.1);
+    color: #00FF66;
+    border: 1px solid rgba(0, 255, 102, 0.3);
+  }
+  &.pending {
+    background: rgba(245, 158, 11, 0.1);
+    color: #F59E0B;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  &.rejected {
+    background: rgba(255, 51, 102, 0.1);
+    color: #FF3366;
+    border: 1px solid rgba(255, 51, 102, 0.3);
+  }
+}
+
+.recruitment-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(139, 146, 165, 0.1);
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  color: #8B92A5;
+
+  &.hiring {
+    background: rgba(255, 215, 0, 0.1);
+    border-color: rgba(255, 215, 0, 0.3);
+    color: #FFD700;
+  }
+}
+
+// --- Expanded Content ---
+.team-content {
+  padding: 24px;
+  background: $bg-main;
+  border-top: 1px solid rgba(139, 146, 165, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Review Section
+.review-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+
+  .review-trigger {
+    color: $text-secondary;
+    font-size: 14px;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover, &.active {
+      @include theme-text;
+      text-decoration-color: var(--theme-color, #00FF66);
+    }
+  }
+
+  .review-actions {
+    display: flex;
+    gap: 12px;
+    animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.qual-link-box {
+  background: $bg-panel;
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid;
+  @include theme-border-transparent;
+
+  .qual-label {
+    color: $text-secondary;
+    font-size: 12px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .qual-url {
+    @include theme-text;
+    font-size: 16px;
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+  }
+}
+
+// --- Members ---
+.section-label {
+  color: $text-secondary;
+  font-size: 14px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  background: $bg-panel;
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  gap: 16px;
+
+  .member-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .member-name { font-weight: 700; font-size: 16px; }
+    .member-meta { color: $text-secondary; font-size: 14px; }
+  }
+}
+
+.skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.skill-tag {
+  background: $bg-main;
+  border: 1px solid rgba(139, 146, 165, 0.3);
+  color: $text-primary;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+// Avatars
+.member-avatar, .wolf-avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 18px; color: $bg-main;
+
+  &.A, &.B, &.E { background: linear-gradient(135deg, #00FF66 0%, #00CC52 100%); }
+  &.C, &.D, &.F, &.G, &.H, &.I { background: linear-gradient(135deg, $text-secondary 0%, #718096 100%); }
+  &.J, &.K, &.L, &.M { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
+}
+
+.wolf-avatar { width: 48px; height: 48px; }
+
+// Check-in Toggle
+.check-in-toggle {
+  cursor: pointer;
+  .toggle-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border-radius: 20px;
+    background: $bg-main;
+    border: 1px solid $border-color;
+    transition: all 0.2s;
+
+    .toggle-circle {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: $text-secondary;
+      transition: all 0.2s;
+    }
+    .toggle-text {
+      font-size: 14px; font-weight: 700; color: $text-secondary;
+    }
+
+    &.present {
+      @include theme-border;
+      @include theme-bg-transparent;
+      .toggle-circle { @include theme-bg; }
+      .toggle-text { @include theme-text; }
+    }
+  }
+}
+
+// --- Lone Wolves Grid ---
+.lone-wolves-view {
+  .wolves-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 16px;
+  }
+}
+
+.wolf-card {
+  background: $bg-panel;
+  border: 1px solid rgba(139, 146, 165, 0.2);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .wolf-header {
+    display: flex; gap: 16px; align-items: center;
+    .wolf-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .wolf-email { font-size: 14px; color: $text-secondary; }
+  }
+
+  .wolf-description {
+    font-size: 14px; color: $text-secondary;
+    flex-grow: 1;
+  }
+
+  .wolf-skills-section {
+    margin-top: auto;
+  }
+
+  .wolf-actions {
+    margin-top: 8px;
+    min-height: 40px;
+  }
+}
+
+.contact-revealed {
+  display: inline-flex;
+  align-items: center;
+  background: $bg-main;
+  border: 1px solid;
+  @include theme-border-transparent;
+  border-radius: 4px;
+  padding: 4px 4px 4px 12px;
+  gap: 8px;
+
+  .email-text {
+    font-size: 14px;
+    color: $text-primary;
+    font-weight: 700;
+  }
+
+  .btn-copy, .btn-close {
+    background: transparent;
+    border: none;
+    color: $text-secondary;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all 0.2s;
+
+    &:hover { background: rgba(255,255,255,0.1); color: white; }
+
+    // ДОДАНО СТИЛЬ ДЛЯ СТАТУСУ COPIED
+    &.copied {
+      color: var(--theme-color, #00FF66);
+      pointer-events: none; // блокуємо повторні кліки під час анімації
+    }
+
+    svg { width: 16px; height: 16px; }
+  }
+
+  .btn-close { font-size: 12px; padding: 4px 8px; }
+}
