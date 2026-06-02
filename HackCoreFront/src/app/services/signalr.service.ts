@@ -22,6 +22,9 @@ export class SignalrService {
   // ─── Нова подія синхронізації таймера ────────────────────────────────
   public timerUpdated$ = new Subject<TimerPayload>();
 
+  public teamStatusUpdated$ = new Subject<{ teamId: string, status: string }>();
+  public participantCheckInUpdated$ = new Subject<{ memberId: string, isPresent: boolean }>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -74,6 +77,14 @@ export class SignalrService {
     // Нова подія — оновлення таймера
     this.hubConnection.on('TimerUpdated', (payload: TimerPayload) => {
       this.timerUpdated$.next(payload);
+    });
+
+    this.hubConnection.on('TeamStatusUpdated', (teamId: string, status: string) => {
+      this.teamStatusUpdated$.next({ teamId, status });
+    });
+
+    this.hubConnection.on('ParticipantCheckInUpdated', (memberId: string, isPresent: boolean) => {
+      this.participantCheckInUpdated$.next({ memberId, isPresent });
     });
   }
 
