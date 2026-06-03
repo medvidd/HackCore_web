@@ -382,6 +382,7 @@ $border-color: rgba(139, 146, 165, 0.3);
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 18px; color: $bg-main;
+  background: linear-gradient(135deg, var(--theme-color, #00FF66) 0%, #00CC52 100%);
 
   &.A, &.B, &.E { background: linear-gradient(135deg, #00FF66 0%, #00CC52 100%); }
   &.C, &.D, &.F, &.G, &.H, &.I { background: linear-gradient(135deg, $text-secondary 0%, #718096 100%); }

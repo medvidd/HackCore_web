@@ -33,7 +33,7 @@ namespace HackCoreBack.DTOs
         public string TrackName { get; set; } = null!; // Category.Name (через HackathonTrack)
 
         // Використовуємо твій enum TeamStatus (pending, approved, rejected)
-        public TeamStatus Status { get; set; }
+        public string Status { get; set; }
 
         // Для бейджа RecruitmentStatus (Шукає людей чи укомплектована)
         public bool IsLookingForMembers { get; set; } // Team.IsLookingForMembers
@@ -70,7 +70,7 @@ namespace HackCoreBack.DTOs
     public class UpdateTeamStatusDto
     {
         [Required]
-        public TeamStatus Status { get; set; }
+        public string Status { get; set; } = null!;
     }
 
     /// <summary>

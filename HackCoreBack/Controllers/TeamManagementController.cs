@@ -79,7 +79,10 @@ namespace HackCoreBack.Controllers
                 Id = t.Id,
                 Name = t.Name,
                 TrackName = t.Track?.Category?.Name ?? "No Track",
-                Status = t.Status,
+
+                // ВИПРАВЛЕНО: Перетворюємо Enum в текст ("pending", "approved", "rejected")
+                Status = t.Status.ToString().ToLower(),
+
                 IsLookingForMembers = t.IsLookingForMembers,
                 MembersCount = t.Participants.Count,
                 MaxMembers = hackathon.MaxTeamMembers,
@@ -114,12 +117,18 @@ namespace HackCoreBack.Controllers
             var team = await _context.Teams.FirstOrDefaultAsync(t => t.Id == teamId && t.HackathonId == hackathonId);
             if (team == null) return NotFound("Team not found.");
 
-            team.Status = dto.Status;
+            // ПЕРЕТВОРЮЄМО string -> Enum (ігноруючи регістр букв)
+            if (!Enum.TryParse<TeamStatus>(dto.Status, true, out var newStatus))
+            {
+                return BadRequest(new { message = "Invalid status value." });
+            }
+
+            team.Status = newStatus;
             await _context.SaveChangesAsync();
 
-            // Відправляємо оновлення через SignalR всім у групі хакатону
+            // Відправляємо саме dto.Status, щоб Angular отримав правильний рядок
             await _hubContext.Clients.Group($"hackathon-{hackathonId}")
-                .SendAsync("TeamStatusUpdated", teamId, dto.Status.ToString());
+                .SendAsync("TeamStatusUpdated", teamId, dto.Status);
 
             return Ok(new { message = "Team status updated successfully." });
         }

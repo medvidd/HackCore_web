@@ -85,6 +85,25 @@ export class PeopleTeamsComponent implements OnInit, OnDestroy {
   }
 
   private setupSignalR(): void {
+    // 1. Слухаємо загальні оновлення хакатону (хтось приєднався, змінилась роль тощо)
+    this.subs.add(
+      this.signalrService.hackathonUpdated$.subscribe((id) => {
+        if (id === this.hackathonId) {
+          this.loadData(); // Перезавантажуємо списки
+        }
+      })
+    );
+
+    // 2. Слухаємо, коли хтось покинув хакатон
+    this.subs.add(
+      this.signalrService.userRemovedFromHackathon$.subscribe(({ hackathonId }) => {
+        if (hackathonId === this.hackathonId) {
+          this.loadData(); // Перезавантажуємо списки
+        }
+      })
+    );
+
+    // --- Ваші існуючі підписки нижче ---
     this.subs.add(
       this.signalrService.teamStatusUpdated$.subscribe(({ teamId, status }) => {
         const team = this.teams.find(t => t.id === teamId);
