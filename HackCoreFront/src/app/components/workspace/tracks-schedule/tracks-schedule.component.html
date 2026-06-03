@@ -1,0 +1,214 @@
+<div class="hackcore-container">
+  <div class="tabs-nav">
+    <button class="font-space-mono" (click)="activeTab = 'tracks'" [class.active]="activeTab === 'tracks'">Tracks & Tasks</button>
+    <button class="font-space-mono" (click)="activeTab = 'schedule'" [class.active]="activeTab === 'schedule'">Event Schedule</button>
+  </div>
+
+  <div class="tracks-wrapper" *ngIf="activeTab === 'tracks'">
+    <div class="sidebar-panel">
+      <div class="panel-header">
+        <h3 class="font-space-mono">> Tracks</h3>
+        <button class="btn-add" (click)="openTrackModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14m-7-7h14"/></svg>
+        </button>
+      </div>
+
+      <div class="tracks-list">
+        <div class="track-item" *ngFor="let track of tracks" [class.selected]="selectedTrack.id === track.id" (click)="selectTrack(track)">
+          <div class="track-name font-space-mono">{{ track.name }}</div>
+          <div class="track-actions">
+            <button class="btn-action edit" (click)="openTrackModal(track); $event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="btn-action delete" (click)="confirmDeleteTrack(track.id); $event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editors-panel">
+      <div class="editor-box">
+        <div class="box-header">
+          <h3 class="font-space-mono">> Qualification Task</h3>
+          <button class="btn-preview font-space-mono" (click)="showQualificationPreview = !showQualificationPreview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            {{ showQualificationPreview ? 'Edit' : 'Preview' }}
+          </button>
+        </div>
+
+        <div class="form-group short-input">
+          <label class="font-space-mono">SUBMISSION DEADLINE</label>
+          <div class="datetime-row">
+            <input type="date" class="form-input font-space-mono" [(ngModel)]="qualDeadlineDate">
+            <input type="time" class="form-input font-space-mono" [(ngModel)]="qualDeadlineTime">
+          </div>
+        </div>
+
+        <div class="md-preview prose" *ngIf="showQualificationPreview">
+          <markdown [data]="qualificationGuidelines"></markdown>
+        </div>
+        <textarea *ngIf="!showQualificationPreview" class="form-input font-space-mono" [(ngModel)]="qualificationGuidelines" rows="10" placeholder="Write qualification guidelines in Markdown..."></textarea>
+      </div>
+
+      <div class="editor-box mt-24">
+        <div class="box-header">
+          <h3 class="font-space-mono">> Main Challenge</h3>
+          <button class="btn-preview font-space-mono" (click)="showMainPreview = !showMainPreview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            {{ showMainPreview ? 'Edit' : 'Preview' }}
+          </button>
+        </div>
+
+        <div class="md-preview prose" *ngIf="showMainPreview">
+          <markdown [data]="mainTaskGuidelines"></markdown>
+        </div>
+        <textarea *ngIf="!showMainPreview" class="form-input font-space-mono" [(ngModel)]="mainTaskGuidelines" rows="12" placeholder="Write main task guidelines in Markdown..."></textarea>
+      </div>
+
+      <button class="btn-submit mt-24 font-space-mono w-full" (click)="saveTrackGuidelines()">
+        Save Track Guidelines
+      </button>
+    </div>
+  </div>
+
+
+  <div class="schedule-wrapper" *ngIf="activeTab === 'schedule'">
+    <button class="btn-submit mb-24 w-auto font-space-mono" (click)="openEventModal()">
+      + Add Event
+    </button>
+
+    <div class="timeline-container">
+      <h2 class="timeline-title font-orbitron">Event Timeline</h2>
+
+      <div class="server-error mb-24 font-space-mono" *ngIf="showDragWarning">
+        <svg class="err-icon" style="width:16px;height:16px;flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div>
+          <strong>Timeline mismatch!</strong>
+          <p class="m-0">You reordered events, but the start times are chronologically incorrect. Please edit the highlighted times.</p>
+        </div>
+      </div>
+
+      <div class="timeline-content">
+        <div class="timeline-line"></div>
+
+        <div class="day-group" *ngFor="let group of groupedEvents">
+          <div class="date-header">
+            <h4 class="font-orbitron">{{ group.date }}</h4>
+            <div class="date-divider"></div>
+          </div>
+
+          <div class="events-list">
+            <div class="event-row"
+                 *ngFor="let event of group.events"
+                 [attr.data-event-id]="event.id"
+                 [class.dragging]="isDragging && draggedEventId === event.id"
+                 [class.drag-over]="isDragging && dragOverEventId === event.id">
+
+              <div class="time-block" [class.time-error]="event.timeError">
+                <div class="start-time font-space-mono">{{ formatTime(event.startTime) }}</div>
+                <div class="end-time font-space-mono">{{ formatTime(event.endTime) }}</div>
+              </div>
+
+              <div class="timeline-node" [attr.data-type]="event.type"></div>
+
+              <div class="event-card" [attr.data-type]="event.type">
+                <div class="drag-handle" (mousedown)="onMouseDown($event, event.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></div>
+
+                <div class="event-details">
+                  <div class="event-header">
+                    <div class="title-area">
+                      <h5 class="font-space-mono">{{ event.title }}</h5>
+                      <span class="badge font-space-mono" [attr.data-type]="event.type">{{ event.type }}</span>
+                    </div>
+
+                    <div class="event-actions">
+                      <button class="btn-action edit" (click)="notifyEvent(event)" title="Notify (SignalR)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                      </button>
+                      <button class="btn-action edit" (click)="openEventModal(event)" title="Edit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      </button>
+                      <button class="btn-action delete" (click)="deleteEvent(event.id)" title="Delete">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <p class="font-space-mono">{{ event.description }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" *ngIf="trackModalOpen" (click)="trackModalOpen = false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="font-orbitron">{{ editingTrack ? 'Edit Track' : 'Create New Track' }}</h2>
+    </div>
+    <div class="modal-body form-group">
+      <label class="font-space-mono">TRACK NAME (CATEGORY)</label>
+      <input type="text" [(ngModel)]="trackFormName" class="form-input font-space-mono" placeholder="e.g., AI Solutions">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel font-space-mono" (click)="trackModalOpen = false">Cancel</button>
+      <button class="btn-submit font-space-mono" [disabled]="!trackFormName" (click)="saveTrackModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" *ngIf="eventModalOpen" (click)="eventModalOpen = false">
+  <div class="modal-content w-large" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="font-orbitron">{{ editingEvent ? 'Edit Event' : 'Create New Event' }}</h2>
+    </div>
+    <div class="modal-body">
+      <div class="form-group mb-16">
+        <label class="font-space-mono">EVENT TITLE</label>
+        <input type="text" [(ngModel)]="eventForm.title" class="form-input font-space-mono" placeholder="Opening Ceremony">
+      </div>
+
+      <div class="form-group mb-16">
+        <label class="font-space-mono">EVENT TYPE</label>
+        <select [(ngModel)]="eventForm.type" class="form-input font-space-mono select-input">
+          <option value="general">General</option>
+          <option value="meal">Meal</option>
+          <option value="workshop">Workshop</option>
+          <option value="checkpoint">Checkpoint</option>
+          <option value="deadline">Deadline</option>
+        </select>
+      </div>
+
+      <div class="datetime-grid mb-16">
+        <div class="form-group">
+          <label class="font-space-mono">START DATE & TIME</label>
+          <div class="datetime-row">
+            <input type="date" [(ngModel)]="eventForm.startDate" class="form-input font-space-mono">
+            <input type="time" [(ngModel)]="eventForm.startTimeOnly" class="form-input font-space-mono">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="font-space-mono">END DATE & TIME</label>
+          <div class="datetime-row">
+            <input type="date" [(ngModel)]="eventForm.endDate" class="form-input font-space-mono">
+            <input type="time" [(ngModel)]="eventForm.endTimeOnly" class="form-input font-space-mono">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="font-space-mono">DESCRIPTION</label>
+        <textarea rows="3" [(ngModel)]="eventForm.description" class="form-input font-space-mono" placeholder="Event details..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel font-space-mono" (click)="eventModalOpen = false">Cancel</button>
+      <button class="btn-submit font-space-mono" (click)="saveEventModal()">Save Event</button>
+    </div>
+  </div>
+</div>
