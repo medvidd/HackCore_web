@@ -19,5 +19,7 @@ public partial class Schedule
 
     public DateTime EndTime { get; set; }
 
+    public int Order { get; set; }
+
     public virtual Hackathon Hackathon { get; set; } = null!;
 }

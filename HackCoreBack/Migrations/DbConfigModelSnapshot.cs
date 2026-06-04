@@ -191,6 +191,10 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("text")
                         .HasColumnName("main_task_guidelines");
 
+                    b.Property<DateTime?>("QualificationDeadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("qualification_deadline");
+
                     b.Property<string>("QualificationGuidelines")
                         .HasColumnType("text")
                         .HasColumnName("qualification_guidelines");
@@ -401,6 +405,10 @@ namespace HackCoreBack.Migrations
                     b.Property<Guid>("HackathonId")
                         .HasColumnType("uuid")
                         .HasColumnName("hackathon_id");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
 
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("timestamp with time zone")
