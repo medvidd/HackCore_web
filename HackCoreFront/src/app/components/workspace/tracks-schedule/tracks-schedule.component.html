@@ -1,4 +1,4 @@
-<div class="hackcore-container">
+<div class="hackcore-container" [style.--theme-color]="themeColor">
   <div class="tabs-nav">
     <button class="font-space-mono" (click)="activeTab = 'tracks'" [class.active]="activeTab === 'tracks'">Tracks & Tasks</button>
     <button class="font-space-mono" (click)="activeTab = 'schedule'" [class.active]="activeTab === 'schedule'">Event Schedule</button>
@@ -35,7 +35,7 @@
       </ng-template>
     </div>
 
-    <div class="editors-panel" *ngIf="selectedTrack; else noSelectedTrack">
+    <div class="editors-panel" *ngIf="selectedTrack; else noSelectedTrack" [class.is-saving]="isSavingTrack">
       <div class="editor-box">
         <div class="box-header">
           <h3 class="font-space-mono">> Qualification Task</h3>

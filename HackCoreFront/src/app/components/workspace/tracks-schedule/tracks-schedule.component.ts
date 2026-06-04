@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router'; // Для отримання I
 import { Subscription } from 'rxjs';
 import { TracksScheduleService, TrackDto, ScheduleEventDto } from '../../../services/tracks-schedule.service';
 import { SignalrService } from '../../../services/signalr.service'; // Ваш шлях
+import { HackathonService } from '../../../services/hackathon.service'; // Ваш шлях до сервісу
 
 export interface ScheduleEventUI extends ScheduleEventDto {
   timeError?: boolean;
@@ -38,6 +39,7 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   showQualificationPreview = false;
   showMainPreview = false;
 
+  isSavingTrack = false;
   trackModalOpen = false;
   editingTrack: TrackDto | null = null;
   trackFormName = '';
@@ -57,10 +59,13 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   private dragStartY = 0;
   private dragThreshold = 5;
 
+  themeColor: string = '#00FF66';
+
   constructor(
     private route: ActivatedRoute,
     private tsService: TracksScheduleService,
-    private signalR: SignalrService
+    private signalR: SignalrService,
+    private hackathonService: HackathonService
   ) {}
 
   ngOnInit(): void {
@@ -68,6 +73,7 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
     this.hackathonId = this.route.snapshot.paramMap.get('id') || this.route.parent?.snapshot.paramMap.get('id') || '';
 
     if (this.hackathonId) {
+      this.loadThemeColor();
       this.loadTracks();
       this.loadSchedule();
       this.setupSignalR();
@@ -79,6 +85,14 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   }
 
   // --- ЗАВАНТАЖЕННЯ ДАНИХ ТА SIGNALR ---
+
+  private loadThemeColor() {
+    this.hackathonService.getHackathonDetails(this.hackathonId).subscribe(details => {
+      if (details && details.themeColorHex) {
+        this.themeColor = details.themeColorHex;
+      }
+    });
+  }
 
   private loadTracks() {
     this.tsService.getTracks(this.hackathonId).subscribe(data => {
@@ -135,6 +149,8 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   saveTrackGuidelines() {
     if (!this.selectedTrack) return;
 
+    this.isSavingTrack = true;
+
     const deadlineISO = this.qualDeadlineDate && this.qualDeadlineTime
       ? `${this.qualDeadlineDate}T${this.qualDeadlineTime}:00Z` // Додаємо Z для UTC
       : null;
@@ -145,8 +161,17 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
       qualificationDeadline: deadlineISO
     };
 
-    this.tsService.updateTrackGuidelines(this.hackathonId, this.selectedTrack.id, payload).subscribe();
-  }
+    this.tsService.updateTrackGuidelines(this.hackathonId, this.selectedTrack.id, payload).subscribe({
+      next: () => {
+        // Чекаємо, поки пройде CSS анімація (приблизно 800мс), і вимикаємо
+        setTimeout(() => {
+          this.isSavingTrack = false;
+        }, 800);
+      },
+      error: () => {
+        this.isSavingTrack = false;
+      }
+    });  }
 
   openTrackModal(track?: TrackDto) {
     this.editingTrack = track || null;
