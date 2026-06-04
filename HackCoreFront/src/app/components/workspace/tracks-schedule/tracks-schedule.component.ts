@@ -1,24 +1,14 @@
-import { Component, OnInit, HostListener, HostBinding, ElementRef } from '@angular/core';
+import { Component, OnInit, HostListener, HostBinding, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MarkdownModule, provideMarkdown } from 'ngx-markdown';
+import { ActivatedRoute } from '@angular/router'; // Для отримання ID хакатону
+import { Subscription } from 'rxjs';
+import { TracksScheduleService, TrackDto, ScheduleEventDto } from '../../../services/tracks-schedule.service';
+import { SignalrService } from '../../../services/signalr.service'; // Ваш шлях
 
-export interface Track {
-  id: number;
-  name: string;
-}
-
-export type EventType = 'general' | 'deadline' | 'meal' | 'workshop' | 'checkpoint';
-
-export interface ScheduleEvent {
-  id: number;
-  title: string;
-  type: EventType;
-  startTime: string; // ISO string
-  endTime: string;   // ISO string
-  description: string;
-  order: number;
-  timeError?: boolean; // Прапорець помилки хронології
+export interface ScheduleEventUI extends ScheduleEventDto {
+  timeError?: boolean;
 }
 
 @Component({
@@ -29,71 +19,136 @@ export interface ScheduleEvent {
   templateUrl: './tracks-schedule.component.html',
   styleUrls: ['./tracks-schedule.component.scss']
 })
-export class TracksScheduleComponent implements OnInit {
+export class TracksScheduleComponent implements OnInit, OnDestroy {
   @HostBinding('class.is-dragging') get draggingClass() { return this.isDragging; }
 
+  hackathonId: string = '';
   activeTab: 'tracks' | 'schedule' = 'tracks';
+  private subs: Subscription = new Subscription();
 
   // --- TRACKS ---
-  tracks: Track[] = [
-    { id: 1, name: 'Artificial Intelligence' },
-    { id: 2, name: 'Finance Technology' },
-    { id: 3, name: 'Climate Tech' },
-    { id: 4, name: 'Web3 & Blockchain' },
-  ];
-  selectedTrack: Track = this.tracks[0];
+  tracks: TrackDto[] = [];
+  selectedTrack: TrackDto | null = null;
 
-  qualificationGuidelines = '# Qualification Task\n\nBuild a simple proof-of-concept that demonstrates:\n\n- Core AI/ML functionality\n- Clean code structure\n- Documentation';
-  mainTaskGuidelines = '# Main Challenge\n\nCreate an AI-powered solution that addresses one of the following problems:\n\n1. **Healthcare**\n2. **Education**';
-
-  // Розділені дата та час для Deadline
-  qualDeadlineDate = '2026-06-10';
-  qualDeadlineTime = '23:59';
+  qualificationGuidelines = '';
+  mainTaskGuidelines = '';
+  qualDeadlineDate = '';
+  qualDeadlineTime = '';
 
   showQualificationPreview = false;
   showMainPreview = false;
 
   trackModalOpen = false;
-  editingTrack: Track | null = null;
+  editingTrack: TrackDto | null = null;
   trackFormName = '';
-  deleteTrackConfirmId: number | null = null;
+  deleteTrackConfirmId: string | null = null;
 
   // --- SCHEDULE ---
-  scheduleEvents: ScheduleEvent[] = [
-    { id: 1, title: 'Registration & Check-in', type: 'general', startTime: '2026-06-15T09:00', endTime: '2026-06-15T10:00', description: 'Welcome participants and distribute badges', order: 0 },
-    { id: 2, title: 'Lunch Break', type: 'meal', startTime: '2026-06-15T13:00', endTime: '2026-06-15T14:00', description: 'Catered lunch in main hall', order: 1 },
-    { id: 3, title: 'API Workshop', type: 'workshop', startTime: '2026-06-15T15:00', endTime: '2026-06-15T16:30', description: 'Learn about available APIs and tools', order: 2 },
-    { id: 4, title: 'Submission Deadline', type: 'deadline', startTime: '2026-06-17T18:00', endTime: '2026-06-17T18:00', description: 'Final project submission cutoff', order: 3 },
-  ];
-
+  scheduleEvents: ScheduleEventUI[] = [];
   eventModalOpen = false;
-  editingEvent: ScheduleEvent | null = null;
-  eventForm: any = {}; // Використовуємо any для тимчасових полів startDate/Time
+  editingEvent: ScheduleEventUI | null = null;
+  eventForm: any = {};
 
-  draggedEventId: number | null = null;
-  dragOverEventId: number | null = null;
+  draggedEventId: string | null = null;
+  dragOverEventId: string | null = null;
   showDragWarning = false;
 
-  // Mouse drag state
   isDragging = false;
   private dragStartY = 0;
   private dragThreshold = 5;
 
+  constructor(
+    private route: ActivatedRoute,
+    private tsService: TracksScheduleService,
+    private signalR: SignalrService
+  ) {}
+
   ngOnInit(): void {
-    this.validateScheduleTimes();
+    // 1. Отримуємо ID хакатону (залежить від вашого роутингу, можливо він лежить в parent)
+    this.hackathonId = this.route.snapshot.paramMap.get('id') || this.route.parent?.snapshot.paramMap.get('id') || '';
+
+    if (this.hackathonId) {
+      this.loadTracks();
+      this.loadSchedule();
+      this.setupSignalR();
+    }
   }
 
-  // --- TRACKS LOGIC ---
-  selectTrack(track: Track) {
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  // --- ЗАВАНТАЖЕННЯ ДАНИХ ТА SIGNALR ---
+
+  private loadTracks() {
+    this.tsService.getTracks(this.hackathonId).subscribe(data => {
+      this.tracks = data;
+      if (this.tracks.length > 0 && !this.selectedTrack) {
+        this.selectTrack(this.tracks[0]);
+      } else if (this.selectedTrack) {
+        // Оновлюємо вибраний трек після перезавантаження
+        const updated = this.tracks.find(t => t.id === this.selectedTrack!.id);
+        if (updated) this.selectTrack(updated);
+      }
+    });
+  }
+
+  private loadSchedule() {
+    this.tsService.getSchedule(this.hackathonId).subscribe(data => {
+      this.scheduleEvents = data.map(e => ({ ...e, timeError: false }));
+      this.validateScheduleTimes();
+    });
+  }
+
+  private setupSignalR() {
+    this.subs.add(this.signalR.tracksUpdated$.subscribe(() => this.loadTracks()));
+    this.subs.add(this.signalR.scheduleUpdated$.subscribe(() => this.loadSchedule()));
+
+    this.subs.add(this.signalR.trackGuidelinesUpdated$.subscribe(trackId => {
+      if (this.selectedTrack?.id === trackId) {
+        this.loadTracks(); // Якщо оновився поточний трек, перезавантажуємо
+      }
+    }));
+
+    this.subs.add(this.signalR.eventNotificationReceived$.subscribe(data => {
+      alert(data.message); // Поки що звичайний алерт, як ви й просили
+    }));
+  }
+
+  // --- РОБОТА З ТРЕКАМИ ---
+
+  selectTrack(track: TrackDto) {
     this.selectedTrack = track;
+    this.qualificationGuidelines = track.qualificationGuidelines || '';
+    this.mainTaskGuidelines = track.mainTaskGuidelines || '';
+
+    if (track.qualificationDeadline) {
+      const dateObj = new Date(track.qualificationDeadline);
+      this.qualDeadlineDate = dateObj.toISOString().split('T')[0];
+      this.qualDeadlineTime = dateObj.toTimeString().slice(0, 5);
+    } else {
+      this.qualDeadlineDate = '';
+      this.qualDeadlineTime = '';
+    }
   }
 
   saveTrackGuidelines() {
-    const deadlineISO = `${this.qualDeadlineDate}T${this.qualDeadlineTime}`;
-    console.log('Saved:', { track: this.selectedTrack.name, deadline: deadlineISO, qual: this.qualificationGuidelines });
+    if (!this.selectedTrack) return;
+
+    const deadlineISO = this.qualDeadlineDate && this.qualDeadlineTime
+      ? `${this.qualDeadlineDate}T${this.qualDeadlineTime}:00Z` // Додаємо Z для UTC
+      : null;
+
+    const payload = {
+      qualificationGuidelines: this.qualificationGuidelines,
+      mainTaskGuidelines: this.mainTaskGuidelines,
+      qualificationDeadline: deadlineISO
+    };
+
+    this.tsService.updateTrackGuidelines(this.hackathonId, this.selectedTrack.id, payload).subscribe();
   }
 
-  openTrackModal(track?: Track) {
+  openTrackModal(track?: TrackDto) {
     this.editingTrack = track || null;
     this.trackFormName = track ? track.name : '';
     this.trackModalOpen = true;
@@ -101,32 +156,38 @@ export class TracksScheduleComponent implements OnInit {
 
   saveTrackModal() {
     if (!this.trackFormName) return;
+
     if (this.editingTrack) {
-      this.editingTrack.name = this.trackFormName;
+      this.tsService.updateTrackName(this.hackathonId, this.editingTrack.id, this.trackFormName).subscribe(() => {
+        this.trackModalOpen = false;
+      });
     } else {
-      const newTrack = { id: Date.now(), name: this.trackFormName };
-      this.tracks.push(newTrack);
-      this.selectedTrack = newTrack;
+      this.tsService.createTrack(this.hackathonId, this.trackFormName).subscribe(newTrack => {
+        this.tracks.push(newTrack);
+        this.selectTrack(newTrack);
+        this.trackModalOpen = false;
+      });
     }
-    this.trackModalOpen = false;
   }
 
-  confirmDeleteTrack(id: number) { this.deleteTrackConfirmId = id; }
+  confirmDeleteTrack(id: string) { this.deleteTrackConfirmId = id; }
 
   deleteTrack() {
-    this.tracks = this.tracks.filter(t => t.id !== this.deleteTrackConfirmId);
-    if (this.selectedTrack.id === this.deleteTrackConfirmId && this.tracks.length > 0) {
-      this.selectedTrack = this.tracks[0];
-    }
-    this.deleteTrackConfirmId = null;
+    if (!this.deleteTrackConfirmId) return;
+    this.tsService.deleteTrack(this.hackathonId, this.deleteTrackConfirmId).subscribe(() => {
+      if (this.selectedTrack?.id === this.deleteTrackConfirmId) {
+        this.selectedTrack = null;
+      }
+      this.deleteTrackConfirmId = null;
+      this.loadTracks();
+    });
   }
 
-  // --- SCHEDULE LOGIC ---
+  // --- РОБОТА З РОЗКЛАДОМ ---
+
   get groupedEvents() {
-    // Зберігаємо порядок з масиву (не сортуємо по даті)
-    // Це дозволяє drag між днями — користувач бачить подію в новій позиції
-    const groups: { date: string; events: ScheduleEvent[] }[] = [];
-    const seen = new Map<string, number>(); // date -> index в groups
+    const groups: { date: string; events: ScheduleEventUI[] }[] = [];
+    const seen = new Map<string, number>();
 
     this.scheduleEvents.forEach(event => {
       const date = new Date(event.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -144,13 +205,15 @@ export class TracksScheduleComponent implements OnInit {
     return new Date(datetime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
 
-  openEventModal(event?: ScheduleEvent) {
+  openEventModal(event?: ScheduleEventDto) {
     if (event) {
       this.editingEvent = event;
       const start = new Date(event.startTime);
       const end = new Date(event.endTime);
       this.eventForm = {
-        ...event,
+        title: event.title,
+        description: event.description,
+        type: event.eventType,
         startDate: start.toISOString().split('T')[0],
         startTimeOnly: start.toTimeString().slice(0, 5),
         endDate: end.toISOString().split('T')[0],
@@ -164,39 +227,35 @@ export class TracksScheduleComponent implements OnInit {
   }
 
   saveEventModal() {
-    const newStart = `${this.eventForm.startDate}T${this.eventForm.startTimeOnly}`;
-    const newEnd = `${this.eventForm.endDate}T${this.eventForm.endTimeOnly}`;
+    const newStart = new Date(`${this.eventForm.startDate}T${this.eventForm.startTimeOnly}:00`).toISOString();
+    const newEnd = new Date(`${this.eventForm.endDate}T${this.eventForm.endTimeOnly}:00`).toISOString();
+
+    const payload = {
+      title: this.eventForm.title,
+      description: this.eventForm.description,
+      eventType: this.eventForm.type,
+      startTime: newStart,
+      endTime: newEnd,
+      order: this.editingEvent ? this.editingEvent.order : this.scheduleEvents.length
+    };
 
     if (this.editingEvent) {
-      const index = this.scheduleEvents.findIndex(e => e.id === this.editingEvent!.id);
-      this.scheduleEvents[index] = { ...this.scheduleEvents[index], ...this.eventForm, startTime: newStart, endTime: newEnd };
+      this.tsService.updateEvent(this.hackathonId, this.editingEvent.id, payload).subscribe(() => this.eventModalOpen = false);
     } else {
-      this.scheduleEvents.push({
-        ...this.eventForm,
-        startTime: newStart,
-        endTime: newEnd,
-        id: Date.now(),
-        order: this.scheduleEvents.length
-      });
+      this.tsService.createEvent(this.hackathonId, payload).subscribe(() => this.eventModalOpen = false);
     }
-
-    // Сортуємо, щоб нова подія стала на місце за часом, і перевіряємо
-    this.scheduleEvents.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
-    this.scheduleEvents.forEach((e, i) => e.order = i);
-    this.validateScheduleTimes();
-    this.eventModalOpen = false;
   }
 
-  deleteEvent(id: number) {
-    this.scheduleEvents = this.scheduleEvents.filter(e => e.id !== id);
-    this.validateScheduleTimes();
+  deleteEvent(id: string) {
+    this.tsService.deleteEvent(this.hackathonId, id).subscribe();
   }
 
-  notifyEvent(event: ScheduleEvent) { /* SignalR Trigger */ }
+  notifyEvent(event: ScheduleEventDto) {
+    alert("Notification sent!");
+  }
 
-  // --- DRAG AND DROP (mouse-based, reliable in Angular) ---
-  onMouseDown(event: MouseEvent, id: number) {
-    // Тільки ліва кнопка
+  // --- DRAG AND DROP ---
+  onMouseDown(event: MouseEvent, id: string) {
     if (event.button !== 0) return;
     this.dragStartY = event.clientY;
     this.draggedEventId = id;
@@ -212,18 +271,13 @@ export class TracksScheduleComponent implements OnInit {
     }
     if (!this.isDragging) return;
 
-    // Знаходимо event-row під курсором
-    // getAttribute замість dataset — надійніше в Angular
     const elements = document.querySelectorAll('.event-row[data-event-id]');
-    let foundId: number | null = null;
+    let foundId: string | null = null;
     elements.forEach((el: Element) => {
       const rect = el.getBoundingClientRect();
       if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
         const idAttr = el.getAttribute('data-event-id');
-        if (idAttr) {
-          const id = parseInt(idAttr, 10);
-          if (id !== this.draggedEventId) foundId = id;
-        }
+        if (idAttr && idAttr !== this.draggedEventId) foundId = idAttr;
       }
     });
     this.dragOverEventId = foundId;
@@ -242,9 +296,12 @@ export class TracksScheduleComponent implements OnInit {
         this.scheduleEvents.splice(targetIndex, 0, draggedItem);
         this.scheduleEvents.forEach((e, i) => e.order = i);
 
+        // Відправляємо новий порядок на бекенд
+        const orderPayload = this.scheduleEvents.map(e => ({ eventId: e.id, newOrder: e.order }));
+        this.tsService.reorderSchedule(this.hackathonId, orderPayload).subscribe();
+
         this.validateScheduleTimes();
-        const hasErrors = this.scheduleEvents.some(e => e.timeError);
-        if (hasErrors) {
+        if (this.scheduleEvents.some((e: any) => e.timeError)) {
           this.showDragWarning = true;
           setTimeout(() => this.showDragWarning = false, 6000);
         }
@@ -256,33 +313,28 @@ export class TracksScheduleComponent implements OnInit {
     this.isDragging = false;
   }
 
-  // Залишаємо для сумісності (не використовуються)
-  onDragStart(event: DragEvent, id: number) {}
-  onDragOver(event: DragEvent, targetId: number) { event.preventDefault(); }
-  onDragLeave(event: DragEvent) {}
-  onDragEnd() {}
-  onDrop(event: DragEvent, targetId: number) { event.preventDefault(); }
+  // Залишаємо пустими для сумісності з HTML шаблоном
+  onDragStart(event: DragEvent, id: string) {}
+  onDragOver(event: DragEvent) { event.preventDefault(); }
+  onDrop(event: DragEvent, targetId: string) { event.preventDefault(); }
 
-  // Валідація хронології — тільки в межах одного календарного дня
   validateScheduleTimes() {
-    this.scheduleEvents.forEach(e => e.timeError = false);
+    this.scheduleEvents.forEach((e: any) => e.timeError = false);
+    const byDay = new Map<string, ScheduleEventUI[]>();
 
-    // Групуємо по даті (YYYY-MM-DD)
-    const byDay = new Map<string, ScheduleEvent[]>();
     this.scheduleEvents.forEach(e => {
-      const dayKey = e.startTime.split('T')[0]; // напр. '2026-06-15'
+      const dayKey = e.startTime.split('T')[0];
       if (!byDay.has(dayKey)) byDay.set(dayKey, []);
       byDay.get(dayKey)!.push(e);
     });
 
-    // Для кожного дня перевіряємо порядок за часом
     byDay.forEach(dayEvents => {
       for (let i = 0; i < dayEvents.length - 1; i++) {
         const current = new Date(dayEvents[i].startTime).getTime();
         const next = new Date(dayEvents[i + 1].startTime).getTime();
         if (current > next) {
-          dayEvents[i].timeError = true;
-          dayEvents[i + 1].timeError = true;
+          (dayEvents[i] as any).timeError = true;
+          (dayEvents[i + 1] as any).timeError = true;
         }
       }
     });

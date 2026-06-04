@@ -25,6 +25,11 @@ export class SignalrService {
   public teamStatusUpdated$ = new Subject<{ teamId: string, status: string }>();
   public participantCheckInUpdated$ = new Subject<{ memberId: string, isPresent: boolean }>();
 
+  public tracksUpdated$ = new Subject<void>();
+  public trackGuidelinesUpdated$ = new Subject<string>(); // передаємо trackId
+  public scheduleUpdated$ = new Subject<void>();
+  public eventNotificationReceived$ = new Subject<{ eventId: string, message: string }>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -85,6 +90,23 @@ export class SignalrService {
 
     this.hubConnection.on('ParticipantCheckInUpdated', (memberId: string, isPresent: boolean) => {
       this.participantCheckInUpdated$.next({ memberId, isPresent });
+    });
+
+    // Події для вкладки Tracks & Schedule
+    this.hubConnection.on('TracksUpdated', () => {
+      this.tracksUpdated$.next();
+    });
+
+    this.hubConnection.on('TrackGuidelinesUpdated', (trackId: string) => {
+      this.trackGuidelinesUpdated$.next(trackId);
+    });
+
+    this.hubConnection.on('ScheduleUpdated', () => {
+      this.scheduleUpdated$.next();
+    });
+
+    this.hubConnection.on('ReceiveEventNotification', (eventId: string, message: string) => {
+      this.eventNotificationReceived$.next({ eventId, message });
     });
   }
 
