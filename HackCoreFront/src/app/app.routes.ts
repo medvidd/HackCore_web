@@ -40,6 +40,9 @@ export const routes: Routes = [
       },{
         path: 'tracks-schedule',
         loadComponent: () => import('./components/workspace/tracks-schedule/tracks-schedule.component').then(m => m.TracksScheduleComponent)
+      },{
+        path: 'judging',
+        loadComponent: () => import('./components/workspace/judging/judging.component').then(m => m.JudgingComponent)
       }
     ]
   },
