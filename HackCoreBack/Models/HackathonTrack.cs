@@ -15,6 +15,8 @@ public partial class HackathonTrack
 
     public string? MainTaskGuidelines { get; set; }
 
+    public DateTime? QualificationDeadline { get; set; }
+
     public virtual Category Category { get; set; } = null!;
 
     public virtual Hackathon Hackathon { get; set; } = null!;

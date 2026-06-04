@@ -147,6 +147,7 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
             entity.Property(e => e.HackathonId).HasColumnName("hackathon_id");
             entity.Property(e => e.MainTaskGuidelines).HasColumnName("main_task_guidelines");
             entity.Property(e => e.QualificationGuidelines).HasColumnName("qualification_guidelines");
+            entity.Property(e => e.QualificationDeadline).HasColumnName("qualification_deadline");
 
             entity.HasOne(d => d.Category).WithMany(p => p.HackathonTracks)
                 .HasForeignKey(d => d.CategoryId)
@@ -299,6 +300,7 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasColumnName("event_type")
                 .HasColumnType("enm_event_type")
                 .HasDefaultValueSql("'general'::enm_event_type");
+            entity.Property(e => e.Order).HasColumnName("order");
 
             entity.HasOne(d => d.Hackathon).WithMany(p => p.Schedules)
                 .HasForeignKey(d => d.HackathonId)
