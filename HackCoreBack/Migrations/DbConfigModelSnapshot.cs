@@ -210,6 +210,38 @@ namespace HackCoreBack.Migrations
                     b.ToTable("hackathon_tracks", (string)null);
                 });
 
+            modelBuilder.Entity("HackCoreBack.Models.JudgeFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("comment");
+
+                    b.Property<Guid>("JudgeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("judge_id");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("judge_feedbacks_pkey");
+
+                    b.HasIndex("JudgeId");
+
+                    b.HasIndex(new[] { "TeamId", "JudgeId" }, "judge_feedbacks_team_id_judge_id_key")
+                        .IsUnique();
+
+                    b.ToTable("judge_feedbacks", (string)null);
+                });
+
             modelBuilder.Entity("HackCoreBack.Models.JudgingCriterion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -222,10 +254,10 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("hackathon_id");
 
-                    b.Property<int>("MaxPoints")
+                    b.Property<double>("MaxPoints")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(10)
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(10.0)
                         .HasColumnName("max_points");
 
                     b.Property<string>("Name")
@@ -234,10 +266,16 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("track_id");
+
                     b.HasKey("Id")
                         .HasName("judging_criteria_pkey");
 
                     b.HasIndex("HackathonId");
+
+                    b.HasIndex("TrackId");
 
                     b.ToTable("judging_criteria", (string)null);
                 });
@@ -444,8 +482,8 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("judge_id");
 
-                    b.Property<int>("Points")
-                        .HasColumnType("integer")
+                    b.Property<double>("Points")
+                        .HasColumnType("double precision")
                         .HasColumnName("points");
 
                     b.Property<Guid>("TeamId")
@@ -605,6 +643,27 @@ namespace HackCoreBack.Migrations
                     b.Navigation("Hackathon");
                 });
 
+            modelBuilder.Entity("HackCoreBack.Models.JudgeFeedback", b =>
+                {
+                    b.HasOne("HackCoreBack.Models.HackathonMember", "Judge")
+                        .WithMany()
+                        .HasForeignKey("JudgeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("judge_feedbacks_judge_id_fkey");
+
+                    b.HasOne("HackCoreBack.Models.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("judge_feedbacks_team_id_fkey");
+
+                    b.Navigation("Judge");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("HackCoreBack.Models.JudgingCriterion", b =>
                 {
                     b.HasOne("HackCoreBack.Models.Hackathon", "Hackathon")
@@ -614,7 +673,16 @@ namespace HackCoreBack.Migrations
                         .IsRequired()
                         .HasConstraintName("judging_criteria_hackathon_id_fkey");
 
+                    b.HasOne("HackCoreBack.Models.HackathonTrack", "Track")
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("judging_criteria_track_id_fkey");
+
                     b.Navigation("Hackathon");
+
+                    b.Navigation("Track");
                 });
 
             modelBuilder.Entity("HackCoreBack.Models.KanbanTask", b =>

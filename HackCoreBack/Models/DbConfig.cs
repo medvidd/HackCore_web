@@ -23,6 +23,8 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
 
     public virtual DbSet<HackathonTrack> HackathonTracks { get; set; }
 
+    public virtual DbSet<JudgeFeedback> JudgeFeedbacks { get; set; }
+
     public virtual DbSet<JudgingCriterion> JudgingCriteria { get; set; }
 
     public virtual DbSet<KanbanTask> KanbanTasks { get; set; }
@@ -159,6 +161,31 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasConstraintName("hackathon_tracks_hackathon_id_fkey");
         });
 
+        modelBuilder.Entity<JudgeFeedback>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("judge_feedbacks_pkey");
+            entity.ToTable("judge_feedbacks");
+
+            entity.HasIndex(e => new { e.TeamId, e.JudgeId }, "judge_feedbacks_team_id_judge_id_key").IsUnique();
+
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("gen_random_uuid()")
+                .HasColumnName("id");
+            entity.Property(e => e.TeamId).HasColumnName("team_id");
+            entity.Property(e => e.JudgeId).HasColumnName("judge_id");
+            entity.Property(e => e.Comment).HasColumnName("comment");
+
+            entity.HasOne(d => d.Team).WithMany()
+                .HasForeignKey(d => d.TeamId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("judge_feedbacks_team_id_fkey");
+
+            entity.HasOne(d => d.Judge).WithMany()
+                .HasForeignKey(d => d.JudgeId)
+                .OnDelete(DeleteBehavior.Restrict) 
+                .HasConstraintName("judge_feedbacks_judge_id_fkey");
+        });
+
         modelBuilder.Entity<JudgingCriterion>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("judging_criteria_pkey");
@@ -169,8 +196,9 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasDefaultValueSql("gen_random_uuid()")
                 .HasColumnName("id");
             entity.Property(e => e.HackathonId).HasColumnName("hackathon_id");
+            entity.Property(e => e.TrackId).HasColumnName("track_id"); 
             entity.Property(e => e.MaxPoints)
-                .HasDefaultValue(10)
+                .HasDefaultValue(10.0)
                 .HasColumnName("max_points");
             entity.Property(e => e.Name)
                 .HasMaxLength(100)
@@ -179,6 +207,11 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
             entity.HasOne(d => d.Hackathon).WithMany(p => p.JudgingCriteria)
                 .HasForeignKey(d => d.HackathonId)
                 .HasConstraintName("judging_criteria_hackathon_id_fkey");
+
+            entity.HasOne(d => d.Track).WithMany()
+                .HasForeignKey(d => d.TrackId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("judging_criteria_track_id_fkey");
         });
 
         modelBuilder.Entity<KanbanTask>(entity =>

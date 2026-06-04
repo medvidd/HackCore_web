@@ -13,7 +13,7 @@ public partial class Score
 
     public Guid CriterionId { get; set; }
 
-    public int Points { get; set; }
+    public double Points { get; set; }
 
     public virtual JudgingCriterion Criterion { get; set; } = null!;
 
