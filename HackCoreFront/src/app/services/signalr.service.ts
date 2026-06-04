@@ -30,6 +30,10 @@ export class SignalrService {
   public scheduleUpdated$ = new Subject<void>();
   public eventNotificationReceived$ = new Subject<{ eventId: string, message: string }>();
 
+  // ─── Події для Judging ──────────────────────────────────────────────
+  public criteriaUpdated$ = new Subject<void>();
+  public leaderboardUpdated$ = new Subject<void>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -107,6 +111,15 @@ export class SignalrService {
 
     this.hubConnection.on('ReceiveEventNotification', (eventId: string, message: string) => {
       this.eventNotificationReceived$.next({ eventId, message });
+    });
+
+    // Події для Judging
+    this.hubConnection.on('CriteriaUpdated', () => {
+      this.criteriaUpdated$.next();
+    });
+
+    this.hubConnection.on('LeaderboardUpdated', () => {
+      this.leaderboardUpdated$.next();
     });
   }
 
