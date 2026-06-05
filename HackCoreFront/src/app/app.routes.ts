@@ -43,6 +43,9 @@ export const routes: Routes = [
       },{
         path: 'judging',
         loadComponent: () => import('./components/workspace/judging/judging.component').then(m => m.JudgingComponent)
+      },{
+        path: 'help-desk',
+        loadComponent: () => import('./components/workspace/help-desk/help-desk.component').then(m => m.HelpDeskComponent)
       }
     ]
   },

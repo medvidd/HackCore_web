@@ -1,0 +1,245 @@
+<div class="help-desk-container">
+
+  <!-- Tabs Header -->
+  <div class="tabs-header">
+    <button class="tab-btn" [class.active]="activeTab === 'requests'" (click)="activeTab = 'requests'">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Help Requests ({{ openRequestsCount }})
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'announcements'" (click)="activeTab = 'announcements'">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+      Announcements
+    </button>
+  </div>
+
+  <!-- =============================== -->
+  <!-- TAB: HELP REQUESTS -->
+  <!-- =============================== -->
+  @if (activeTab === 'requests') {
+    <div class="tab-content slide-in">
+
+      <div class="filters-row">
+        <button class="filter-btn" [class.active]="requestFilter === 'active'" (click)="requestFilter = 'active'">
+          Active ({{ openRequestsCount }})
+        </button>
+        <button class="filter-btn" [class.active]="requestFilter === 'resolved'" (click)="requestFilter = 'resolved'">
+          Resolved ({{ requests.length - openRequestsCount }})
+        </button>
+      </div>
+
+      <div class="panel-card">
+        <div class="feed-container custom-scrollbar">
+          @if (filteredRequests.length === 0) {
+            <div class="empty-state">
+              @if (requestFilter === 'active') {
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="empty-icon"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <p class="empty-title">No active requests</p>
+                <p class="empty-subtitle">All caught up! Great work.</p>
+              } @else {
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="empty-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <p class="empty-title">No resolved requests yet</p>
+                <p class="empty-subtitle">Resolved requests will appear here.</p>
+              }
+            </div>
+          } @else {
+            @for (request of filteredRequests; track request.id) {
+              <div class="request-card"
+                   [class.resolved]="request.resolved"
+                   [ngClass]="'priority-' + request.priority">
+
+                <div class="icon-box">
+                  @if (!request.resolved) {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                  } @else {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                  }
+                </div>
+
+                <div class="content-box">
+                  <div class="request-header">
+                    <div class="title-group">
+                      <h4 class="team-name">{{ request.teamName }}</h4>
+                      <span class="priority-badge">{{ request.priority }}</span>
+                    </div>
+                    <p class="request-message">{{ request.message }}</p>
+                    <div class="time-stamp">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                      {{ formatTime(request.createdAt) }}
+                    </div>
+                  </div>
+
+                  <div class="request-actions">
+                    @if (!request.resolved) {
+                      <button class="btn btn-secondary" (click)="handleOpenReply(request)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg>
+                        Reply
+                      </button>
+                      <button class="btn btn-primary" (click)="handleResolveRequest(request.id)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Mark as Resolved
+                      </button>
+                    } @else {
+                      <button class="btn btn-outline" (click)="handleReopenRequest(request.id)">
+                        Reopen
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =============================== -->
+  <!-- TAB: ANNOUNCEMENTS -->
+  <!-- =============================== -->
+  @if (activeTab === 'announcements') {
+    <div class="tab-content slide-in">
+
+      <!-- Send Form -->
+      <div class="panel-card form-panel">
+        <div class="panel-header">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="header-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          <h3>Send Announcement</h3>
+        </div>
+
+        <div class="form-body">
+          <div class="form-group">
+            <label>
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+              Tag / Title
+            </label>
+            <input type="text" [(ngModel)]="announcementTag" placeholder="e.g., Lunch Break, WiFi Update, Important" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Message</label>
+            <textarea [(ngModel)]="announcementText" placeholder="Type your announcement message here..." rows="4" class="form-input"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Send To</label>
+            <div class="target-selection">
+              <button class="target-btn" [class.active]="targetTeam === null" (click)="targetTeam = null">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                All Teams
+              </button>
+              <select [(ngModel)]="targetTeam" class="form-input form-select">
+                <option [ngValue]="null">Select specific team...</option>
+                @for (team of mockTeams; track team.id) {
+                  <option [value]="team.name">{{ team.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <div class="footer-info">
+              @if (targetTeam) {
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <span>Will be sent to <span class="highlight">{{ targetTeam }}</span> only</span>
+              } @else {
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Will be sent to all participants via push notification</span>
+              }
+            </div>
+
+            <button class="btn btn-primary" [disabled]="!announcementText.trim()" (click)="handleSendAnnouncement()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              {{ targetTeam ? "Send" : "Send to All" }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- History Panel -->
+      <div class="panel-card history-panel">
+        <h3 class="panel-title">Announcement History</h3>
+
+        <div class="feed-container custom-scrollbar">
+          @if (announcements.length === 0) {
+            <div class="empty-state">
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="empty-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+              <p>No announcements sent yet</p>
+            </div>
+          } @else {
+            @for (announcement of announcements; track announcement.id) {
+              <div class="announcement-card" [class.targeted]="announcement.targetTeam">
+                <div class="icon-box">
+                  @if (announcement.targetTeam) {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  } @else {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                  }
+                </div>
+
+                <div class="content-box">
+                  @if (announcement.tag || announcement.targetTeam) {
+                    <div class="tags-row">
+                      @if (announcement.tag) {
+                        <span class="tag-badge global">{{ announcement.tag }}</span>
+                      }
+                      @if (announcement.targetTeam) {
+                        <span class="tag-badge targeted">→ {{ announcement.targetTeam }}</span>
+                      }
+                    </div>
+                  }
+                  <p class="announcement-message">{{ announcement.message }}</p>
+
+                  <div class="time-stamp">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    {{ formatTime(announcement.sentAt) }}
+                    <span class="dot">•</span>
+                    <span>Sent by {{ announcement.sentBy }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Reply Modal Overlay -->
+  @if (replyModalOpen && replyingToRequest) {
+    <div class="modal-overlay fade-in">
+      <div class="modal-content scale-in">
+
+        <div class="modal-header">
+          <h3 class="modal-title">Reply to {{ replyingToRequest.teamName }}</h3>
+          <button class="close-btn" (click)="replyModalOpen = false; replyingToRequest = null">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="original-request-box">
+          <div class="box-label">Original Request</div>
+          <p class="box-text">{{ replyingToRequest.message }}</p>
+        </div>
+
+        <div class="form-group">
+          <label>Your Response</label>
+          <textarea [(ngModel)]="replyText" placeholder="Type your response here..." rows="5" class="form-input" autofocus></textarea>
+        </div>
+
+        <div class="modal-info-box">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>This message will be sent only to <span class="highlight">{{ replyingToRequest.teamName }}</span> as a targeted announcement</span>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-secondary" (click)="replyModalOpen = false; replyingToRequest = null">Cancel</button>
+          <button class="btn btn-primary" [disabled]="!replyText.trim()" (click)="handleSendReply()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            Send Reply
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+</div>
