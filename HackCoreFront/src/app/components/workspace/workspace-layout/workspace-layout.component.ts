@@ -7,6 +7,7 @@ import { HackathonService, HackathonDetail } from '../../../services/hackathon.s
 import { TimerStateService, TimerStatus } from '../../../services/timer-state.service';
 import { SignalrService } from '../../../services/signalr.service';
 import { AuthService } from '../../../services/auth.service';
+import { HelpDeskService } from '../../../services/help-desk.service';
 
 @Component({
   selector: 'app-workspace-layout',
@@ -36,7 +37,8 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
     private hackathonService: HackathonService,
     public timerService: TimerStateService,
     private signalRService: SignalrService,
-    private authService: AuthService
+    private authService: AuthService,
+    private helpDeskService: HelpDeskService
   ) {}
 
   ngOnInit(): void {
@@ -118,6 +120,12 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         this.timerService.syncFromServer(payload);
       })
     );
+
+    this.subs.push(
+      this.helpDeskService.unresolvedCount$.subscribe(count => {
+        setTimeout(() => { this.notificationCount = count; });
+      })
+    );
   }
 
   // Завантажує метадані хакатону (назва, тема, роль)
@@ -131,7 +139,10 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         document.documentElement.style.setProperty('--text-on-theme', textOnTheme);
 
         this.userRole = detail.displayRole === 'Organizer' ? 'organizer' : 'participant';
-      },
+        if (this.userRole === 'organizer') {
+          this.helpDeskService.fetchRequests(id).subscribe();
+        }
+        },
       error: (err) => {
         if (err.status === 403 || err.status === 404) {
           this.redirectAfterRemoval('Your access has been revoked or you were removed from this hackathon.');

@@ -34,6 +34,11 @@ export class SignalrService {
   public criteriaUpdated$ = new Subject<void>();
   public leaderboardUpdated$ = new Subject<void>();
 
+  public newAnnouncement$ = new Subject<any>();
+  public newHelpRequest$ = new Subject<any>();
+  public helpRequestResolved$ = new Subject<string>();
+  public yourRequestResolved$ = new Subject<string>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -120,6 +125,23 @@ export class SignalrService {
 
     this.hubConnection.on('LeaderboardUpdated', () => {
       this.leaderboardUpdated$.next();
+    });
+
+
+    this.hubConnection.on('NewAnnouncement', (announcement: any) => {
+      this.newAnnouncement$.next(announcement);
+    });
+
+    this.hubConnection.on('NewHelpRequest', (request: any) => {
+      this.newHelpRequest$.next(request);
+    });
+
+    this.hubConnection.on('HelpRequestResolved', (id: string) => {
+      this.helpRequestResolved$.next(id);
+    });
+
+    this.hubConnection.on('YourRequestResolved', (id: string) => {
+      this.yourRequestResolved$.next(id);
     });
   }
 

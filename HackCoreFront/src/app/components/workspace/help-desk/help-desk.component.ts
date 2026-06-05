@@ -1,29 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-interface Team {
-  id: number;
-  name: string;
-}
-
-interface HelpRequest {
-  id: number;
-  teamName: string;
-  message: string;
-  createdAt: string;
-  resolved: boolean;
-  priority: 'high' | 'medium' | 'low';
-}
-
-interface Announcement {
-  id: number;
-  tag: string;
-  message: string;
-  sentAt: string;
-  sentBy: string;
-  targetTeam: string | null;
-}
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { HelpDeskService, HelpRequestDto, AnnouncementDto } from '../../../services/help-desk.service';
+import { TeamManagementService, TeamSummaryDto } from '../../../services/team-management.service';
 
 @Component({
   selector: 'app-help-desk',
@@ -32,88 +13,98 @@ interface Announcement {
   templateUrl: './help-desk.component.html',
   styleUrls: ['./help-desk.component.scss']
 })
-export class HelpDeskComponent implements OnInit {
-  hackathonId: number = 1;
-
+export class HelpDeskComponent implements OnInit, OnDestroy {
+  hackathonId: string = '';
   activeTab: 'requests' | 'announcements' = 'requests';
   requestFilter: 'active' | 'resolved' = 'active';
 
-  mockTeams: Team[] = [
-    { id: 1, name: "AI Innovators" },
-    { id: 2, name: "Blockchain Squad" },
-    { id: 3, name: "Climate Coders" },
-    { id: 4, name: "Code Warriors" },
-    { id: 5, name: "Data Wizards" },
-    { id: 6, name: "Web Masters" },
-  ];
+  // Дані з бекенду
+  teams: TeamSummaryDto[] = [];
+  requests: HelpRequestDto[] = [];
+  announcements: AnnouncementDto[] = [];
 
-  requests: HelpRequest[] = [
-    { id: 1, teamName: "AI Innovators", message: "WiFi not working in Hall B, cannot access cloud resources", createdAt: "2026-06-15T14:30:00", resolved: false, priority: "high" },
-    { id: 2, teamName: "Blockchain Squad", message: "Need clarification on API authentication requirements", createdAt: "2026-06-15T15:15:00", resolved: false, priority: "medium" },
-    { id: 3, teamName: "Climate Coders", message: "Laptop power adapter broken, need replacement", createdAt: "2026-06-15T15:45:00", resolved: false, priority: "high" },
-    { id: 4, teamName: "Code Warriors", message: "Question about submission deadline extension", createdAt: "2026-06-15T16:00:00", resolved: false, priority: "low" },
-    { id: 5, teamName: "Data Wizards", message: "Database connection issue resolved, thank you!", createdAt: "2026-06-15T13:00:00", resolved: true, priority: "medium" },
-    { id: 6, teamName: "Web Masters", message: "Monitor not working, got replacement", createdAt: "2026-06-15T12:30:00", resolved: true, priority: "low" },
-  ];
-
-  announcements: Announcement[] = [
-    { id: 1, tag: "Lunch Break", message: "Lunch break starts in 15 minutes. Please head to the cafeteria on the 2nd floor.", sentAt: "2026-06-15T12:45:00", sentBy: "Sarah Johnson", targetTeam: null },
-    { id: 2, tag: "WiFi Update", message: "WiFi password has been changed. New password: HackCore2026!", sentAt: "2026-06-15T10:30:00", sentBy: "Mike Chen", targetTeam: null },
-    { id: 3, tag: "Checkpoint", message: "Reminder: First checkpoint presentation at 4 PM. Prepare a 5-minute demo.", sentAt: "2026-06-15T09:00:00", sentBy: "Sarah Johnson", targetTeam: null },
-    { id: 4, tag: "Response", message: "Your Docker issue - try restarting the daemon with sudo systemctl restart docker", sentAt: "2026-06-15T14:35:00", sentBy: "Mike Chen", targetTeam: "AI Innovators" },
-  ];
-
+  // Стейт форми анонсів
   announcementTag = "";
   announcementText = "";
-  targetTeam: string | null = null;
+  targetTeamId: string | null = null;
 
+  // Стейт модалки відповіді
   replyModalOpen = false;
-  replyingToRequest: any = null;
+  replyingToRequest: HelpRequestDto | null = null;
   replyText = "";
 
-  ngOnInit() {}
+  private subs: Subscription[] = [];
+
+  constructor(
+    private route: ActivatedRoute,
+    private helpDeskService: HelpDeskService,
+    private teamService: TeamManagementService
+  ) {}
+
+  ngOnInit() {
+    // 1. Отримуємо ID хакатону з батьківського роута (workspace-layout)
+    this.subs.push(
+      this.route.parent?.paramMap.subscribe(params => {
+        const id = params.get('id');
+        if (id) {
+          this.hackathonId = id;
+          this.loadData();
+        }
+      }) || new Subscription()
+    );
+
+    // 2. Підписуємося на реактивний стейт із сервісу
+    this.subs.push(
+      this.helpDeskService.requests$.subscribe(data => this.requests = data),
+      this.helpDeskService.announcements$.subscribe(data => this.announcements = data)
+    );
+  }
+
+  loadData() {
+    this.helpDeskService.fetchRequests(this.hackathonId).subscribe();
+    this.helpDeskService.fetchAnnouncements(this.hackathonId).subscribe();
+    // Отримуємо список команд для випадаючого списку (targetTeam)
+    this.teamService.getPeopleAndTeams(this.hackathonId).subscribe(res => this.teams = res.teams);
+  }
+
+  ngOnDestroy() {
+    this.subs.forEach(s => s.unsubscribe());
+  }
+
+  // --- Гетери для відображення ---
 
   get filteredRequests() {
     return this.requestFilter === "active"
-      ? this.requests.filter((r) => !r.resolved)
-      : this.requests.filter((r) => r.resolved);
+      ? this.requests.filter(r => !r.isResolved)
+      : this.requests.filter(r => r.isResolved);
   }
 
   get openRequestsCount() {
-    return this.requests.filter((r) => !r.resolved).length;
+    return this.requests.filter(r => !r.isResolved).length;
   }
 
-  handleResolveRequest(requestId: number) {
-    this.requests = this.requests.map((req) =>
-      req.id === requestId ? { ...req, resolved: true } : req
-    );
-  }
+  // --- Дії ---
 
-  handleReopenRequest(requestId: number) {
-    this.requests = this.requests.map((req) =>
-      req.id === requestId ? { ...req, resolved: false } : req
-    );
+  handleResolveRequest(requestId: string) {
+    this.helpDeskService.resolveRequest(this.hackathonId, requestId).subscribe();
   }
 
   handleSendAnnouncement() {
     if (!this.announcementText.trim()) return;
 
-    const newAnnouncement: Announcement = {
-      id: this.announcements.length + 1,
-      tag: this.announcementTag || "Announcement",
+    this.helpDeskService.sendAnnouncement(this.hackathonId, {
+      tag: this.announcementTag || null,
       message: this.announcementText,
-      targetTeam: this.targetTeam,
-      sentAt: new Date().toISOString(),
-      sentBy: "Current User",
-    };
-
-    this.announcements = [newAnnouncement, ...this.announcements];
-    this.announcementText = "";
-    this.announcementTag = "";
-    this.targetTeam = null;
+      targetTeamId: this.targetTeamId
+    }).subscribe(() => {
+      // Очищаємо форму після успішної відправки
+      this.announcementText = "";
+      this.announcementTag = "";
+      this.targetTeamId = null;
+    });
   }
 
-  handleOpenReply(request: any) {
+  handleOpenReply(request: HelpRequestDto) {
     this.replyingToRequest = request;
     this.replyText = "";
     this.replyModalOpen = true;
@@ -122,19 +113,15 @@ export class HelpDeskComponent implements OnInit {
   handleSendReply() {
     if (!this.replyText.trim() || !this.replyingToRequest) return;
 
-    const newAnnouncement: Announcement = {
-      id: this.announcements.length + 1,
+    this.helpDeskService.sendAnnouncement(this.hackathonId, {
       tag: "Response",
       message: this.replyText,
-      targetTeam: this.replyingToRequest.teamName,
-      sentAt: new Date().toISOString(),
-      sentBy: "Current User",
-    };
-
-    this.announcements = [newAnnouncement, ...this.announcements];
-    this.replyText = "";
-    this.replyModalOpen = false;
-    this.replyingToRequest = null;
+      targetTeamId: this.replyingToRequest.teamId
+    }).subscribe(() => {
+      this.replyText = "";
+      this.replyModalOpen = false;
+      this.replyingToRequest = null;
+    });
   }
 
   formatTime(datetime: string) {

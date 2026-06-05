@@ -190,6 +190,7 @@ $color-info-border: rgba(0, 229, 255, 0.3);
 
   &.resolved {
     border: 0.8px solid rgba(0, 255, 102, 0.2);
+    border-left: 4px solid rgba(0, 255, 102, 0.5); // Зелена лінія для вирішених
     opacity: 0.7;
     &:hover { opacity: 1; border-color: rgba(0, 255, 102, 0.4); }
 
@@ -199,11 +200,6 @@ $color-info-border: rgba(0, 229, 255, 0.3);
       color: $color-primary;
     }
   }
-
-  // Priorities
-  &.priority-high { --card-color: #FF3366; --card-bg: rgba(255, 51, 102, 0.1); --card-border: rgba(255, 51, 102, 0.3); }
-  &.priority-medium { --card-color: #F59E0B; --card-bg: rgba(245, 158, 11, 0.1); --card-border: rgba(245, 158, 11, 0.3); }
-  &.priority-low { --card-color: #00E5FF; --card-bg: rgba(0, 229, 255, 0.1); --card-border: rgba(0, 229, 255, 0.3); }
 
   .icon-box {
     width: 45.6px;

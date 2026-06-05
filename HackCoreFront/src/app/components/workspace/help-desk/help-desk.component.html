@@ -1,6 +1,5 @@
 <div class="help-desk-container">
 
-  <!-- Tabs Header -->
   <div class="tabs-header">
     <button class="tab-btn" [class.active]="activeTab === 'requests'" (click)="activeTab = 'requests'">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -12,9 +11,6 @@
     </button>
   </div>
 
-  <!-- =============================== -->
-  <!-- TAB: HELP REQUESTS -->
-  <!-- =============================== -->
   @if (activeTab === 'requests') {
     <div class="tab-content slide-in">
 
@@ -43,12 +39,10 @@
             </div>
           } @else {
             @for (request of filteredRequests; track request.id) {
-              <div class="request-card"
-                   [class.resolved]="request.resolved"
-                   [ngClass]="'priority-' + request.priority">
+              <div class="request-card" [class.resolved]="request.isResolved">
 
                 <div class="icon-box">
-                  @if (!request.resolved) {
+                  @if (!request.isResolved) {
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                   } @else {
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
@@ -59,7 +53,6 @@
                   <div class="request-header">
                     <div class="title-group">
                       <h4 class="team-name">{{ request.teamName }}</h4>
-                      <span class="priority-badge">{{ request.priority }}</span>
                     </div>
                     <p class="request-message">{{ request.message }}</p>
                     <div class="time-stamp">
@@ -69,7 +62,7 @@
                   </div>
 
                   <div class="request-actions">
-                    @if (!request.resolved) {
+                    @if (!request.isResolved) {
                       <button class="btn btn-secondary" (click)="handleOpenReply(request)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg>
                         Reply
@@ -77,10 +70,6 @@
                       <button class="btn btn-primary" (click)="handleResolveRequest(request.id)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                         Mark as Resolved
-                      </button>
-                    } @else {
-                      <button class="btn btn-outline" (click)="handleReopenRequest(request.id)">
-                        Reopen
                       </button>
                     }
                   </div>
@@ -93,13 +82,9 @@
     </div>
   }
 
-  <!-- =============================== -->
-  <!-- TAB: ANNOUNCEMENTS -->
-  <!-- =============================== -->
   @if (activeTab === 'announcements') {
     <div class="tab-content slide-in">
 
-      <!-- Send Form -->
       <div class="panel-card form-panel">
         <div class="panel-header">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="header-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
@@ -123,14 +108,15 @@
           <div class="form-group">
             <label>Send To</label>
             <div class="target-selection">
-              <button class="target-btn" [class.active]="targetTeam === null" (click)="targetTeam = null">
+              <button class="target-btn" [class.active]="targetTeamId === null" (click)="targetTeamId = null">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 All Teams
               </button>
-              <select [(ngModel)]="targetTeam" class="form-input form-select">
+
+              <select [(ngModel)]="targetTeamId" class="form-input form-select">
                 <option [ngValue]="null">Select specific team...</option>
-                @for (team of mockTeams; track team.id) {
-                  <option [value]="team.name">{{ team.name }}</option>
+                @for (team of teams; track team.id) {
+                  <option [value]="team.id">{{ team.name }}</option>
                 }
               </select>
             </div>
@@ -138,9 +124,9 @@
 
           <div class="form-footer">
             <div class="footer-info">
-              @if (targetTeam) {
+              @if (targetTeamId) {
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                <span>Will be sent to <span class="highlight">{{ targetTeam }}</span> only</span>
+                <span>Will be sent to <span class="highlight">selected team</span> only</span>
               } @else {
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 <span>Will be sent to all participants via push notification</span>
@@ -149,13 +135,12 @@
 
             <button class="btn btn-primary" [disabled]="!announcementText.trim()" (click)="handleSendAnnouncement()">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-              {{ targetTeam ? "Send" : "Send to All" }}
+              {{ targetTeamId ? "Send" : "Send to All" }}
             </button>
           </div>
         </div>
       </div>
 
-      <!-- History Panel -->
       <div class="panel-card history-panel">
         <h3 class="panel-title">Announcement History</h3>
 
@@ -167,9 +152,9 @@
             </div>
           } @else {
             @for (announcement of announcements; track announcement.id) {
-              <div class="announcement-card" [class.targeted]="announcement.targetTeam">
+              <div class="announcement-card" [class.targeted]="announcement.targetTeamId">
                 <div class="icon-box">
-                  @if (announcement.targetTeam) {
+                  @if (announcement.targetTeamId) {
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                   } @else {
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
@@ -177,13 +162,13 @@
                 </div>
 
                 <div class="content-box">
-                  @if (announcement.tag || announcement.targetTeam) {
+                  @if (announcement.tag || announcement.targetTeamId) {
                     <div class="tags-row">
                       @if (announcement.tag) {
                         <span class="tag-badge global">{{ announcement.tag }}</span>
                       }
-                      @if (announcement.targetTeam) {
-                        <span class="tag-badge targeted">→ {{ announcement.targetTeam }}</span>
+                      @if (announcement.targetTeamId) {
+                        <span class="tag-badge targeted">→ {{ announcement.targetTeamName }}</span>
                       }
                     </div>
                   }
@@ -191,9 +176,9 @@
 
                   <div class="time-stamp">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    {{ formatTime(announcement.sentAt) }}
+                    {{ formatTime(announcement.createdAt) }}
                     <span class="dot">•</span>
-                    <span>Sent by {{ announcement.sentBy }}</span>
+                    <span>Sent by {{ announcement.senderName }}</span>
                   </div>
                 </div>
               </div>
@@ -204,7 +189,6 @@
     </div>
   }
 
-  <!-- Reply Modal Overlay -->
   @if (replyModalOpen && replyingToRequest) {
     <div class="modal-overlay fade-in">
       <div class="modal-content scale-in">
