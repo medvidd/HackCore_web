@@ -1,15 +1,15 @@
-import { Component, OnInit, OnDestroy, computed, signal, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, signal, inject, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-// Сервіси
-import {  JudgingService, JudgingCriterionDto, JudgeInfoDto, LeaderboardTeamDto, ScoreDto } from '../../../services/judging.service';
+import { JudgingService, JudgingCriterionDto, JudgeInfoDto, LeaderboardTeamDto, ScoreDto } from '../../../services/judging.service';
 import { TracksScheduleService, TrackDto } from '../../../services/tracks-schedule.service';
 import { TeamManagementService, TeamSummaryDto } from '../../../services/team-management.service';
 import { SignalrService } from '../../../services/signalr.service';
 import { AuthService } from '../../../services/auth.service';
+import { HackathonService } from '../../../services/hackathon.service';
 
 @Component({
   selector: 'app-judging',
@@ -19,47 +19,42 @@ import { AuthService } from '../../../services/auth.service';
   styleUrls: ['./judging.component.scss']
 })
 export class JudgingComponent implements OnInit, OnDestroy {
-  // Ін'єкції сервісів
   private route = inject(ActivatedRoute);
   private judgingService = inject(JudgingService);
   private tracksService = inject(TracksScheduleService);
   private teamService = inject(TeamManagementService);
   private signalR = inject(SignalrService);
   private authService = inject(AuthService);
+  private hackathonService = inject(HackathonService);
+  private zone = inject(NgZone); // ДОДАНО для SignalR
 
   hackathonId: string = '';
 
-  // TODO: Отримувати реальну роль користувача з HackathonService
-  isAdmin = true;
+  isAdmin = false;
+  isManager = false;
   currentUserId: string = '';
 
-  // Стан UI
   activeTab = signal<'evaluate' | 'leaderboard' | 'criteria'>('evaluate');
   selectedTrackId = signal<string | null>(null);
   selectedTeamId = signal<string | null>(null);
-  viewJudgeId = signal<string | null>(null); // null = "Current Judge" (Я)
+  viewJudgeId = signal<string | null>(null);
 
-  isSystemInitialized = signal<boolean>(true); // Припустимо, що система завжди ініціалізована
-  isModifierModalOpen = signal<boolean>(false);
+  isSystemInitialized = signal<boolean>(false);
 
-  // Дані з бекенду (Signals)
   tracks = signal<TrackDto[]>([]);
   teams = signal<TeamSummaryDto[]>([]);
   criteria = signal<JudgingCriterionDto[]>([]);
-  judges = signal<JudgeInfoDto[]>([]);
+  activeOtherJudges = signal<JudgeInfoDto[]>([]);
   leaderboardData = signal<LeaderboardTeamDto[]>([]);
 
-  // Локальний стан для оцінювання поточної команди
   currentEvaluationScores = signal<ScoreDto[]>([]);
   currentFeedback = signal<string>('');
 
-  // Форми
+  themeColor: string = '#00FF66';
+
   newCriterion = { name: '', maxScore: 10 };
-  newModifier = { teamId: '', type: 'penalty' as 'bonus' | 'penalty', amount: 0, reason: '' };
 
   private subs: Subscription = new Subscription();
-
-  // ─── ОБЧИСЛЮВАЛЬНІ ВЛАСТИВОСТІ (COMPUTED) ──────────────────────────
 
   teamsInSelectedTrack = computed(() =>
     this.teams().filter(t => t.trackName === this.tracks().find(tr => tr.id === this.selectedTrackId())?.name)
@@ -78,22 +73,32 @@ export class JudgingComponent implements OnInit, OnDestroy {
   );
 
   ngOnInit() {
-    this.hackathonId = this.route.snapshot.paramMap.get('id') || '';
+    this.hackathonId = this.route.snapshot.paramMap.get('id') ||
+      this.route.parent?.snapshot.paramMap.get('id') || '';
 
-    // Отримуємо ID поточного користувача
-    this.authService.getMyProfile().subscribe(profile => {
-      this.currentUserId = profile.id;
+    if (!this.hackathonId) return;
+
+    this.authService.getMyProfile().subscribe({
+      next: (profile: any) => this.currentUserId = profile.id
     });
 
     this.loadInitialData();
 
-    // Підписки SignalR для ріал-тайм оновлень
+    // Загортаємо підписки SignalR в NgZone для миттєвого оновлення Angular Signals
     this.subs.add(
-      this.signalR.criteriaUpdated$.subscribe(() => this.loadCriteria())
+      this.signalR.criteriaUpdated$.subscribe(() => {
+        this.zone.run(() => this.loadCriteria());
+      })
     );
     this.subs.add(
       this.signalR.leaderboardUpdated$.subscribe(() => {
-        if (this.activeTab() === 'leaderboard') this.loadLeaderboard();
+        this.zone.run(() => {
+          if (this.activeTab() === 'leaderboard') this.loadLeaderboard();
+          // Оновлюємо також поточні перегляди балів, якщо ми переглядаємо когось
+          if (this.viewJudgeId() !== null && this.selectedTeamId()) {
+            this.selectTeam(this.selectedTeamId()!);
+          }
+        });
       })
     );
   }
@@ -102,78 +107,93 @@ export class JudgingComponent implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
-  // ─── ЗАВАНТАЖЕННЯ ДАНИХ ───────────────────────────────────────────
-
   loadInitialData() {
-    // Завантажуємо треки
-    this.tracksService.getTracks(this.hackathonId).subscribe(res => {
-      this.tracks.set(res);
-      if (res.length > 0) this.selectedTrackId.set(res[0].id);
+    (this.hackathonService as any).getHackathonDetails(this.hackathonId).subscribe({
+      next: (hackathon: any) => {
+        this.isAdmin = hackathon.userRole === 'Admin';
+        this.isManager = hackathon.userRole === 'Manager';
+        this.themeColor = hackathon.themeColorHex || '#00FF66';
+
+        if (this.isAdmin || this.isManager) {
+          this.loadJudges();
+        }
+      }
     });
 
-    // Завантажуємо команди (фільтруємо тільки ті, що не rejected/pending, наприклад)
-    this.teamService.getPeopleAndTeams(this.hackathonId).subscribe(res => {
-      this.teams.set(res.teams);
-      if (res.teams.length > 0) this.newModifier.teamId = res.teams[0].id;
+    this.tracksService.getTracks(this.hackathonId).subscribe({
+      next: (res: any) => {
+        this.tracks.set(res);
+        this.selectedTrackId.set(null);
+      }
+    });
+
+    this.teamService.getPeopleAndTeams(this.hackathonId).subscribe({
+      next: (res: any) => {
+        this.teams.set(res.teams);
+      }
     });
 
     this.loadCriteria();
-    this.loadJudges();
   }
 
   loadCriteria() {
-    this.judgingService.getCriteria(this.hackathonId).subscribe(res => {
-      this.criteria.set(res);
+    this.judgingService.getCriteria(this.hackathonId).subscribe({
+      next: (res: any) => this.criteria.set(res)
     });
   }
 
   loadJudges() {
-    if (this.isAdmin) {
-      this.judgingService.getJudges(this.hackathonId).subscribe(res => {
-        this.judges.set(res);
-      });
-    }
-  }
+    this.judgingService.getJudges(this.hackathonId).subscribe({
+      next: (res: any) => {
+        // Перевіряємо, чи є МИ в списку активних суддів (чи ми вже оцінювали)
+        const amIActive = res.some((j: any) => j.judgeId === this.currentUserId);
+        if (amIActive) {
+          this.isSystemInitialized.set(true);
+        }
 
-  loadLeaderboard() {
-    // Якщо вибрано трек - фільтруємо, інакше вантажимо загальний
-    this.judgingService.getLeaderboard(this.hackathonId, this.selectedTrackId()).subscribe(res => {
-      this.leaderboardData.set(res);
+        // Для випадного списку зберігаємо ТІЛЬКИ ІНШИХ суддів
+        const others = res.filter((j: any) => j.judgeId !== this.currentUserId);
+        this.activeOtherJudges.set(others);
+      }
     });
   }
 
-  // Перемикання табів
-  switchTab(tab: 'evaluate' | 'leaderboard' | 'criteria') {
-    this.activeTab.set(tab);
-    if (tab === 'leaderboard') {
-      this.loadLeaderboard();
-    }
+  loadLeaderboard() {
+    this.judgingService.getLeaderboard(this.hackathonId, this.selectedTrackId()).subscribe({
+      next: (res: any) => this.leaderboardData.set(res)
+    });
   }
 
-  // При виборі треку скидаємо команду і оновлюємо лідерборд (якщо ми на тій вкладці)
-  onTrackChange(trackId: string) {
+  switchTab(tab: 'evaluate' | 'leaderboard' | 'criteria') {
+    this.activeTab.set(tab);
+    if (tab === 'leaderboard') this.loadLeaderboard();
+  }
+
+  onTrackChange(trackId: string | null) {
     this.selectedTrackId.set(trackId);
     this.selectedTeamId.set(null);
+
     if (this.activeTab() === 'leaderboard') {
       this.loadLeaderboard();
     }
   }
 
-  // ─── ЛОГІКА ОЦІНЮВАННЯ ────────────────────────────────────────────
-
   selectTeam(teamId: string) {
     this.selectedTeamId.set(teamId);
-    const judgeToView = this.viewJudgeId(); // null = я, інакше = ID іншого судді
+    const judgeToView = this.viewJudgeId();
 
-    this.judgingService.getTeamEvaluation(this.hackathonId, teamId, judgeToView).subscribe(res => {
-      this.currentEvaluationScores.set(res.scores || []);
-      this.currentFeedback.set(res.feedback || '');
+    this.judgingService.getTeamEvaluation(this.hackathonId, teamId, judgeToView).subscribe({
+      next: (res: any) => {
+        this.currentEvaluationScores.set(res.scores || []);
+        this.currentFeedback.set(res.feedback || '');
+      }
     });
   }
 
   onJudgeViewChange(judgeId: string | null) {
-    this.viewJudgeId.set(judgeId);
-    // Якщо команда вже вибрана, перезавантажуємо її оцінки для нового судді
+    const actualJudgeId = judgeId === 'null' ? null : judgeId;
+    this.viewJudgeId.set(actualJudgeId);
+
     if (this.selectedTeamId()) {
       this.selectTeam(this.selectedTeamId()!);
     }
@@ -185,7 +205,6 @@ export class JudgingComponent implements OnInit, OnDestroy {
   }
 
   updateScoreValue(criterionId: string, value: string | number) {
-    // Блокуємо зміну, якщо ми переглядаємо чужу таблицю
     if (this.viewJudgeId() !== null) return;
 
     const numValue = typeof value === 'string' ? parseFloat(value) : value;
@@ -218,14 +237,13 @@ export class JudgingComponent implements OnInit, OnDestroy {
 
     this.judgingService.saveTeamEvaluation(this.hackathonId, payload).subscribe({
       next: () => {
-        console.log('Evaluation saved');
-        this.selectedTeamId.set(null); // Закриваємо форму після збереження
-      },
-      error: (err) => console.error('Failed to save evaluation', err)
+        // Якщо система не була ініціалізована, після збереження першого балу - ініціалізуємо
+        if (!this.isSystemInitialized()) {
+          this.isSystemInitialized.set(true);
+        }
+      }
     });
   }
-
-  // ─── ЛОГІКА КРИТЕРІЇВ ─────────────────────────────────────────────
 
   addCriterion() {
     if (!this.newCriterion.name || !this.selectedTrackId()) return;
@@ -236,25 +254,18 @@ export class JudgingComponent implements OnInit, OnDestroy {
       maxPoints: this.newCriterion.maxScore
     };
 
-    this.judgingService.createCriterion(this.hackathonId, payload).subscribe(() => {
-      this.newCriterion.name = '';
-      this.newCriterion.maxScore = 10;
-      this.loadCriteria(); // Оновлюємо список
+    this.judgingService.createCriterion(this.hackathonId, payload).subscribe({
+      next: () => {
+        this.newCriterion.name = '';
+        this.newCriterion.maxScore = 10;
+        this.loadCriteria();
+      }
     });
   }
 
   deleteCriterion(id: string) {
-    this.judgingService.deleteCriterion(this.hackathonId, id).subscribe(() => {
-      this.loadCriteria();
+    this.judgingService.deleteCriterion(this.hackathonId, id).subscribe({
+      next: () => this.loadCriteria()
     });
-  }
-
-  // ─── ЛОГІКА МОДИФІКАТОРІВ (Бонуси/Штрафи) ──────────────────────────
-
-  applyModifier() {
-    // В поточній реалізації БД ми відмовилися від ScoreModifiers.
-    // Але якщо ви повернете цю логіку на бекенді, тут буде HTTP POST запит.
-    console.log('Apply modifier logic called', this.newModifier);
-    this.isModifierModalOpen.set(false);
   }
 }

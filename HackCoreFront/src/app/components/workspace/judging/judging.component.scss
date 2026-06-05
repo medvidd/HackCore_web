@@ -1,12 +1,29 @@
-// Локальні змінні на випадок, якщо глобальні недоступні.
+// Локальні змінні
 $bg-main: var(--dark-bg, #0D0D12);
 $bg-panel: var(--dark-card, #1A1A24);
 $text-white: #FFFFFF;
 $text-gray: var(--gray-text, #8B92A5);
-$accent-green: var(--neon-green, #00FF66);
 $accent-red: #FF3366;
 $border-color: var(--border-color, rgba(139, 146, 165, 0.20));
 $border-light: rgba(139, 146, 165, 0.30);
+
+// Міксини для динамічної теми
+@mixin theme-text { color: var(--theme-color, #00FF66); }
+@mixin theme-bg { background: var(--theme-color, #00FF66); }
+@mixin theme-border { border-color: var(--theme-color, #00FF66); }
+
+@mixin theme-bg-transparent {
+  background: color-mix(in srgb, var(--theme-color, #00FF66) 10%, transparent);
+}
+@mixin theme-border-transparent {
+  border-color: color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent);
+}
+@mixin theme-shadow($opacity: 30%) {
+  box-shadow: 0px 0px 15px color-mix(in srgb, var(--theme-color, #00FF66) $opacity, transparent);
+}
+@mixin theme-text-shadow($opacity: 40%) {
+  text-shadow: 0px 0px 16px color-mix(in srgb, var(--theme-color, #00FF66) $opacity, transparent);
+}
 
 // Глобальний скидання box-sizing у межах компонента
 .hackcore-judging {
@@ -25,8 +42,14 @@ $border-light: rgba(139, 146, 165, 0.30);
 .text-white { color: $text-white; }
 .text-red { color: $accent-red; }
 .font-bold { font-weight: 700; }
-.text-green { color: $accent-green; text-shadow: 0px 0px 16px rgba(0, 255, 102, 0.40); }
-.text-red { color: $accent-red; text-shadow: 0px 0px 16px rgba(255, 51, 102, 0.40); }
+.text-theme {
+  @include theme-text;
+  @include theme-text-shadow(40%);
+}
+.text-red-glow {
+  color: $accent-red;
+  text-shadow: 0px 0px 16px rgba(255, 51, 102, 0.40);
+}
 
 // --- TABS ---
 .tabs-header {
@@ -52,11 +75,11 @@ $border-light: rgba(139, 146, 165, 0.30);
 
     &.admin-tab { margin-left: auto; }
 
-    &.active-green {
-      background: $accent-green;
+    &.active-theme {
+      @include theme-bg;
       color: $bg-main;
       font-weight: 700;
-      box-shadow: 0px 0px 15px rgba(0, 229, 255, 0.30);
+      @include theme-shadow(30%);
       border-color: transparent;
     }
 
@@ -81,7 +104,7 @@ $border-light: rgba(139, 146, 165, 0.30);
   padding: 0 16px;
   font-family: var(--font-main, 'Inter', sans-serif);
 
-  &:focus { outline: none; border-color: $accent-green; }
+  &:focus { outline: none; @include theme-border; }
   &::placeholder { color: rgba(139, 146, 165, 0.5); }
 }
 
@@ -116,7 +139,7 @@ $border-light: rgba(139, 146, 165, 0.30);
   appearance: none;
   cursor: pointer;
 
-  &:focus { outline: none; border-color: $accent-green; }
+  &:focus { outline: none; @include theme-border; }
   &.disabled {
     cursor: not-allowed;
     color: $text-gray;
@@ -124,8 +147,8 @@ $border-light: rgba(139, 146, 165, 0.30);
   }
 }
 
-.btn-green, .btn-green-large {
-  background: $accent-green;
+.btn-theme, .btn-theme-large {
+  @include theme-bg;
   color: $bg-main;
   border: none;
   border-radius: 4px;
@@ -139,10 +162,10 @@ $border-light: rgba(139, 146, 165, 0.30);
   align-items: center;
   justify-content: center;
 
-  &:hover { box-shadow: 0px 0px 10px rgba(0, 255, 102, 0.40); }
+  &:hover { @include theme-shadow(40%); }
 }
 
-.btn-green-large {
+.btn-theme-large {
   padding: 0 32px;
   height: 48px;
   border-radius: 8px;
@@ -189,7 +212,7 @@ $border-light: rgba(139, 146, 165, 0.30);
 .initialization-box {
   background: $bg-panel;
   border-radius: 12px;
-  border: 1px solid rgba(0, 229, 255, 0.30);
+  @include theme-border-transparent;
   height: 400px;
   display: flex;
   flex-direction: column;
@@ -198,6 +221,9 @@ $border-light: rgba(139, 146, 165, 0.30);
   text-align: center;
   gap: 16px;
 
+  .init-icon {
+    svg { stroke: var(--theme-color, #00FF66); }
+  }
   h2 { color: $text-white; font-family: var(--font-orbitron, 'Orbitron', monospace); font-size: 24px; margin: 0;}
   p { font-size: 14px; max-width: 450px; line-height: 20px;}
 }
@@ -226,12 +252,13 @@ $border-light: rgba(139, 146, 165, 0.30);
       margin-bottom: 8px;
       cursor: pointer;
       font-family: var(--font-space-mono, 'Space Mono', monospace);
+      transition: all 0.2s ease;
 
       &.active {
-        background: rgba(0, 229, 255, 0.10);
-        border-color: #00FF66;
+        @include theme-bg-transparent;
+        @include theme-border;
+        @include theme-shadow(20%);
         color: $text-white;
-        box-shadow: 0px 0px 15px rgba(0, 229, 255, 0.20);
       }
     }
   }
@@ -239,8 +266,8 @@ $border-light: rgba(139, 146, 165, 0.30);
   .main-scoring {
     flex: 1;
     background: $bg-panel;
-    border: 1px solid rgba(0, 229, 255, 0.20);
-    box-shadow: 0px 0px 20px rgba(0, 229, 255, 0.05);
+    @include theme-border-transparent;
+    @include theme-shadow(5%);
     border-radius: 12px;
     padding: 24px;
     min-height: 500px;
@@ -273,8 +300,8 @@ $border-light: rgba(139, 146, 165, 0.30);
       margin-bottom: 24px;
 
       .team-name {
-        color: $accent-green;
-        text-shadow: 0px 0px 16px rgba(0, 255, 102, 0.50);
+        @include theme-text;
+        @include theme-text-shadow(50%);
         margin-left: 8px;
       }
     }
@@ -299,15 +326,16 @@ $border-light: rgba(139, 146, 165, 0.30);
           border-radius: 4px;
           display: flex;
           align-items: center;
+          width: 130px;
           height: 32px;
 
           .score-input {
             background: transparent; border: none; color: $text-white;
-            width: 50px; padding: 0 8px; text-align: center; height: 100%;
+            width: 70px; padding: 0 8px; text-align: center; height: 100%;
             font-family: var(--font-space-mono, 'Space Mono', monospace);
             &:focus { outline: none; }
           }
-          .max-score { padding-right: 8px; font-size: 12px; }
+          .max-score { padding-right: 8px; font-size: 12px; color: $text-gray; }
         }
       }
     }
@@ -325,7 +353,7 @@ $border-light: rgba(139, 146, 165, 0.30);
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: $accent-green;
+    @include theme-bg;
     cursor: pointer;
   }
 }
@@ -343,13 +371,14 @@ $border-light: rgba(139, 146, 165, 0.30);
     font-family: var(--font-space-mono, 'Space Mono', monospace);
     min-height: 85px;
     resize: none;
-    &:focus { outline: none; border-color: $accent-green; }
+    &:focus { outline: none; @include theme-border; }
     &::placeholder { color: rgba(255, 255, 255, 0.30); }
   }
 }
 
 .save-actions {
   display: flex; justify-content: flex-end; margin-top: 16px;
+  .save-btn { display: flex; align-items: center; justify-content: center; }
 }
 
 // --- CRITERIA TAB ---
@@ -386,19 +415,23 @@ $border-light: rgba(139, 146, 165, 0.30);
       border-radius: 4px;
       cursor: pointer;
       height: 28px;
+      transition: all 0.2s;
+
       &.active {
-        background: $accent-green;
+        @include theme-bg;
         color: $bg-main;
         font-weight: 700;
-        box-shadow: 0px 0px 10px rgba(0, 255, 102, 0.40);
+        @include theme-shadow(40%);
       }
     }
   }
 
   .add-criterion-bar {
     background: $bg-main;
-    border: 1px solid rgba(0, 255, 102, 0.20);
+    @include theme-border-transparent;
     border-radius: 8px;
+    border-width: 1px;
+    border-style: solid;
     padding: 16px;
     display: flex;
     gap: 16px;
@@ -420,7 +453,7 @@ $border-light: rgba(139, 146, 165, 0.30);
         color: $text-white;
         border-radius: 4px;
         font-family: var(--font-main, 'Inter', sans-serif);
-        &:focus { outline: none; border-color: $accent-green; }
+        &:focus { outline: none; @include theme-border; }
       }
     }
 
@@ -451,14 +484,16 @@ $border-light: rgba(139, 146, 165, 0.30);
       .crit-actions {
         display: flex; gap: 16px; align-items: center;
         .max-badge {
-          background: rgba(0, 255, 102, 0.10);
-          border: 1px solid rgba(0, 255, 102, 0.20);
-          color: $accent-green;
+          @include theme-bg-transparent;
+          @include theme-border-transparent;
+          @include theme-text;
+          border-width: 1px;
+          border-style: solid;
           font-size: 12px;
           padding: 4px 12px;
           border-radius: 4px;
         }
-        .btn-delete { background: transparent; border: none; cursor: pointer; opacity: 0.8; display: flex; align-items: center; justify-content: center; &:hover{opacity:1;} }
+        .btn-delete { background: transparent; border: none; cursor: pointer; opacity: 0.8; display: flex; align-items: center; justify-content: center; transition: 0.2s; &:hover{opacity:1; transform: scale(1.1);} }
       }
     }
   }
@@ -469,15 +504,6 @@ $border-light: rgba(139, 146, 165, 0.30);
   display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;
   .main-title { color: $text-white; font-family: var(--font-orbitron, 'Orbitron', monospace); font-size: 20px; font-weight: 700; margin-bottom: 4px;}
   .sub-title { font-size: 12px; }
-
-  .btn-outline-red {
-    background: rgba(255, 51, 102, 0.10);
-    border: 1px solid rgba(255, 51, 102, 0.30);
-    color: $accent-red;
-    font-family: var(--font-space-mono, 'Space Mono', monospace); font-weight: 700; font-size: 12px;
-    padding: 0 16px; height: 34px; border-radius: 4px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-  }
 }
 
 .leaderboard-table-container {
@@ -498,16 +524,12 @@ $border-light: rgba(139, 146, 165, 0.30);
     .col-total { color: $text-white; font-weight: 700; }
   }
   .table-row {
+    transition: background 0.2s ease;
     &:hover { background: rgba(139, 146, 165, 0.05); }
     .gold-trophy { filter: drop-shadow(0px 0px 8px rgba(255, 215, 0, 0.60)); display: flex; }
     .track-badge {
       background: $bg-main; border: 1px solid $border-color; border-radius: 4px;
       font-size: 12px; padding: 4px 8px;
-    }
-    .mod-badge {
-      font-size: 10px; padding: 2px 8px; border-radius: 4px; border: 1px solid;
-      &.penalty { background: rgba(255, 51, 102, 0.10); color: $accent-red; border-color: rgba(255, 51, 102, 0.20); }
-      &.bonus { background: rgba(0, 255, 102, 0.10); color: $accent-green; border-color: rgba(0, 255, 102, 0.20); }
     }
     .total-score { font-family: var(--font-orbitron, 'Orbitron', monospace); font-size: 20px; font-weight: 700; }
   }
@@ -517,40 +539,5 @@ $border-light: rgba(139, 146, 165, 0.30);
   .col-team { width: 250px; }
   .col-track { flex: 1; }
   .col-avg { width: 120px; text-align: center; }
-  .col-mods { width: 120px; text-align: center; }
   .col-total { width: 100px; text-align: right; }
-}
-
-// --- MODAL ---
-.modal-overlay {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000;
-
-  .modal-box {
-    background: $bg-panel;
-    border: 1px solid rgba(255, 51, 102, 0.50);
-    box-shadow: 0px 0px 40px rgba(255, 51, 102, 0.15);
-    border-radius: 12px;
-    width: 100%;
-    max-width: 450px;
-    padding: 32px;
-
-    .modal-title { color: $text-white; font-family: var(--font-orbitron, 'Orbitron', monospace); font-size: 20px; font-weight: 700; margin-bottom: 24px; }
-
-    .modal-form {
-      display: flex; flex-direction: column; gap: 16px;
-      .form-group {
-        display: flex; flex-direction: column; gap: 8px; width: 100%;
-        label { font-size: 12px; margin: 0; line-height: 1;}
-      }
-      .form-row { display: flex; gap: 16px; width: 100%; .flex-1 { flex: 1; min-width: 0; } }
-    }
-
-    .modal-actions {
-      display: flex; gap: 12px; margin-top: 32px;
-      button { flex: 1; height: 42px; border-radius: 4px; font-family: var(--font-space-mono, 'Space Mono', monospace); cursor: pointer; border: none;}
-      .btn-cancel { background: $bg-main; border: 1px solid $border-light; color: $text-white; }
-      .btn-apply { background: $accent-red; color: $text-white; font-weight: 700; &:disabled{opacity: 0.5;} }
-    }
-  }
 }
