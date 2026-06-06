@@ -139,8 +139,9 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         document.documentElement.style.setProperty('--text-on-theme', textOnTheme);
 
         this.userRole = detail.displayRole === 'Organizer' ? 'organizer' : 'participant';
-        if (this.userRole === 'organizer') {
-          this.helpDeskService.fetchRequests(id).subscribe();
+        if (this.userRole === 'organizer' && this.hackathonId) {
+          this.signalRService.joinOrganizerGroup(this.hackathonId);
+          this.helpDeskService.fetchRequests(this.hackathonId).subscribe();
         }
         },
       error: (err) => {

@@ -14,5 +14,15 @@ namespace HackCoreBack.Hubs
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"hackathon-{hackathonId}");
         }
+
+        public async Task JoinOrganizerGroup(string hackathonId)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, $"hackathon-{hackathonId}-organizers");
+        }
+
+        public async Task LeaveOrganizerGroup(string hackathonId)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"hackathon-{hackathonId}-organizers");
+        }
     }
 }

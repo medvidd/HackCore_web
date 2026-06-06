@@ -1,4 +1,4 @@
-<div class="help-desk-container">
+<div class="help-desk-container" [style.--theme-color]="themeColor">
 
   <div class="tabs-header">
     <button class="tab-btn" [class.active]="activeTab === 'requests'" (click)="activeTab = 'requests'">
@@ -18,7 +18,7 @@
         <button class="filter-btn" [class.active]="requestFilter === 'active'" (click)="requestFilter = 'active'">
           Active ({{ openRequestsCount }})
         </button>
-        <button class="filter-btn" [class.active]="requestFilter === 'resolved'" (click)="requestFilter = 'resolved'">
+        <button class="filter-btn filter-resolved" [class.active]="requestFilter === 'resolved'" (click)="requestFilter = 'resolved'">
           Resolved ({{ requests.length - openRequestsCount }})
         </button>
       </div>
@@ -57,7 +57,7 @@
                     <p class="request-message">{{ request.message }}</p>
                     <div class="time-stamp">
                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                      {{ formatTime(request.createdAt) }}
+                      Requested {{ formatTime(request.createdAt) }}
                     </div>
                   </div>
 
@@ -108,7 +108,7 @@
           <div class="form-group">
             <label>Send To</label>
             <div class="target-selection">
-              <button class="target-btn" [class.active]="targetTeamId === null" (click)="targetTeamId = null">
+              <button class="target-btn btn-all-teams" [class.active]="targetTeamId === null" (click)="targetTeamId = null">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 All Teams
               </button>

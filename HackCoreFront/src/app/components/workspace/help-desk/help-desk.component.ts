@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { HelpDeskService, HelpRequestDto, AnnouncementDto } from '../../../services/help-desk.service';
 import { TeamManagementService, TeamSummaryDto } from '../../../services/team-management.service';
+import { HackathonService } from '../../../services/hackathon.service';
 
 @Component({
   selector: 'app-help-desk',
@@ -15,6 +16,7 @@ import { TeamManagementService, TeamSummaryDto } from '../../../services/team-ma
 })
 export class HelpDeskComponent implements OnInit, OnDestroy {
   hackathonId: string = '';
+  themeColor: string = '#00FF66'; // Значення за замовчуванням
   activeTab: 'requests' | 'announcements' = 'requests';
   requestFilter: 'active' | 'resolved' = 'active';
 
@@ -38,7 +40,8 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private helpDeskService: HelpDeskService,
-    private teamService: TeamManagementService
+    private teamService: TeamManagementService,
+    private hackathonService: HackathonService
   ) {}
 
   ngOnInit() {
@@ -63,8 +66,14 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
   loadData() {
     this.helpDeskService.fetchRequests(this.hackathonId).subscribe();
     this.helpDeskService.fetchAnnouncements(this.hackathonId).subscribe();
+
     // Отримуємо список команд для випадаючого списку (targetTeam)
     this.teamService.getPeopleAndTeams(this.hackathonId).subscribe(res => this.teams = res.teams);
+
+    // Отримуємо колір теми з налаштувань Хакатону
+    this.hackathonService.getHackathonDetails(this.hackathonId).subscribe(res => {
+      this.themeColor = res.themeColorHex || '#00FF66';
+    });
   }
 
   ngOnDestroy() {

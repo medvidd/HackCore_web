@@ -147,6 +147,13 @@ export class SignalrService {
 
   // ─── Групи SignalR ────────────────────────────────────────────────────
 
+  public async joinOrganizerGroup(hackathonId: string): Promise<void> {
+    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      await this.hubConnection.invoke('JoinOrganizerGroup', hackathonId);
+      console.log(`Joined SignalR group: hackathon-${hackathonId}-organizers`);
+    }
+  }
+
   public async joinHackathonGroup(hackathonId: string): Promise<void> {
     this.currentHackathonId = hackathonId;
     if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {

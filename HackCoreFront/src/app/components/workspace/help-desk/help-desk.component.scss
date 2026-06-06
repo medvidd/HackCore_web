@@ -8,10 +8,24 @@ $text-gray: #8B92A5;
 $border-subtle: rgba(139, 146, 165, 0.3);
 $border-light: rgba(139, 146, 165, 0.2);
 
-$color-primary: #00FF66;
-$color-primary-dim: rgba(0, 255, 102, 0.1);
-$color-primary-border: rgba(0, 255, 102, 0.3);
+// Theme mixins
+@mixin theme-text { color: var(--theme-color, #00FF66); }
+@mixin theme-bg { background: var(--theme-color, #00FF66); }
+@mixin theme-border { border-color: var(--theme-color, #00FF66); }
 
+@mixin theme-bg-transparent {
+  background: color-mix(in srgb, var(--theme-color, #00FF66) 10%, transparent);
+}
+@mixin theme-border-transparent {
+  border-color: color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent);
+}
+
+// Keep hardcoded success/green for Resolved elements and "All Teams"
+$color-success: #00FF66;
+$color-success-dim: rgba(0, 255, 102, 0.1);
+$color-success-border: rgba(0, 255, 102, 0.3);
+
+// Keep hardcoded blue for Targeted Announcements
 $color-info: #00E5FF;
 $color-info-dim: rgba(0, 229, 255, 0.1);
 $color-info-border: rgba(0, 229, 255, 0.3);
@@ -38,8 +52,13 @@ $color-info-border: rgba(0, 229, 255, 0.3);
 
   &::-webkit-scrollbar { width: 6px; }
   &::-webkit-scrollbar-track { background: rgba(139, 146, 165, 0.1); border-radius: 4px; }
-  &::-webkit-scrollbar-thumb { background: $color-primary-border; border-radius: 4px; }
-  &::-webkit-scrollbar-thumb:hover { background: rgba(0, 255, 102, 0.6); }
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent);
+    border-radius: 4px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--theme-color, #00FF66) 60%, transparent);
+  }
 }
 
 // Animations
@@ -85,11 +104,11 @@ $color-info-border: rgba(0, 229, 255, 0.3);
 
   &:hover {
     color: $text-white;
-    border-color: $color-primary;
+    @include theme-border;
   }
 
   &.active {
-    background: $color-primary;
+    @include theme-bg;
     color: $bg-dark;
     font-weight: 700;
     border-color: transparent;
@@ -122,9 +141,16 @@ $color-info-border: rgba(0, 229, 255, 0.3);
   &:hover { color: $text-white; }
 
   &.active {
-    background: $color-primary;
+    @include theme-bg;
     color: $bg-dark;
     font-weight: 700;
+    border-color: transparent;
+  }
+
+  // Виняток - зелена кнопка Resolved
+  &.filter-resolved.active {
+    background: $color-success;
+    color: $bg-dark;
     border-color: transparent;
   }
 }
@@ -137,8 +163,8 @@ $color-info-border: rgba(0, 229, 255, 0.3);
   padding: 24.8px;
 
   &.form-panel {
-    border-color: $color-primary-border;
-    box-shadow: 0 0 20px rgba(0, 255, 102, 0.05);
+    @include theme-border-transparent;
+    box-shadow: 0 0 20px color-mix(in srgb, var(--theme-color, #00FF66) 5%, transparent);
   }
 }
 
@@ -185,7 +211,7 @@ $color-info-border: rgba(0, 229, 255, 0.3);
   border-left: 4px solid var(--card-color);
 
   &:hover:not(.resolved) {
-    border-left-color: $color-primary;
+    border-left-color: var(--theme-color, #00FF66);
   }
 
   &.resolved {
@@ -195,9 +221,9 @@ $color-info-border: rgba(0, 229, 255, 0.3);
     &:hover { opacity: 1; border-color: rgba(0, 255, 102, 0.4); }
 
     .icon-box {
-      background: $color-primary-dim;
-      border-color: $color-primary-border;
-      color: $color-primary;
+      background: $color-success-dim;
+      border-color: $color-success-border;
+      color: $color-success;
     }
   }
 
@@ -232,7 +258,7 @@ $color-info-border: rgba(0, 229, 255, 0.3);
       font-weight: 700;
       margin: 0;
       cursor: pointer;
-      &:hover { color: $color-primary; }
+      &:hover { @include theme-text; }
     }
 
     .priority-badge {
@@ -278,7 +304,7 @@ $color-info-border: rgba(0, 229, 255, 0.3);
   gap: 12px;
   margin-bottom: 24px;
 
-  .header-icon { color: $color-primary; }
+  .header-icon { @include theme-text; }
   h3 { @include font-orbitron; font-size: 20px; font-weight: 700; margin: 0; }
 }
 
@@ -316,7 +342,7 @@ $color-info-border: rgba(0, 229, 255, 0.3);
   transition: border-color 0.2s;
   box-sizing: border-box;
 
-  &:focus { outline: none; border-color: $color-primary; }
+  &:focus { outline: none; @include theme-border; }
   &::placeholder { color: rgba(139, 146, 165, 0.5); }
 }
 
@@ -353,10 +379,16 @@ textarea.form-input {
     &:hover { color: $text-white; }
 
     &.active {
-      background: $color-primary;
+      @include theme-bg;
       color: $bg-dark;
       font-weight: 700;
       border: none;
+    }
+
+    // Виняток для кнопки All Teams (зелена)
+    &.btn-all-teams.active {
+      background: $color-success;
+      color: $bg-dark;
     }
   }
 
@@ -378,7 +410,7 @@ textarea.form-input {
     align-items: center;
     gap: 8px;
 
-    .highlight { color: $color-primary; font-weight: 700; }
+    .highlight { @include theme-text; font-weight: 700; }
   }
 
   .btn { width: max-content; padding: 0 24px; }
@@ -399,7 +431,7 @@ textarea.form-input {
   gap: 16px;
   transition: border-color 0.2s;
 
-  &:hover { border-color: $color-primary-border; }
+  &:hover { @include theme-border-transparent; }
 
   .icon-box {
     width: 45.6px;
@@ -410,9 +442,11 @@ textarea.form-input {
     justify-content: center;
     flex-shrink: 0;
 
-    background: $color-primary-dim;
-    border: 0.8px solid $color-primary-border;
-    color: $color-primary;
+    @include theme-bg-transparent;
+    @include theme-border-transparent;
+    border-width: 0.8px;
+    border-style: solid;
+    @include theme-text;
   }
 
   &.targeted {
@@ -432,7 +466,13 @@ textarea.form-input {
     font-size: 12px;
     font-weight: 700;
 
-    &.global { background: $color-primary-dim; border: 0.8px solid $color-primary-border; color: $color-primary; }
+    &.global {
+      @include theme-bg-transparent;
+      @include theme-border-transparent;
+      border-width: 0.8px;
+      border-style: solid;
+      @include theme-text;
+    }
     &.targeted { background: $color-info-dim; border: 0.8px solid $color-info-border; color: $color-info; }
   }
 
@@ -470,22 +510,24 @@ textarea.form-input {
     background: $bg-panel;
     border: 0.8px solid $border-subtle;
     color: $text-white;
-    &:hover:not(:disabled) { border-color: $color-primary; }
+    &:hover:not(:disabled) { @include theme-border; }
   }
 
   &.btn-primary {
-    background: $color-primary;
+    @include theme-bg;
     color: $bg-dark;
     font-weight: 700;
     border: none;
-    &:hover:not(:disabled) { box-shadow: 0 0 15px rgba(0, 255, 102, 0.4); }
+    &:hover:not(:disabled) {
+      box-shadow: 0 0 15px color-mix(in srgb, var(--theme-color, #00FF66) 40%, transparent);
+    }
   }
 
   &.btn-outline {
     background: $bg-panel;
     border: 0.8px solid $border-subtle;
     color: $text-gray;
-    &:hover:not(:disabled) { border-color: $color-primary; color: $text-white; }
+    &:hover:not(:disabled) { @include theme-border; color: $text-white; }
   }
 }
 
@@ -504,7 +546,9 @@ textarea.form-input {
 
 .modal-content {
   background: $bg-panel;
-  border: 0.8px solid $color-primary-border;
+  @include theme-border-transparent;
+  border-width: 0.8px;
+  border-style: solid;
   border-radius: 12px;
   padding: 32px;
   width: 100%;
