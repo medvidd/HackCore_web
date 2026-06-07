@@ -1,140 +1,147 @@
 <div class="board-wrapper font-space-mono">
 
-  <!-- Tabs Header -->
-  <div class="tabs-header">
-    <div class="tabs-group">
-      <button class="tab-btn" [class.active]="activeTab === 'challenge'" (click)="activeTab = 'challenge'">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-        Challenge Brief
-      </button>
-      <button class="tab-btn" [class.active]="activeTab === 'kanban'" (click)="activeTab = 'kanban'">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-        Kanban Board
-      </button>
-    </div>
+  <!-- Loader -->
+  <div *ngIf="isLoading" class="loading-state text-neon text-center" style="padding: 40px;">
+    Loading Workspace...
   </div>
 
-  <!-- Project Resources -->
-  <div class="resources-panel">
-    <div class="panel-header">
-      <h3>
-        <svg class="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-        <span class="font-orbitron">Project Resources</span>
-      </h3>
-      <button class="edit-btn font-space-mono" [class.saving]="isEditingResources" (click)="toggleEditResources()">
-        @if (isEditingResources) {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-          SAVE
-        } @else {
-          EDIT LINKS
-        }
-      </button>
-    </div>
-
-    <div class="resources-grid">
-      <!-- GitHub -->
-      <div class="resource-item">
-        <label>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
-          GITHUB REPO
-        </label>
-        @if (isEditingResources) {
-          <input type="text" [(ngModel)]="resources.github" class="font-space-mono" placeholder="https://github.com/...">
-        } @else {
-          <a [href]="resources.github || '#'" target="_blank" class="resource-link font-space-mono">
-            <span class="truncate">{{ resources.github || 'Not set' }}</span>
-            <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-          </a>
-        }
-      </div>
-
-      <!-- Figma -->
-      <div class="resource-item">
-        <label>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"></path><path d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"></path><path d="M12 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0z"></path><path d="M5 19.5A3.5 3.5 0 0 1 8.5 16H12v3.5a3.5 3.5 0 1 1-7 0z"></path><path d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"></path></svg>
-          FIGMA DESIGN
-        </label>
-        @if (isEditingResources) {
-          <input type="text" [(ngModel)]="resources.figma" class="font-space-mono" placeholder="https://figma.com/...">
-        } @else {
-          <a [href]="resources.figma || '#'" target="_blank" class="resource-link font-space-mono">
-            <span class="truncate">{{ resources.figma || 'Not set' }}</span>
-            <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-          </a>
-        }
+  <ng-container *ngIf="!isLoading">
+    <!-- Tabs Header -->
+    <div class="tabs-header">
+      <div class="tabs-group">
+        <button class="tab-btn" [class.active]="activeTab === 'challenge'" (click)="activeTab = 'challenge'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+          Challenge Brief
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'kanban'" (click)="activeTab = 'kanban'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+          Kanban Board
+        </button>
       </div>
     </div>
-  </div>
 
-  <!-- Main Content Area -->
-  <div class="content-area">
-
-    <!-- Tab 1: Challenge Brief -->
-    @if (activeTab === 'challenge') {
-      <div class="markdown-panel">
-        <div class="markdown-content" [innerHTML]="parsedBrief"></div>
+    <!-- Project Resources -->
+    <div class="resources-panel">
+      <div class="panel-header">
+        <h3>
+          <svg class="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          <span class="font-orbitron">Project Resources</span>
+        </h3>
+        <button class="edit-btn font-space-mono" [class.saving]="isEditingResources" (click)="toggleEditResources()">
+          @if (isEditingResources) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            SAVE
+          } @else {
+            EDIT LINKS
+          }
+        </button>
       </div>
-    }
 
-    <!-- Tab 2: Kanban Board -->
-    @if (activeTab === 'kanban') {
-      <div class="kanban-board">
+      <div class="resources-grid">
+        <!-- GitHub -->
+        <div class="resource-item">
+          <label>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+            GITHUB REPO
+          </label>
+          @if (isEditingResources) {
+            <input type="text" [(ngModel)]="resources.github" class="font-space-mono" placeholder="https://github.com/...">
+          } @else {
+            <a [href]="resources.github || '#'" target="_blank" class="resource-link font-space-mono">
+              <span class="truncate">{{ resources.github || 'Not set' }}</span>
+              <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </a>
+          }
+        </div>
 
-        <!-- Generate Columns -->
-        @for (col of ['todo', 'in_progress', 'done', 'dropped']; track col) {
-          <div class="kanban-col status-{{ col }}" (dragover)="onDragOver($event)" (drop)="onDrop($any(col))">
+        <!-- Figma -->
+        <div class="resource-item">
+          <label>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"></path><path d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"></path><path d="M12 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0z"></path><path d="M5 19.5A3.5 3.5 0 0 1 8.5 16H12v3.5a3.5 3.5 0 1 1-7 0z"></path><path d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"></path></svg>
+            FIGMA DESIGN
+          </label>
+          @if (isEditingResources) {
+            <input type="text" [(ngModel)]="resources.figma" class="font-space-mono" placeholder="https://figma.com/...">
+          } @else {
+            <a [href]="resources.figma || '#'" target="_blank" class="resource-link font-space-mono">
+              <span class="truncate">{{ resources.figma || 'Not set' }}</span>
+              <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
 
-            <div class="col-header">
-              <h4>{{ col === 'todo' ? 'To Do' : col === 'in_progress' ? 'In Progress' : col === 'done' ? 'Done' : 'Dropped' }}</h4>
-              <span class="badge">{{ getTasksByStatus($any(col)).length }}</span>
-            </div>
+    <!-- Main Content Area -->
+    <div class="content-area">
 
-            <div class="col-body custom-scrollbar">
-              @for (task of getTasksByStatus($any(col)); track task.id) {
-                <div class="task-card" draggable="true" (dragstart)="onDragStart(task.id)">
+      <!-- Tab 1: Challenge Brief -->
+      @if (activeTab === 'challenge') {
+        <div class="markdown-panel">
+          <div class="markdown-content" [innerHTML]="parsedBrief"></div>
+        </div>
+      }
 
-                  <div class="card-header-actions">
-                    <div class="card-title">
-                      <svg class="drag-handle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
-                      <span>{{ task.title }}</span>
+      <!-- Tab 2: Kanban Board -->
+      @if (activeTab === 'kanban') {
+        <div class="kanban-board">
+
+          <!-- Generate Columns -->
+          @for (col of ['todo', 'in_progress', 'done', 'dropped']; track col) {
+            <div class="kanban-col status-{{ col }}" (dragover)="onDragOver($event)" (drop)="onDrop($any(col))">
+
+              <div class="col-header">
+                <h4>{{ col === 'todo' ? 'To Do' : col === 'in_progress' ? 'In Progress' : col === 'done' ? 'Done' : 'Dropped' }}</h4>
+                <span class="badge">{{ getTasksByStatus($any(col)).length }}</span>
+              </div>
+
+              <div class="col-body custom-scrollbar">
+                @for (task of getTasksByStatus($any(col)); track task.id) {
+                  <div class="task-card" draggable="true" (dragstart)="onDragStart(task.id)">
+
+                    <div class="card-header-actions">
+                      <div class="card-title">
+                        <svg class="drag-handle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
+                        <span>{{ task.title }}</span>
+                      </div>
+                      <div class="card-actions">
+                        <button class="action-btn" (click)="openTaskModal($any(col), task)" title="Edit">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                        <button class="action-btn danger-hover" (click)="openDeleteModal(task.id)" title="Delete">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                      </div>
                     </div>
-                    <div class="card-actions">
-                      <button class="action-btn" (click)="openTaskModal($any(col), task)" title="Edit">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                      </button>
-                      <button class="action-btn danger-hover" (click)="openDeleteModal(task.id)" title="Delete">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </button>
-                    </div>
+
+                    @if (task.description) { <p class="card-desc">{{ task.description }}</p> }
+
+                    @if (task.assigneeName) {
+                      <div class="card-footer">
+                        <div class="avatar">{{ task.assigneeName.charAt(0).toUpperCase() }}</div>
+                        <span>{{ task.assigneeName }}</span>
+                      </div>
+                    }
                   </div>
+                }
+              </div>
 
-                  @if (task.description) { <p class="card-desc">{{ task.description }}</p> }
-
-                  @if (task.assignee) {
-                    <div class="card-footer">
-                      <div class="avatar">{{ task.assignee.charAt(0).toUpperCase() }}</div>
-                      <span>{{ task.assignee }}</span>
-                    </div>
-                  }
+              <!-- Add Task button - ONLY in To Do column -->
+              @if (col === 'todo') {
+                <div class="col-footer">
+                  <button class="add-task-btn" (click)="openTaskModal('todo')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    ADD NEW TASK
+                  </button>
                 </div>
               }
+
             </div>
-
-            <!-- Add Task button - ONLY in To Do column -->
-            @if (col === 'todo') {
-              <div class="col-footer">
-                <button class="add-task-btn" (click)="openTaskModal('todo')">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  ADD NEW TASK
-                </button>
-              </div>
-            }
-
-          </div>
-        }
-      </div>
-    }
-  </div>
+          }
+        </div>
+      }
+    </div>
+  </ng-container>
 </div>
 
 <!-- ============================================== -->
@@ -142,12 +149,12 @@
 <!-- ============================================== -->
 <div class="modal-overlay" *ngIf="isTaskModalOpen" (click)="closeTaskModal()">
   <div class="modal-content" (click)="$event.stopPropagation()">
-    <!-- Той самий вміст модалки, що і в попередньому коді -->
+
     <div class="modal-header">
       <div class="title-wrapper">
         <h2 class="font-orbitron">{{ editingTaskId ? 'Edit Task' : 'Add New Task' }}</h2>
       </div>
-      <button class="close-btn" (click)="closeTaskModal()">
+      <button class="close-btn" (click)="closeTaskModal()" [disabled]="isSubmitting">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B92A5" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
     </div>
@@ -175,13 +182,11 @@
         </div>
 
         <div class="form-row double">
-          <div class="form-group">
-            <label class="font-space-mono text-gray">ASSIGNEE</label>
-            <div class="input-wrapper focus-neon">
-              <span class="prompt text-neon">></span>
-              <input type="text" formControlName="assignee" class="form-input font-space-mono" placeholder="e.g. John Doe">
-            </div>
-          </div>
+          <!--
+            Поле Assignee тимчасово приховано.
+            Коли у вас з'явиться ендпоінт для отримання списку команди (GetTeamMembers),
+            замініть це на <select formControlName="assigneeId">...<option [value]="member.id">
+          -->
 
           <div class="form-group">
             <label class="font-space-mono text-gray">STATUS</label>
@@ -200,9 +205,9 @@
     </div>
 
     <div class="modal-footer font-space-mono">
-      <button class="btn-cancel" (click)="closeTaskModal()">Cancel</button>
-      <button class="btn-submit" (click)="saveTask()">
-        {{ editingTaskId ? 'UPDATE TASK' : 'COMPILE TASK' }}
+      <button class="btn-cancel" (click)="closeTaskModal()" [disabled]="isSubmitting">Cancel</button>
+      <button class="btn-submit" (click)="saveTask()" [disabled]="isSubmitting || taskForm.invalid">
+        {{ isSubmitting ? 'PROCESSING...' : (editingTaskId ? 'UPDATE TASK' : 'COMPILE TASK') }}
       </button>
     </div>
   </div>
@@ -211,7 +216,7 @@
 <!-- ============================================== -->
 <!-- 2. DELETE CONFIRMATION MODAL                   -->
 <!-- ============================================== -->
-<div class="modal-overlay" *ngIf="isDeleteModalOpen" (click)="closeDeleteModal()">
+<div class="modal-overlay" *ngIf="isDeleteModalOpen" (click)="!isSubmitting ? closeDeleteModal() : null">
   <div class="modal-content delete-modal" (click)="$event.stopPropagation()">
     <div class="modal-body danger-zone">
       <div class="danger-icon">
@@ -224,8 +229,10 @@
     </div>
 
     <div class="modal-footer font-space-mono">
-      <button class="btn-cancel-outline" (click)="closeDeleteModal()">CANCEL</button>
-      <button class="btn-danger-solid" (click)="confirmDeleteTask()">CONFIRM PURGE</button>
+      <button class="btn-cancel-outline" (click)="closeDeleteModal()" [disabled]="isSubmitting">CANCEL</button>
+      <button class="btn-danger-solid" (click)="confirmDeleteTask()" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'PURGING...' : 'CONFIRM PURGE' }}
+      </button>
     </div>
   </div>
 </div>

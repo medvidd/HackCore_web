@@ -41,6 +41,12 @@ export class SignalrService {
 
   public participantProfileUpdated$ = new Subject<{ memberId: string; description: string; skills: string[]; phoneNumber?: string }>();
 
+  public workspaceResourcesUpdated$ = new Subject<any>();
+  public workspaceTaskCreated$ = new Subject<any>(); // WorkspaceTaskDto
+  public workspaceTaskUpdated$ = new Subject<{taskId: string, data: any}>();
+  public workspaceTaskDeleted$ = new Subject<string>();
+  public workspaceTasksReordered$ = new Subject<any[]>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -148,6 +154,27 @@ export class SignalrService {
 
     this.hubConnection.on('ParticipantProfileUpdated', (data) => {
       this.participantProfileUpdated$.next(data);
+    });
+
+    // ─── Підписки на події Workspace ───────────────────────────────────
+    this.hubConnection.on('WorkspaceResourcesUpdated', (dto: any) => {
+      this.workspaceResourcesUpdated$.next(dto);
+    });
+
+    this.hubConnection.on('WorkspaceTaskCreated', (taskDto: any) => {
+      this.workspaceTaskCreated$.next(taskDto);
+    });
+
+    this.hubConnection.on('WorkspaceTaskUpdated', (taskId: string, dto: any) => {
+      this.workspaceTaskUpdated$.next({ taskId, data: dto });
+    });
+
+    this.hubConnection.on('WorkspaceTaskDeleted', (taskId: string) => {
+      this.workspaceTaskDeleted$.next(taskId);
+    });
+
+    this.hubConnection.on('WorkspaceTasksReordered', (tasks: any[]) => {
+      this.workspaceTasksReordered$.next(tasks);
     });
   }
 

@@ -1,22 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 
-export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'dropped';
-
-export interface Task {
-  id: number;
-  title: string;
-  description: string;
-  assignee: string;
-  status: TaskStatus;
-}
-
-export interface ProjectResources {
-  github: string;
-  figma: string;
-}
+import { WorkspaceService, WorkspaceBoardDto, WorkspaceTaskDto, ProjectResourcesDto, SaveWorkspaceTaskDto } from '../../../services/workspace.service';
+import { SignalrService } from '../../../services/signalr.service';
 
 @Component({
   selector: 'app-workspace-board',
@@ -25,83 +15,164 @@ export interface ProjectResources {
   templateUrl: './workspace-board.component.html',
   styleUrls: ['./workspace-board.component.scss']
 })
-export class WorkspaceBoardComponent implements OnInit {
+export class WorkspaceBoardComponent implements OnInit, OnDestroy {
+  hackathonId: string = '';
+  teamId: string | null = null;
   activeTab: 'challenge' | 'kanban' = 'challenge';
 
-  // --- Ресурси проєкту ---
+  isLoading = true;
+
+  // --- Стан даних ---
   isEditingResources = false;
-  resources: ProjectResources = {
-    github: 'https://github.com/team-alpha/healthcare-ai',
-    figma: 'https://figma.com/file/abc123'
-  };
+  resources: ProjectResourcesDto = { github: '', figma: '' };
+  tasks: WorkspaceTaskDto[] = [];
+  rawBrief: string = '';
+  parsedBrief: SafeHtml = '';
 
-  // --- Таски ---
-  tasks: Task[] = [
-    { id: 1, title: 'Set up project structure', description: 'Initialize React app and backend API', assignee: 'John', status: 'done' },
-    { id: 2, title: 'Implement symptom checker UI', description: 'Create form for symptom input', assignee: 'Sarah', status: 'done' },
-    { id: 3, title: 'Integrate ML model', description: 'Connect TensorFlow model to backend', assignee: 'Mike', status: 'in_progress' },
-    { id: 4, title: 'Build doctor recommendation algorithm', description: 'Match symptoms to specialists', assignee: 'Alice', status: 'in_progress' },
-    { id: 5, title: 'Design appointment scheduling', description: 'Calendar UI and booking logic', assignee: '', status: 'todo' },
-    { id: 6, title: 'Create health records database schema', description: 'Design and implement database tables', assignee: '', status: 'todo' },
-    { id: 7, title: 'Deploy to production', description: 'Set up CI/CD and cloud hosting', assignee: '', status: 'todo' },
-  ];
-
-  draggedTaskId: number | null = null;
+  // --- Drag & Drop ---
+  draggedTaskId: string | null = null;
 
   // --- Стан Модалок ---
   isTaskModalOpen = false;
   isDeleteModalOpen = false;
-  taskToDeleteId: number | null = null;
-  editingTaskId: number | null = null;
+  taskToDeleteId: string | null = null;
+  editingTaskId: string | null = null;
+  isSubmitting = false;
 
   taskForm!: FormGroup;
+  private subs: Subscription[] = [];
 
-  // --- Markdown (Мокові дані) ---
-  rawBrief = `# Main Challenge: Healthcare AI Assistant
-
-## Mission
-Build an AI-powered healthcare assistant that helps patients understand their symptoms and find appropriate care.
-
-## Core Features
-1. Symptom checker with ML-based analysis
-2. Doctor/clinic recommendation system
-3. Appointment scheduling interface
-
-Good luck! 🚀`;
-
-  parsedBrief: SafeHtml = '';
-
-  constructor(private sanitizer: DomSanitizer, private fb: FormBuilder) {
+  constructor(
+    private sanitizer: DomSanitizer,
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
+    private workspaceService: WorkspaceService,
+    private signalR: SignalrService
+  ) {
     this.initForm();
   }
 
   ngOnInit() {
-    this.parsedBrief = this.parseMarkdown(this.rawBrief);
+    // Отримуємо hackathonId з URL
+    this.route.parent?.paramMap.subscribe(params => {
+      const id = params.get('id');
+      if (id) {
+        this.hackathonId = id;
+        this.loadBoardData();
+      }
+    });
+
+    this.setupSignalRListeners();
+  }
+
+  ngOnDestroy() {
+    this.subs.forEach(s => s.unsubscribe());
+    if (this.teamId) {
+      this.signalR.leaveTeamGroup(this.teamId);
+    }
   }
 
   private initForm() {
     this.taskForm = this.fb.group({
       title: ['', [Validators.required, Validators.maxLength(100)]],
-      description: ['', [Validators.maxLength(300)]],
-      assignee: ['', [Validators.maxLength(50)]],
+      description: ['', [Validators.maxLength(2000)]],
+      // Assignee поки що не додаємо в форму, оскільки бекенд очікує Guid,
+      // а в нас немає випадаючого списку юзерів. Додасте пізніше!
       status: ['todo', Validators.required]
     });
   }
 
-  // --- Управління ресурсами ---
+  // ==========================================
+  // DATA LOADING & SIGNALR
+  // ==========================================
+
+  private loadBoardData() {
+    this.isLoading = true;
+    this.workspaceService.getWorkspaceBoard(this.hackathonId).subscribe({
+      next: (data: WorkspaceBoardDto) => {
+        this.rawBrief = data.mainTaskGuidelines || 'No guidelines provided for this track yet.';
+        this.parsedBrief = this.parseMarkdown(this.rawBrief);
+
+        this.resources = data.resources || { github: '', figma: '' };
+        this.tasks = data.tasks || [];
+
+        // Підключаємося до групи команди в SignalR (якщо бекенд повертає teamId)
+        if ((data as any).teamId) {
+          this.teamId = (data as any).teamId;
+          this.signalR.joinTeamGroup(this.teamId!);
+        }
+
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Failed to load workspace', err);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  private setupSignalRListeners() {
+    this.subs.push(
+      this.signalR.workspaceResourcesUpdated$.subscribe(res => {
+        this.resources = res;
+      }),
+      this.signalR.workspaceTaskCreated$.subscribe((newTask: WorkspaceTaskDto) => {
+        this.tasks = [...this.tasks, newTask];
+      }),
+      this.signalR.workspaceTaskUpdated$.subscribe(({taskId, data}) => {
+        const index = this.tasks.findIndex(t => t.id === taskId);
+        if (index !== -1) {
+          this.tasks[index] = { ...this.tasks[index], ...data };
+          this.tasks = [...this.tasks];
+        }
+      }),
+      this.signalR.workspaceTaskDeleted$.subscribe((taskId: string) => {
+        this.tasks = this.tasks.filter(t => t.id !== taskId);
+      }),
+      this.signalR.workspaceTasksReordered$.subscribe((updates: any[]) => {
+        // Оновлюємо позиції від інших користувачів
+        updates.forEach(update => {
+          const task = this.tasks.find(t => t.id === update.taskId);
+          if (task) {
+            task.status = update.status;
+            task.orderIndex = update.orderIndex;
+          }
+        });
+        this.tasks = [...this.tasks];
+      })
+    );
+  }
+
+  // ==========================================
+  // RESOURCES LOGIC
+  // ==========================================
+
   toggleEditResources() {
     if (this.isEditingResources) {
-      console.log('Saved resources:', this.resources);
+      // Режим збереження
+      this.workspaceService.updateResources(this.hackathonId, this.resources).subscribe({
+        next: () => this.isEditingResources = false,
+        error: (err) => {
+          console.error(err);
+          alert('Failed to save links');
+        }
+      });
+    } else {
+      this.isEditingResources = true;
     }
-    this.isEditingResources = !this.isEditingResources;
   }
 
-  // --- Drag & Drop логіка ---
-  getTasksByStatus(status: TaskStatus): Task[] {
-    return this.tasks.filter(t => t.status === status);
+  // ==========================================
+  // DRAG & DROP LOGIC
+  // ==========================================
+
+  getTasksByStatus(status: string): WorkspaceTaskDto[] {
+    return this.tasks
+      .filter(t => t.status === status)
+      .sort((a, b) => a.orderIndex - b.orderIndex);
   }
 
-  onDragStart(taskId: number) {
+  onDragStart(taskId: string) {
     this.draggedTaskId = taskId;
   }
 
@@ -109,24 +180,44 @@ Good luck! 🚀`;
     event.preventDefault();
   }
 
-  onDrop(status: TaskStatus) {
-    if (this.draggedTaskId === null) return;
-    const taskIndex = this.tasks.findIndex(t => t.id === this.draggedTaskId);
-    if (taskIndex !== -1) {
-      this.tasks[taskIndex].status = status;
-      this.tasks = [...this.tasks];
-    }
+  onDrop(status: string) {
+    if (!this.draggedTaskId) return;
+
+    const task = this.tasks.find(t => t.id === this.draggedTaskId);
+    if (!task || task.status === status) return; // Якщо кинули в ту саму колонку
+
+    // ОПТИМІСТИЧНИЙ UI: Змінюємо статус локально
+    task.status = status;
+
+    // Рахуємо новий orderIndex (в кінець списку)
+    const colTasks = this.tasks.filter(t => t.status === status);
+    const maxOrder = colTasks.length > 0 ? Math.max(...colTasks.map(t => t.orderIndex)) : -1;
+    task.orderIndex = maxOrder + 1;
+
+    this.tasks = [...this.tasks]; // Trigger UI Update
+
+    // Відправляємо на бекенд
+    this.workspaceService.reorderTasks(this.hackathonId, [{
+      taskId: task.id,
+      status: task.status,
+      orderIndex: task.orderIndex
+    }]).subscribe({
+      error: (err) => console.error('Failed to reorder', err)
+    });
+
     this.draggedTaskId = null;
   }
 
-  // --- Task Modal (Create & Edit) ---
-  openTaskModal(status: TaskStatus = 'todo', taskToEdit?: Task) {
+  // ==========================================
+  // TASK MODALS & CRUD
+  // ==========================================
+
+  openTaskModal(status: string = 'todo', taskToEdit?: WorkspaceTaskDto) {
     if (taskToEdit) {
       this.editingTaskId = taskToEdit.id;
       this.taskForm.patchValue({
         title: taskToEdit.title,
         description: taskToEdit.description,
-        assignee: taskToEdit.assignee,
         status: taskToEdit.status
       });
     } else {
@@ -148,32 +239,42 @@ Good luck! 🚀`;
       return;
     }
 
-    const formVal = this.taskForm.value;
+    this.isSubmitting = true;
+    const formVal: SaveWorkspaceTaskDto = this.taskForm.value;
 
     if (this.editingTaskId) {
-      // Оновлення
-      const index = this.tasks.findIndex(t => t.id === this.editingTaskId);
-      if (index !== -1) {
-        this.tasks[index] = { ...this.tasks[index], ...formVal };
-      }
+      // ОНОВЛЕННЯ
+      this.workspaceService.updateTask(this.hackathonId, this.editingTaskId, formVal).subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          this.closeTaskModal();
+          // Оновлення масиву відбудеться через SignalR або можна зробити локально
+        },
+        error: (err) => {
+          console.error(err);
+          this.isSubmitting = false;
+        }
+      });
     } else {
-      // Створення
-      const newTask: Task = {
-        id: Date.now(),
-        title: formVal.title,
-        description: formVal.description || '',
-        assignee: formVal.assignee || '',
-        status: formVal.status
-      };
-      this.tasks.push(newTask);
+      // СТВОРЕННЯ
+      this.workspaceService.createTask(this.hackathonId, formVal).subscribe({
+        next: (newTask) => {
+          this.isSubmitting = false;
+          this.closeTaskModal();
+          // Додавання відбудеться через SignalR, або оптимістично:
+          if (!this.tasks.find(t => t.id === newTask.id)) {
+            this.tasks = [...this.tasks, newTask];
+          }
+        },
+        error: (err) => {
+          console.error(err);
+          this.isSubmitting = false;
+        }
+      });
     }
-
-    this.tasks = [...this.tasks]; // Trigger UI update
-    this.closeTaskModal();
   }
 
-  // --- Delete Modal ---
-  openDeleteModal(taskId: number) {
+  openDeleteModal(taskId: string) {
     this.taskToDeleteId = taskId;
     this.isDeleteModalOpen = true;
   }
@@ -184,20 +285,35 @@ Good luck! 🚀`;
   }
 
   confirmDeleteTask() {
-    if (this.taskToDeleteId !== null) {
-      this.tasks = this.tasks.filter(t => t.id !== this.taskToDeleteId);
-    }
-    this.closeDeleteModal();
+    if (!this.taskToDeleteId) return;
+
+    this.isSubmitting = true;
+    this.workspaceService.deleteTask(this.hackathonId, this.taskToDeleteId).subscribe({
+      next: () => {
+        this.tasks = this.tasks.filter(t => t.id !== this.taskToDeleteId);
+        this.isSubmitting = false;
+        this.closeDeleteModal();
+      },
+      error: (err) => {
+        console.error(err);
+        this.isSubmitting = false;
+      }
+    });
   }
 
-  // --- Хелпери ---
+  // ==========================================
+  // HELPERS
+  // ==========================================
+
   get f() { return this.taskForm.controls; }
 
   private parseMarkdown(text: string): SafeHtml {
     let html = text
       .replace(/^# (.*$)/gim, '<h1 class="md-h1">$1</h1>')
       .replace(/^## (.*$)/gim, '<h2 class="md-h2">$1</h2>')
-      .replace(/^\d+\. (.*$)/gim, '<li class="md-li">$1</li>');
+      .replace(/^\d+\. (.*$)/gim, '<li class="md-li">$1</li>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong class="md-strong">$1</strong>')
+      .replace(/\n/g, '<br>');
     return this.sanitizer.bypassSecurityTrustHtml(html);
   }
 }
