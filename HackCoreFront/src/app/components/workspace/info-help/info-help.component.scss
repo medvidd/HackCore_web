@@ -55,6 +55,7 @@ $accent-checkpoint: #00E5FF;
     cursor: pointer;
     position: relative;
     transition: color 0.2s;
+    font-family: 'Space Mono', monospace;
 
     &:hover { color: $text-white; }
 
@@ -110,6 +111,7 @@ $accent-checkpoint: #00E5FF;
     font-size: 24px;
     font-weight: 700;
     margin: 0 0 32px 0;
+    font-family: 'Orbitron', sans-serif;
 
     &.with-icon {
       display: flex;
@@ -155,6 +157,7 @@ $accent-checkpoint: #00E5FF;
         font-size: 18px;
         width: 112px;
         margin: 0;
+        font-family: 'Orbitron', sans-serif;
       }
       .date-divider {
         flex: 1;

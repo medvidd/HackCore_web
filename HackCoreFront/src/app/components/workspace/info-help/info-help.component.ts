@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { InfoHelpService, ParticipantNotificationDto } from '../../../services/info-help.service';
 import { TracksScheduleService } from '../../../services/tracks-schedule.service';
 import { HackathonService, HackathonDetail } from '../../../services/hackathon.service'; // <-- ДОДАНО
+import { SignalrService } from '../../../services/signalr.service';
 
 export interface ScheduleEventDto {
   id: string;
@@ -41,7 +42,8 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private infoHelpService: InfoHelpService,
     private scheduleService: TracksScheduleService,
-    private hackathonService: HackathonService // <-- ДОДАНО
+    private hackathonService: HackathonService,
+    private signalR: SignalrService,
   ) {}
 
   ngOnInit() {
@@ -57,6 +59,32 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.infoHelpService.feed$.subscribe(data => {
         this.feed = data;
+      })
+    );
+
+    this.subs.push(
+      this.signalR.scheduleUpdated$.subscribe(() => {
+        if (this.hackathonId) {
+          console.log('[SignalR] Schedule updated, reloading...');
+          this.scheduleService.getSchedule(this.hackathonId).subscribe((data: any) => {
+            this.schedule = data;
+          });
+        }
+      })
+    );
+
+    // 💡 ДОДАНО: Слухаємо загальні оновлення хакатону (наприклад, зміну кольору)
+    this.subs.push(
+      this.signalR.hackathonUpdated$.subscribe((updatedId) => {
+        if (this.hackathonId === updatedId) {
+          this.hackathonService.getHackathonDetails(this.hackathonId).subscribe({
+            next: (detail: HackathonDetail) => {
+              if (detail.themeColorHex) {
+                this.themeColor = detail.themeColorHex;
+              }
+            }
+          });
+        }
       })
     );
   }

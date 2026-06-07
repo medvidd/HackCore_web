@@ -2,11 +2,11 @@ import { Component, OnInit, HostListener, HostBinding, OnDestroy } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MarkdownModule, provideMarkdown } from 'ngx-markdown';
-import { ActivatedRoute } from '@angular/router'; // Для отримання ID хакатону
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { TracksScheduleService, TrackDto, ScheduleEventDto } from '../../../services/tracks-schedule.service';
-import { SignalrService } from '../../../services/signalr.service'; // Ваш шлях
-import { HackathonService } from '../../../services/hackathon.service'; // Ваш шлях до сервісу
+import { SignalrService } from '../../../services/signalr.service';
+import { HackathonService } from '../../../services/hackathon.service';
 
 export interface ScheduleEventUI extends ScheduleEventDto {
   timeError?: boolean;
@@ -69,7 +69,6 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // 1. Отримуємо ID хакатону (залежить від вашого роутингу, можливо він лежить в parent)
     this.hackathonId = this.route.snapshot.paramMap.get('id') || this.route.parent?.snapshot.paramMap.get('id') || '';
 
     if (this.hackathonId) {
@@ -83,8 +82,6 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.unsubscribe();
   }
-
-  // --- ЗАВАНТАЖЕННЯ ДАНИХ ТА SIGNALR ---
 
   private loadThemeColor() {
     this.hackathonService.getHackathonDetails(this.hackathonId).subscribe(details => {
@@ -100,7 +97,6 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
       if (this.tracks.length > 0 && !this.selectedTrack) {
         this.selectTrack(this.tracks[0]);
       } else if (this.selectedTrack) {
-        // Оновлюємо вибраний трек після перезавантаження
         const updated = this.tracks.find(t => t.id === this.selectedTrack!.id);
         if (updated) this.selectTrack(updated);
       }
@@ -110,6 +106,8 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   private loadSchedule() {
     this.tsService.getSchedule(this.hackathonId).subscribe(data => {
       this.scheduleEvents = data.map(e => ({ ...e, timeError: false }));
+      // Сортуємо масив за Order (як він прийшов з БД)
+      this.scheduleEvents.sort((a, b) => a.order - b.order);
       this.validateScheduleTimes();
     });
   }
@@ -120,17 +118,16 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
 
     this.subs.add(this.signalR.trackGuidelinesUpdated$.subscribe(trackId => {
       if (this.selectedTrack?.id === trackId) {
-        this.loadTracks(); // Якщо оновився поточний трек, перезавантажуємо
+        this.loadTracks();
       }
     }));
 
     this.subs.add(this.signalR.eventNotificationReceived$.subscribe(data => {
-      alert(data.message); // Поки що звичайний алерт, як ви й просили
+      alert(data.message);
     }));
   }
 
   // --- РОБОТА З ТРЕКАМИ ---
-
   selectTrack(track: TrackDto) {
     this.selectedTrack = track;
     this.qualificationGuidelines = track.qualificationGuidelines || '';
@@ -148,12 +145,8 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
 
   saveTrackGuidelines() {
     if (!this.selectedTrack) return;
-
     this.isSavingTrack = true;
-
-    const deadlineISO = this.qualDeadlineDate && this.qualDeadlineTime
-      ? `${this.qualDeadlineDate}T${this.qualDeadlineTime}:00Z` // Додаємо Z для UTC
-      : null;
+    const deadlineISO = this.qualDeadlineDate && this.qualDeadlineTime ? `${this.qualDeadlineDate}T${this.qualDeadlineTime}:00Z` : null;
 
     const payload = {
       qualificationGuidelines: this.qualificationGuidelines,
@@ -162,16 +155,10 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
     };
 
     this.tsService.updateTrackGuidelines(this.hackathonId, this.selectedTrack.id, payload).subscribe({
-      next: () => {
-        // Чекаємо, поки пройде CSS анімація (приблизно 800мс), і вимикаємо
-        setTimeout(() => {
-          this.isSavingTrack = false;
-        }, 800);
-      },
-      error: () => {
-        this.isSavingTrack = false;
-      }
-    });  }
+      next: () => setTimeout(() => this.isSavingTrack = false, 800),
+      error: () => this.isSavingTrack = false
+    });
+  }
 
   openTrackModal(track?: TrackDto) {
     this.editingTrack = track || null;
@@ -181,11 +168,8 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
 
   saveTrackModal() {
     if (!this.trackFormName) return;
-
     if (this.editingTrack) {
-      this.tsService.updateTrackName(this.hackathonId, this.editingTrack.id, this.trackFormName).subscribe(() => {
-        this.trackModalOpen = false;
-      });
+      this.tsService.updateTrackName(this.hackathonId, this.editingTrack.id, this.trackFormName).subscribe(() => this.trackModalOpen = false);
     } else {
       this.tsService.createTrack(this.hackathonId, this.trackFormName).subscribe(newTrack => {
         this.tracks.push(newTrack);
@@ -200,9 +184,7 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   deleteTrack() {
     if (!this.deleteTrackConfirmId) return;
     this.tsService.deleteTrack(this.hackathonId, this.deleteTrackConfirmId).subscribe(() => {
-      if (this.selectedTrack?.id === this.deleteTrackConfirmId) {
-        this.selectedTrack = null;
-      }
+      if (this.selectedTrack?.id === this.deleteTrackConfirmId) this.selectedTrack = null;
       this.deleteTrackConfirmId = null;
       this.loadTracks();
     });
@@ -211,17 +193,25 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
   // --- РОБОТА З РОЗКЛАДОМ ---
 
   get groupedEvents() {
-    const groups: { date: string; events: ScheduleEventUI[] }[] = [];
-    const seen = new Map<string, number>();
+    const groupsMap = new Map<string, ScheduleEventUI[]>();
 
+    // 1. Групуємо події по датах
     this.scheduleEvents.forEach(event => {
       const date = new Date(event.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-      if (!seen.has(date)) {
-        seen.set(date, groups.length);
-        groups.push({ date, events: [] });
-      }
-      groups[seen.get(date)!].events.push(event);
+      if (!groupsMap.has(date)) groupsMap.set(date, []);
+      groupsMap.get(date)!.push(event);
     });
+
+    const groups: { date: string; events: ScheduleEventUI[] }[] = [];
+
+    // 2. Сортуємо ТІЛЬКИ ЗА ORDER всередині групи
+    groupsMap.forEach((events, date) => {
+      events.sort((a, b) => a.order - b.order);
+      groups.push({ date, events });
+    });
+
+    // 3. Сортуємо самі групи (дні) хронологічно
+    groups.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     return groups;
   }
@@ -261,14 +251,33 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
       eventType: this.eventForm.type,
       startTime: newStart,
       endTime: newEnd,
-      order: this.editingEvent ? this.editingEvent.order : this.scheduleEvents.length
+      order: this.editingEvent ? this.editingEvent.order : 9999 // Тимчасовий order
     };
 
-    if (this.editingEvent) {
-      this.tsService.updateEvent(this.hackathonId, this.editingEvent.id, payload).subscribe(() => this.eventModalOpen = false);
-    } else {
-      this.tsService.createEvent(this.hackathonId, payload).subscribe(() => this.eventModalOpen = false);
-    }
+    const request = this.editingEvent
+      ? this.tsService.updateEvent(this.hackathonId, this.editingEvent.id, payload)
+      : this.tsService.createEvent(this.hackathonId, payload);
+
+    request.subscribe(() => {
+      this.eventModalOpen = false;
+      // Після збереження події, завантажуємо новий список і АВТОМАТИЧНО СОРТУЄМО ЙОГО
+      this.tsService.getSchedule(this.hackathonId).subscribe(data => {
+        this.scheduleEvents = data.map(e => ({ ...e, timeError: false }));
+        this.autoSortAndSaveOrder();
+      });
+    });
+  }
+
+  // 💡 Ця функція бере всі події, ідеально сортує їх по часу,
+  // переписує їм order (1, 2, 3...) і зберігає в БД.
+  private autoSortAndSaveOrder() {
+    this.scheduleEvents.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+    this.scheduleEvents.forEach((e, i) => e.order = i);
+
+    const orderPayload = this.scheduleEvents.map(e => ({ eventId: e.id, newOrder: e.order }));
+    this.tsService.reorderSchedule(this.hackathonId, orderPayload).subscribe(() => {
+      this.validateScheduleTimes(); // Знімає червоні підсвітки, бо тепер все ідеально
+    });
   }
 
   deleteEvent(id: string) {
@@ -319,12 +328,15 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
       if (draggedIndex !== -1 && targetIndex !== -1) {
         const draggedItem = this.scheduleEvents.splice(draggedIndex, 1)[0];
         this.scheduleEvents.splice(targetIndex, 0, draggedItem);
+
+        // Змінюємо порядок
         this.scheduleEvents.forEach((e, i) => e.order = i);
 
-        // Відправляємо новий порядок на бекенд
+        // Відправляємо новий порядок на бекенд (АВТОСОРТУВАННЯ ТУТ НЕ ВИКЛИКАЄТЬСЯ)
         const orderPayload = this.scheduleEvents.map(e => ({ eventId: e.id, newOrder: e.order }));
         this.tsService.reorderSchedule(this.hackathonId, orderPayload).subscribe();
 
+        // Одразу перевіряємо, чи не виникло часових парадоксів
         this.validateScheduleTimes();
         if (this.scheduleEvents.some((e: any) => e.timeError)) {
           this.showDragWarning = true;
@@ -338,11 +350,6 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
     this.isDragging = false;
   }
 
-  // Залишаємо пустими для сумісності з HTML шаблоном
-  onDragStart(event: DragEvent, id: string) {}
-  onDragOver(event: DragEvent) { event.preventDefault(); }
-  onDrop(event: DragEvent, targetId: string) { event.preventDefault(); }
-
   validateScheduleTimes() {
     this.scheduleEvents.forEach((e: any) => e.timeError = false);
     const byDay = new Map<string, ScheduleEventUI[]>();
@@ -354,9 +361,14 @@ export class TracksScheduleComponent implements OnInit, OnDestroy {
     });
 
     byDay.forEach(dayEvents => {
+      // Спочатку сортуємо по order, щоб бачити, як вони лежать візуально
+      dayEvents.sort((a, b) => a.order - b.order);
+
       for (let i = 0; i < dayEvents.length - 1; i++) {
         const current = new Date(dayEvents[i].startTime).getTime();
         const next = new Date(dayEvents[i + 1].startTime).getTime();
+
+        // Якщо візуально поточна подія йде ПІСЛЯ наступної по часу - це помилка
         if (current > next) {
           (dayEvents[i] as any).timeError = true;
           (dayEvents[i + 1] as any).timeError = true;
