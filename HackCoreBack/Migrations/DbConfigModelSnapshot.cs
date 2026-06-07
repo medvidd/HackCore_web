@@ -400,7 +400,7 @@ namespace HackCoreBack.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("role_in_team");
 
-                    b.Property<string>("Skills")
+                    b.PrimitiveCollection<string>("Skills")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("jsonb")
                         .HasColumnName("skills")
