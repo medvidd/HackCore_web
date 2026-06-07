@@ -1,0 +1,485 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Orbitron:wght@400;700&display=swap');
+
+// --- VARIABLES ---
+$bg-dark: #0D0D12;
+$bg-panel: #1A1A24;
+$text-white: #FFFFFF;
+$text-gray: #8B92A5;
+$border-subtle: rgba(139, 146, 165, 0.3);
+$border-light: rgba(139, 146, 165, 0.2);
+
+$color-danger: #FF3366;
+$color-warning: #FFD700;
+$accent-meal: #F59E0B;
+$accent-workshop: #8B5CF6;
+$accent-checkpoint: #00E5FF;
+
+// --- MIXINS ---
+@mixin theme-text { color: var(--theme-color, #00FF66); }
+@mixin theme-bg { background: var(--theme-color, #00FF66); }
+@mixin theme-border { border-color: var(--theme-color, #00FF66); }
+
+.font-space-mono { font-family: 'Space Mono', monospace; }
+.font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+.info-help-container {
+  width: 100%;
+  padding: 0; // Прибрано внутрішні відступи як ви просили
+  color: $text-white;
+  box-sizing: border-box;
+}
+
+// --- HEADER ---
+.header-section {
+  margin-bottom: 24px;
+  .title { font-size: 30px; font-weight: 700; margin: 0 0 8px 0; }
+  .subtitle { color: $text-gray; font-size: 16px; margin: 0; }
+}
+
+// --- TABS ---
+.tabs-nav {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid $border-light;
+  margin-bottom: 24px;
+
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: transparent;
+    border: none;
+    color: $text-gray;
+    font-size: 16px;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s;
+
+    &:hover { color: $text-white; }
+
+    &.active {
+      @include theme-text;
+      font-weight: 700;
+
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        @include theme-bg;
+      }
+    }
+
+    .badge {
+      background: $color-danger;
+      color: white;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-left: 4px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      @include theme-bg;
+      border-radius: 50%;
+      margin-left: 4px;
+      animation: pulse 2s infinite;
+    }
+  }
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 102, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(0, 255, 102, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 102, 0); }
+}
+
+// --- SHARED PANELS ---
+.panel-card {
+  background: $bg-panel;
+  border-radius: 12px;
+  border: 1px solid $border-light;
+  padding: 32px;
+
+  .panel-title {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 32px 0;
+
+    &.with-icon {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      margin-bottom: 24px;
+
+      svg {
+        @include theme-text;
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+    }
+  }
+}
+
+// --- SCHEDULE TIMELINE ---
+.timeline-container {
+  position: relative;
+
+  .timeline-line {
+    position: absolute;
+    left: 128px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--theme-color) 0%, color-mix(in srgb, var(--theme-color) 20%, transparent) 50%, transparent 100%);
+  }
+
+  .date-group {
+    margin-bottom: 32px;
+
+    .date-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+
+      .date-text {
+        @include theme-text;
+        font-size: 18px;
+        width: 112px;
+        margin: 0;
+      }
+      .date-divider {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, color-mix(in srgb, var(--theme-color) 30%, transparent) 0%, transparent 100%);
+      }
+    }
+  }
+
+  .event-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+
+    .time-block {
+      width: 112px;
+      text-align: right;
+      padding-top: 24px;
+
+      .start-time { font-size: 18px; font-weight: 700; color: $text-white; }
+      .end-time { font-size: 14px; color: $text-gray; margin-top: 4px; }
+    }
+
+    .timeline-node {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 4px solid $bg-panel;
+      margin-top: 24px;
+      z-index: 2;
+      flex-shrink: 0;
+
+      background: color-mix(in srgb, var(--theme-color) 30%, transparent);
+      &[data-type="meal"] { background: rgba($accent-meal, 0.3); }
+      &[data-type="deadline"] { background: rgba($color-danger, 0.3); }
+      &[data-type="workshop"] { background: rgba($accent-workshop, 0.3); }
+      &[data-type="checkpoint"] { background: rgba($accent-checkpoint, 0.3); }
+    }
+
+    .event-card {
+      flex: 1;
+      background: $bg-dark;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      gap: 16px;
+      border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
+
+      &[data-type="meal"] { border-color: rgba($accent-meal, 0.3); }
+      &[data-type="deadline"] { border-color: rgba($color-danger, 0.3); }
+      &[data-type="workshop"] { border-color: rgba($accent-workshop, 0.3); }
+      &[data-type="checkpoint"] { border-color: rgba($accent-checkpoint, 0.3); }
+
+      .icon-box {
+        padding: 12px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--theme-color) 10%, transparent);
+        @include theme-text;
+
+        &[data-type="meal"] { background: rgba($accent-meal, 0.1); color: $accent-meal; }
+        &[data-type="deadline"] { background: rgba($color-danger, 0.1); color: $color-danger; }
+        &[data-type="workshop"] { background: rgba($accent-workshop, 0.1); color: $accent-workshop; }
+        &[data-type="checkpoint"] { background: rgba($accent-checkpoint, 0.1); color: $accent-checkpoint; }
+      }
+
+      .content-box {
+        flex: 1;
+        .event-title { font-size: 20px; font-weight: 700; margin: 0 0 8px 0; }
+
+        .event-meta {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 12px;
+
+          .type-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+
+            background: color-mix(in srgb, var(--theme-color) 10%, transparent);
+            @include theme-text;
+
+            &[data-type="meal"] { background: rgba($accent-meal, 0.1); color: $accent-meal; }
+            &[data-type="deadline"] { background: rgba($color-danger, 0.1); color: $color-danger; }
+            &[data-type="workshop"] { background: rgba($accent-workshop, 0.1); color: $accent-workshop; }
+            &[data-type="checkpoint"] { background: rgba($accent-checkpoint, 0.1); color: $accent-checkpoint; }
+          }
+
+          .location {
+            color: $text-gray;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+          }
+        }
+
+        .event-desc { color: $text-gray; margin: 0; line-height: 1.5; }
+      }
+    }
+  }
+}
+
+// --- ANNOUNCEMENTS ---
+.announcements-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .announcement-card {
+    background: $bg-panel;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    gap: 16px;
+    border: 1px solid $border-light;
+
+    &.is-important { border-color: rgba($color-danger, 0.3); }
+
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(139, 146, 165, 0.1);
+      color: $text-gray;
+      flex-shrink: 0;
+
+      &.is-important {
+        background: rgba($color-danger, 0.2);
+        color: $color-danger;
+      }
+    }
+
+    .content-box {
+      flex: 1;
+      .ann-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 8px;
+
+        .ann-title {
+          font-size: 18px;
+          font-weight: 700;
+          color: $text-white;
+          margin: 0;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+
+          .badge.danger {
+            background: $color-danger;
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+          }
+        }
+        .ann-time { color: $text-gray; font-size: 12px; }
+      }
+      .ann-desc { color: $text-gray; line-height: 1.6; margin: 0; }
+    }
+  }
+
+  .empty-state {
+    background: $bg-panel;
+    border-radius: 12px;
+    padding: 48px;
+    text-align: center;
+    border: 1px solid $border-light;
+    color: $text-gray;
+
+    svg { margin: 0 auto 16px; opacity: 0.5; }
+    p { margin: 0; font-size: 16px; }
+  }
+}
+
+// --- CALL MENTOR ---
+.mentor-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  .status-card {
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    gap: 16px;
+
+    background: rgba($color-warning, 0.05);
+    border: 1px solid rgba($color-warning, 0.3);
+
+    &.resolved {
+      background: color-mix(in srgb, var(--theme-color) 5%, transparent);
+      border-color: color-mix(in srgb, var(--theme-color) 30%, transparent);
+
+      .icon-box { @include theme-bg; color: $bg-dark; }
+    }
+
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: $color-warning;
+      color: $bg-dark;
+      flex-shrink: 0;
+    }
+
+    .content-box {
+      flex: 1;
+
+      .status-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 16px 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        .badge {
+          font-size: 12px;
+          padding: 2px 8px;
+          border-radius: 4px;
+          color: $bg-dark;
+
+          &.warning { background: $color-warning; }
+          &.success { @include theme-bg; }
+        }
+      }
+
+      .request-echo {
+        background: $bg-dark;
+        border: 1px solid $border-light;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+
+        .label { color: $text-gray; font-size: 14px; margin-bottom: 8px; display: block; strong { color: $text-white; font-size: 16px; } }
+        p { color: $text-white; margin: 0; }
+      }
+
+      .time-meta {
+        color: $text-gray;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+    }
+  }
+
+  .form-panel {
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+
+      label { color: $text-gray; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
+
+      .form-input {
+        width: 100%;
+        background: $bg-dark;
+        border: 1px solid $border-subtle;
+        border-radius: 4px;
+        padding: 12px 16px;
+        color: $text-white;
+        resize: none;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+
+        &::placeholder { color: rgba(139, 146, 165, 0.5); }
+        &:focus { outline: none; @include theme-border; }
+      }
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 16px;
+      border-radius: 8px;
+      @include theme-bg;
+      color: $bg-dark;
+      font-weight: 700;
+      font-size: 16px;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 16px;
+
+      &:hover:not(:disabled) {
+        box-shadow: 0 0 25px color-mix(in srgb, var(--theme-color) 50%, transparent);
+      }
+
+      &:disabled {
+        background: $bg-dark;
+        color: $text-gray;
+        border: 1px solid $border-subtle;
+        cursor: not-allowed;
+      }
+    }
+
+    .info-alert {
+      background: $bg-dark;
+      border: 1px solid color-mix(in srgb, var(--theme-color) 20%, transparent);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+
+      svg { @include theme-text; flex-shrink: 0; margin-top: 2px;}
+      p { color: $text-gray; margin: 0; font-size: 14px; line-height: 1.5; strong { color: $text-white; } }
+    }
+  }
+}
