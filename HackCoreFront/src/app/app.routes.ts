@@ -46,6 +46,9 @@ export const routes: Routes = [
       },{
         path: 'help-desk',
         loadComponent: () => import('./components/workspace/help-desk/help-desk.component').then(m => m.HelpDeskComponent)
+      },{
+        path: 'my-profile',
+        loadComponent: () => import('./components/workspace/my-profile/my-profile.component').then(m => m.MyProfileComponent)
       }
     ]
   },
