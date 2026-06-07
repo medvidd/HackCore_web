@@ -39,6 +39,8 @@ export class SignalrService {
   public helpRequestResolved$ = new Subject<string>();
   public yourRequestResolved$ = new Subject<string>();
 
+  public participantProfileUpdated$ = new Subject<{ memberId: string; description: string; skills: string[]; phoneNumber?: string }>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -142,6 +144,10 @@ export class SignalrService {
 
     this.hubConnection.on('YourRequestResolved', (id: string) => {
       this.yourRequestResolved$.next(id);
+    });
+
+    this.hubConnection.on('ParticipantProfileUpdated', (data) => {
+      this.participantProfileUpdated$.next(data);
     });
   }
 

@@ -1,15 +1,20 @@
 // Палітра кольорів
 $bg-dark: #0D0D12;
 $bg-panel: #1A1A24;
-$theme-green: #00FF66;
 $text-white: #FFFFFF;
 $text-gray: #8B92A5;
 $border-color: rgba(139, 146, 165, 0.2);
-$theme-green-alpha: rgba(0, 255, 102, 0.1);
+
+// Theme Mixins
+@mixin theme-text { color: var(--theme-color, #00FF66); }
+@mixin theme-bg { background: var(--theme-color, #00FF66); }
+@mixin theme-border { border-color: var(--theme-color, #00FF66); }
+@mixin theme-bg-alpha { background: color-mix(in srgb, var(--theme-color, #00FF66) 10%, transparent); }
+@mixin theme-border-alpha { border-color: color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent); }
 
 .font-orbitron { font-family: 'Orbitron', monospace; font-weight: 700; }
 .font-space-mono { font-family: 'Space Mono', monospace; }
-.text-theme { color: $theme-green; }
+.text-theme { @include theme-text; }
 .icon { width: 20px; height: 20px; flex-shrink: 0; }
 .icon-sm { width: 16px; height: 16px; flex-shrink: 0; }
 
@@ -19,13 +24,13 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   box-sizing: border-box;
   display: flex;
   justify-content: center;
-  align-items: flex-start; // Щоб контент не центрувався вертикально, якщо він коротший за екран
-  overflow-y: auto; // Дозволяємо скрол всієї сторінки профілю
+  align-items: flex-start;
+  overflow-y: auto;
 }
 
 .profile-container {
   width: 100%;
-  max-width: 100%; // Збільшено для кращого використання простору екрану
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -35,7 +40,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap; // Дозволяє кнопкам падати вниз на мобільних пристроях
+  flex-wrap: wrap;
   gap: 16px;
 
   .title {
@@ -62,7 +67,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     justify-content: center;
     gap: 8px;
     outline: none;
-    white-space: nowrap; // Текст кнопок не повинен переноситись
+    white-space: nowrap;
   }
 
   .btn-toggle {
@@ -70,29 +75,28 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     color: $text-white;
     border: 1px solid rgba(139, 146, 165, 0.3);
 
-    &:hover { border-color: $theme-green; }
+    &:hover { @include theme-border; }
 
     &.active {
-      background: $theme-green;
+      @include theme-bg;
       color: $bg-dark;
-      border-color: $theme-green;
+      @include theme-border;
       font-weight: 700;
     }
   }
 
   .btn-save {
-    background: $theme-green;
+    @include theme-bg;
     color: $bg-dark;
     border: none;
     font-weight: 700;
 
     &:hover {
-      box-shadow: 0 0 20px rgba(0, 255, 102, 0.4);
+      box-shadow: 0 0 20px color-mix(in srgb, var(--theme-color, #00FF66) 40%, transparent);
     }
   }
 }
 
-// Утиліта для обрізки дуже довгого тексту (напр. пошта)
 .text-truncate {
   white-space: nowrap;
   overflow: hidden;
@@ -105,7 +109,9 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
    ========================================= */
 .preview-card {
   background: $bg-panel;
-  border: 1px solid rgba(0, 255, 102, 0.3);
+  @include theme-border-alpha;
+  border-width: 1px;
+  border-style: solid;
   border-radius: 12px;
   padding: 32px;
   width: 100%;
@@ -117,7 +123,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     align-items: flex-start;
 
     @media (max-width: 600px) {
-      flex-direction: column; // На мобільному аватарка буде зверху
+      flex-direction: column;
       align-items: center;
       text-align: center;
     }
@@ -128,7 +134,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     height: 96px;
     border-radius: 50%;
     flex-shrink: 0;
-    background: linear-gradient(135deg, #00FF66 0%, #00CC52 100%);
+    background: linear-gradient(135deg, var(--theme-color, #00FF66) 0%, color-mix(in srgb, var(--theme-color, #00FF66) 70%, black) 100%);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -141,7 +147,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
 
   .info-container {
     flex: 1;
-    min-width: 0; // КРИТИЧНО: Дозволяє flex-елементу обрізати контент, а не розширюватись безкінечно
+    min-width: 0;
 
     .user-name {
       color: $text-white;
@@ -162,7 +168,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
         display: flex;
         align-items: center;
         gap: 8px;
-        min-width: 0; // Для того щоб text-truncate працював всередині
+        min-width: 0;
 
         @media (max-width: 600px) { justify-content: center; }
       }
@@ -190,7 +196,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
       line-height: 1.6;
       margin: 0;
       white-space: pre-wrap;
-      word-wrap: break-word; // Захист від довгих слів без пробілів
+      word-wrap: break-word;
     }
   }
 }
@@ -204,9 +210,11 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
 
   .skill-badge {
     padding: 8px 16px;
-    background: $theme-green-alpha;
-    border: 1px solid rgba(0, 255, 102, 0.3);
-    color: $theme-green;
+    @include theme-bg-alpha;
+    @include theme-border-alpha;
+    border-width: 1px;
+    border-style: solid;
+    @include theme-text;
     border-radius: 50px;
     font-size: 16px;
     word-break: break-word;
@@ -233,7 +241,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   width: 100%;
 
   @media (min-width: 1024px) {
-    grid-template-columns: minmax(300px, 1fr) minmax(400px, 1.5fr); // Ліва колонка трохи менша
+    grid-template-columns: minmax(300px, 1fr) minmax(400px, 1.5fr);
   }
 }
 
@@ -241,7 +249,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   display: flex;
   flex-direction: column;
   gap: 24px;
-  min-width: 0; // Захист від розриву грідів
+  min-width: 0;
 }
 
 .edit-panel {
@@ -263,17 +271,16 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   }
 }
 
-// Відступи між полями в Basic Info
 .basic-info-fields {
   display: flex;
   flex-direction: column;
-  gap: 12px; // <-- ЗМЕНШЕНИЙ ВІДСТУП ТУТ
+  gap: 12px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 6px; // Відступ між лейблом і полем
+  gap: 6px;
 
   label {
     display: block;
@@ -281,18 +288,18 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    margin: 0; // Прибрав старий margin
+    margin: 0;
   }
 
   .input-readonly {
-    padding: 10px 16px; // Трохи компактніший падінг
+    padding: 10px 16px;
     background: $bg-dark;
     border: 1px solid $border-color;
     border-radius: 4px;
     color: $text-gray;
     font-size: 16px;
     cursor: not-allowed;
-    word-break: break-word; // Дозволяє переносити довгі імейли
+    word-break: break-word;
     white-space: normal;
   }
 }
@@ -315,13 +322,13 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   border-radius: 4px;
   color: $text-white;
   font-size: 16px;
-  resize: vertical; // Дозволяємо розширювати по вертикалі, але не по горизонталі
+  resize: vertical;
   min-height: 120px;
   outline: none;
   transition: border-color 0.2s;
 
   &::placeholder { color: rgba(139, 146, 165, 0.5); }
-  &:focus { border-color: $theme-green; }
+  &:focus { @include theme-border; }
 }
 
 .char-count {
@@ -338,7 +345,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
 
   .custom-input {
     flex: 1;
-    min-width: 0; // КРИТИЧНО
+    min-width: 0;
     padding: 12px 16px;
     background: $bg-dark;
     border: 1px solid rgba(139, 146, 165, 0.3);
@@ -348,7 +355,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     outline: none;
 
     &::placeholder { color: rgba(139, 146, 165, 0.5); }
-    &:focus { border-color: $theme-green; }
+    &:focus { @include theme-border; }
   }
 
   .btn-add {
@@ -362,11 +369,11 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
     flex-shrink: 0;
 
     &:not([disabled]) {
-      background: $theme-green;
+      @include theme-bg;
       color: $bg-dark;
       border: none;
 
-      &:hover { box-shadow: 0 0 15px rgba(0, 255, 102, 0.3); }
+      &:hover { box-shadow: 0 0 15px color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent); }
     }
 
     &[disabled] {
@@ -380,18 +387,20 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
 
 .skill-tag {
   padding: 8px 16px;
-  background: $theme-green-alpha;
-  border: 1px solid rgba(0, 255, 102, 0.3);
-  color: $theme-green;
+  @include theme-bg-alpha;
+  @include theme-border-alpha;
+  border-width: 1px;
+  border-style: solid;
+  @include theme-text;
   border-radius: 50px;
   display: flex;
   align-items: center;
   gap: 8px;
   transition: background 0.2s;
-  max-width: 100%; // Щоб надто довгий скіл не ламав верстку
+  max-width: 100%;
 
   &:hover {
-    background: rgba(0, 255, 102, 0.15);
+    background: color-mix(in srgb, var(--theme-color, #00FF66) 15%, transparent);
   }
 
   .skill-text {
@@ -403,7 +412,7 @@ $theme-green-alpha: rgba(0, 255, 102, 0.1);
   .btn-remove {
     background: transparent;
     border: none;
-    color: $theme-green;
+    @include theme-text;
     padding: 0;
     cursor: pointer;
     display: flex;

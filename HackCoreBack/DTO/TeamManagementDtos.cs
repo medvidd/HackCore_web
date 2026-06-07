@@ -21,6 +21,7 @@ namespace HackCoreBack.DTOs
         public string AvatarInitial { get; set; } = null!; // Беремо першу літеру Name на бекенді
         public List<string> Skills { get; set; } = new(); // Десеріалізований Participant.Skills
         public bool IsPresent { get; set; } // Participant.IsPresent
+        public string? PhoneNumber { get; set; } // <--- ДОДАТИ ЦЕ
     }
 
     /// <summary>
@@ -58,7 +59,9 @@ namespace HackCoreBack.DTOs
         public string? Description { get; set; } // Participant.Description
         public string AvatarInitial { get; set; } = null!;
         public List<string> Skills { get; set; } = new(); // Десеріалізований Participant.Skills
+        public string? PhoneNumber { get; set; } // <--- ДОДАТИ ЦЕ    
     }
+
 
     // ==========================================
     // 2. DTO для зміни даних (Write Models / PUT, PATCH, POST)

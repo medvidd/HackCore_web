@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ParticipantProfileService, ParticipantProfileDto } from '../../../services/participant-profile.service'; // Вкажіть правильний шлях
+import { ParticipantProfileService, ParticipantProfileDto } from '../../../services/participant-profile.service';
+import { HackathonService } from '../../../services/hackathon.service'; // Додано імпорт
 
 @Component({
   selector: 'app-my-profile',
@@ -14,6 +15,7 @@ import { ParticipantProfileService, ParticipantProfileDto } from '../../../servi
 })
 export class MyProfileComponent implements OnInit, OnDestroy {
   hackathonId: string | null = null;
+  themeColor: string = '#00FF66'; // Значення за замовчуванням
 
   // Дані користувача
   user: ParticipantProfileDto = {
@@ -38,7 +40,8 @@ export class MyProfileComponent implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
-    private profileService: ParticipantProfileService
+    private profileService: ParticipantProfileService,
+    private hackathonService: HackathonService // Інжектовано HackathonService
   ) {}
 
   ngOnInit(): void {
@@ -48,6 +51,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
         this.hackathonId = params.get('id');
         if (this.hackathonId) {
           this.loadProfile(this.hackathonId);
+          this.loadThemeColor(this.hackathonId); // Завантажуємо колір теми
         }
       })
     );
@@ -78,6 +82,14 @@ export class MyProfileComponent implements OnInit, OnDestroy {
           console.error('Failed to load profile', err);
           this.isLoading = false;
         }
+      })
+    );
+  }
+
+  private loadThemeColor(hackathonId: string): void {
+    this.subs.push(
+      this.hackathonService.getHackathonDetails(hackathonId).subscribe(res => {
+        this.themeColor = res.themeColorHex || '#00FF66';
       })
     );
   }

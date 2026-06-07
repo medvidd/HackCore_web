@@ -47,6 +47,28 @@ export class PeopleTeamsComponent implements OnInit, OnDestroy {
       this.loadData();
       this.setupSignalR();
     }
+
+    // В методі ngOnInit():
+    this.subs.add(
+      this.signalrService.participantProfileUpdated$.subscribe(update => {
+        // Шукаємо серед одинаків
+        const wolf = this.loneWolves.find(w => w.memberId === update.memberId);
+        if (wolf) {
+          wolf.description = update.description;
+          wolf.skills = update.skills;
+          wolf.phoneNumber = update.phoneNumber;
+        }
+
+        // Шукаємо серед членів команд
+        this.teams.forEach(team => {
+          const member = team.members.find(m => m.memberId === update.memberId);
+          if (member) {
+            member.skills = update.skills;
+            member.phoneNumber = update.phoneNumber;
+          }
+        });
+      })
+    );
   }
 
   ngOnDestroy(): void {

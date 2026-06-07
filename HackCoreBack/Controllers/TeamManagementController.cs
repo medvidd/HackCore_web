@@ -64,7 +64,9 @@ namespace HackCoreBack.Controllers
                 Email = p.Member.User.Email,
                 Description = p.Description,
                 AvatarInitial = p.Member.User.FirstName.Substring(0, 1).ToUpper(),
-                Skills = p.Skills ?? new List<string>()
+                Skills = p.Skills ?? new List<string>(),
+                PhoneNumber = p.Member.User.PhoneNumber
+
             }).ToList();
 
             // --- 2. Отримуємо Команди (Teams) ---
@@ -96,7 +98,8 @@ namespace HackCoreBack.Controllers
                     RoleInTeam = p.RoleInTeam,
                     AvatarInitial = p.Member.User.FirstName.Substring(0, 1).ToUpper(),
                     IsPresent = p.IsPresent,
-                    Skills = p.Skills ?? new List<string>()
+                    Skills = p.Skills ?? new List<string>(),
+                    PhoneNumber = p.Member.User.PhoneNumber
                 }).ToList()
             }).ToList();
 

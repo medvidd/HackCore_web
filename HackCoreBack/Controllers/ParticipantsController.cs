@@ -1,6 +1,8 @@
 ﻿using HackCoreBack.DTOs;
 using HackCoreBack.Models;
+using HackCoreBack.Hubs;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -11,10 +13,12 @@ namespace HackCoreBack.Controllers
     public class ParticipantsController : ControllerBase
     {
         private readonly DbConfig _context;
+        private readonly IHubContext<HackathonHub> _hubContext; // <-- ДОДАНО ПОЛЕ ДЛЯ SIGNALR
 
-        public ParticipantsController(DbConfig context)
+        public ParticipantsController(DbConfig context, IHubContext<HackathonHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
 
         /// <summary>
@@ -64,7 +68,7 @@ namespace HackCoreBack.Controllers
         {
             if (dto == null)
             {
-                return BadRequest("Invalid request data.");
+                return BadRequest("Некоректні дані запиту.");
             }
 
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
@@ -73,14 +77,15 @@ namespace HackCoreBack.Controllers
                 return Unauthorized();
             }
 
-            // Шукаємо зв'язку хакатону та користувача
+            // ДОДАНО .Include(m => m.User), щоб завантажити дані користувача (в т.ч. номер телефону)
             var member = await _context.HackathonMembers
+                .Include(m => m.User)
                 .Include(m => m.Participant)
                 .FirstOrDefaultAsync(m => m.HackathonId == hackathonId && m.UserId == userId);
 
             if (member == null)
             {
-                return NotFound("Participant not found in this hackathon.");
+                return NotFound("Учасника не знайдено у межах цього хакатону.");
             }
 
             // Якщо запис у таблиці Participants для цього члена ще не існує, створюємо його
@@ -89,7 +94,7 @@ namespace HackCoreBack.Controllers
                 member.Participant = new Participant
                 {
                     MemberId = member.Id,
-                    IsPresent = true // Значення за замовчуванням для присутності
+                    IsPresent = true
                 };
                 _context.Participants.Add(member.Participant);
             }
@@ -104,8 +109,21 @@ namespace HackCoreBack.Controllers
             }
             catch (DbUpdateConcurrencyException)
             {
-                return StatusCode(500, "Error occurred while saving data. Please try again later.");
+                return StatusCode(500, "Помилка під час збереження даних. Спробуйте пізніше.");
             }
+
+            // Тепер member.User гарантовано існує в пам'яті, і NullReferenceException не виникне
+            var profileUpdatePayload = new
+            {
+                memberId = member.Id,
+                description = member.Participant.Description,
+                skills = member.Participant.Skills,
+                phoneNumber = member.User.PhoneNumber
+            };
+
+            // Відправляємо подію всім у цьому хакатоні
+            await _hubContext.Clients.Group($"hackathon-{hackathonId}")
+                .SendAsync("ParticipantProfileUpdated", profileUpdatePayload);
 
             return NoContent();
         }

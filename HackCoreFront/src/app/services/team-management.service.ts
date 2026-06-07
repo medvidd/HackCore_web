@@ -14,6 +14,7 @@ export interface TeamMemberDto {
   avatarInitial: string;
   skills: string[];
   isPresent: boolean;
+  phoneNumber?: string; // <-- ДОДАНО
 }
 
 export interface TeamSummaryDto {
@@ -37,7 +38,8 @@ export interface LoneWolfDto {
   avatarInitial: string;
   skills: string[];
   showContact?: boolean; // Тільки для UI
-  isCopied?: boolean;    // <--- ДОДАНО ДЛЯ ІНЛАЙН СТАТУСУ КОПІЮВАННЯ
+  isCopied?: boolean;
+  phoneNumber?: string; // <-- ДОДАНО
 }
 
 export interface PeopleAndTeamsResponse {

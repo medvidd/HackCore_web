@@ -162,7 +162,9 @@
           <!-- Contact Revealed -->
           <div class="contact-revealed" *ngIf="wolf.showContact">
             <span class="email-text">{{ wolf.email }}</span>
-
+            <div *ngIf="wolf.phoneNumber" class="phone-text" style="color: #8B92A5; font-size: 14px; margin-top: 4px; font-family: 'Space Mono', monospace;">
+              {{ wolf.phoneNumber }}
+            </div>
             <!-- ОНОВЛЕНА КНОПКА КОПІЮВАННЯ -->
             <button class="btn-copy"
                     [class.copied]="wolf.isCopied"
