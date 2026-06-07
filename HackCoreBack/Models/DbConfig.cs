@@ -392,6 +392,10 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasColumnName("status")
                 .HasColumnType("enm_team_status") 
                 .HasDefaultValueSql("'pending'::enm_team_status");
+            entity.Property(e => e.Links)
+                .HasColumnName("project_links")
+                .HasColumnType("jsonb")
+                .HasDefaultValueSql("'{}'::jsonb");
 
             entity.HasOne(d => d.Hackathon).WithMany(p => p.Teams)
                 .HasForeignKey(d => d.HackathonId)

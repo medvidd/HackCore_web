@@ -521,6 +521,13 @@ namespace HackCoreBack.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("is_looking_for_members");
 
+                    b.Property<ProjectLinks>("Links")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("project_links")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)

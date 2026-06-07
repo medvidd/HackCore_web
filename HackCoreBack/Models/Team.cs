@@ -3,6 +3,12 @@ using System.Collections.Generic;
 
 namespace HackCoreBack.Models;
 
+public class ProjectLinks
+{
+    public string? Github { get; set; }
+    public string? Figma { get; set; }
+}
+
 public partial class Team
 {
     public Guid Id { get; set; }
@@ -18,6 +24,9 @@ public partial class Team
     public TeamStatus Status { get; set; }
 
     public bool IsLookingForMembers { get; set; }
+
+    public ProjectLinks Links { get; set; } = new ProjectLinks();
+
 
     public virtual Hackathon Hackathon { get; set; } = null!;
 
