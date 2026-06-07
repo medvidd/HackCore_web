@@ -64,16 +64,39 @@ namespace HackCoreBack.DTOs
     }
 
     // ==========================================
-    // 3. ACTIONS (Дії учасників - на майбутнє)
+    // 3. INFO & HELP (Для УЧАСНИКІВ)
     // ==========================================
 
-    /// <summary>
-    /// DTO для створення нового запиту про допомогу від команди (Write)
-    /// Використовуватиметься пізніше на вкладці учасника
-    /// </summary>
+    public class ParticipantAnnouncementDto
+    {
+        public Guid Id { get; set; }
+        public string Message { get; set; } = null!;
+        public DateTime Timestamp { get; set; }
+        public bool IsImportant { get; set; }
+    }
+
     public class CreateHelpRequestDto
     {
         [Required, MaxLength(1000)]
         public string Message { get; set; } = null!;
+    }
+
+    public class ParticipantHelpRequestDto
+    {
+        public Guid Id { get; set; }
+        public string Message { get; set; } = null!;
+        public DateTime Timestamp { get; set; }
+        public bool IsResolved { get; set; }
+    }
+
+    // Додайте це у файл NotificationDtos.cs
+    public class ParticipantNotificationDto
+    {
+        public Guid Id { get; set; }
+        public string Message { get; set; } = null!;
+        public DateTime Timestamp { get; set; }
+        public string Type { get; set; } = null!;
+        public bool IsResolved { get; set; } // Для HelpRequest
+        public bool IsImportant { get; set; } // Для підсвітки
     }
 }
