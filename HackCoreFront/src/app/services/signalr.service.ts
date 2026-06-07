@@ -177,6 +177,19 @@ export class SignalrService {
     }
   }
 
+  public async joinTeamGroup(teamId: string): Promise<void> {
+    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      await this.hubConnection.invoke('JoinTeamGroup', teamId);
+      console.log(`Joined SignalR group: team-${teamId}`);
+    }
+  }
+
+  public async leaveTeamGroup(teamId: string): Promise<void> {
+    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      await this.hubConnection.invoke('LeaveTeamGroup', teamId);
+    }
+  }
+
   public stopConnection() {
     if (this.hubConnection) {
       this.hubConnection.stop();

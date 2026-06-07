@@ -1,0 +1,76 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { SignalrService } from './signalr.service';
+
+export interface ParticipantNotificationDto {
+  id: string;
+  message: string;
+  timestamp: string;
+  type: string;      // 'Announcement' | 'HelpRequest'
+  isResolved: boolean;
+  isImportant: boolean;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class InfoHelpService {
+  private apiUrl = 'http://localhost:5214/api/hackathons';
+
+  private feedSubject = new BehaviorSubject<ParticipantNotificationDto[]>([]);
+  public feed$ = this.feedSubject.asObservable();
+
+  constructor(
+    private http: HttpClient,
+    private signalR: SignalrService
+  ) {
+    this.setupSignalRSubscriptions();
+  }
+
+  // 1. Отримання стрічки
+  public fetchFeed(hackathonId: string): Observable<ParticipantNotificationDto[]> {
+    return this.http.get<ParticipantNotificationDto[]>(`${this.apiUrl}/${hackathonId}/info-help/feed`).pipe(
+      tap(feed => {
+        this.feedSubject.next(feed);
+      })
+    );
+  }
+
+  // 2. Відправка запиту
+  public submitHelpRequest(hackathonId: string, message: string): Observable<ParticipantNotificationDto> {
+    const payload = { message };
+    return this.http.post<ParticipantNotificationDto>(`${this.apiUrl}/${hackathonId}/info-help/help-requests`, payload).pipe(
+      tap((newRequest) => {
+        const currentFeed = this.feedSubject.value;
+        this.feedSubject.next([newRequest, ...currentFeed]);
+      })
+    );
+  }
+
+  // 3. Динамічне оновлення через SignalR
+  private setupSignalRSubscriptions(): void {
+    // Коли приходить анонс
+    this.signalR.newAnnouncement$.subscribe(announcement => {
+      const newNotification: ParticipantNotificationDto = {
+        id: announcement.id,
+        message: announcement.message,
+        timestamp: announcement.createdAt,
+        type: 'Announcement',
+        isResolved: false,
+        isImportant: announcement.targetTeamId != null
+      };
+      const currentFeed = this.feedSubject.value;
+      this.feedSubject.next([newNotification, ...currentFeed]);
+    });
+
+    // Коли ментор вирішує ваш запит
+    this.signalR.yourRequestResolved$.subscribe(requestId => {
+      const currentFeed = this.feedSubject.value;
+      const updatedFeed = currentFeed.map(item =>
+        item.id === requestId ? { ...item, isResolved: true } : item
+      );
+      this.feedSubject.next(updatedFeed);
+    });
+  }
+}
