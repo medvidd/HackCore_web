@@ -64,7 +64,7 @@ namespace HackCoreBack.Controllers
                 Email = p.Member.User.Email,
                 Description = p.Description,
                 AvatarInitial = p.Member.User.FirstName.Substring(0, 1).ToUpper(),
-                Skills = string.IsNullOrEmpty(p.Skills) ? new List<string>() : JsonSerializer.Deserialize<List<string>>(p.Skills)!
+                Skills = p.Skills ?? new List<string>()
             }).ToList();
 
             // --- 2. Отримуємо Команди (Teams) ---
@@ -96,7 +96,7 @@ namespace HackCoreBack.Controllers
                     RoleInTeam = p.RoleInTeam,
                     AvatarInitial = p.Member.User.FirstName.Substring(0, 1).ToUpper(),
                     IsPresent = p.IsPresent,
-                    Skills = string.IsNullOrEmpty(p.Skills) ? new List<string>() : JsonSerializer.Deserialize<List<string>>(p.Skills)!
+                    Skills = p.Skills ?? new List<string>()
                 }).ToList()
             }).ToList();
 

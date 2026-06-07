@@ -11,7 +11,7 @@ public partial class Participant
 
     public string? RoleInTeam { get; set; }
 
-    public string? Skills { get; set; }
+    public List<string>? Skills { get; set; } = new List<string>();
 
     public string? Description { get; set; }
 
