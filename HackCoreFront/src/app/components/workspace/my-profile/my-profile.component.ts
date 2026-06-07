@@ -1,14 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-interface UserProfile {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone?: string;
-  birthday?: string;
-}
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { ParticipantProfileService, ParticipantProfileDto } from '../../../services/participant-profile.service'; // Вкажіть правильний шлях
 
 @Component({
   selector: 'app-my-profile',
@@ -17,22 +12,77 @@ interface UserProfile {
   templateUrl: './my-profile.component.html',
   styleUrls: ['./my-profile.component.scss']
 })
-export class MyProfileComponent implements OnInit {
-  user: UserProfile = {
-    firstName: 'John',
-    lastName: 'Doe',
-    email: 'qwer@sdf',
-    phone: '+1 (555) 123-4567',
-    birthday: '1998-03-15'
+export class MyProfileComponent implements OnInit, OnDestroy {
+  hackathonId: string | null = null;
+
+  // Дані користувача
+  user: ParticipantProfileDto = {
+    firstName: 'Loading...',
+    lastName: '',
+    email: 'loading...',
+    phoneNumber: '',
+    description: '',
+    skills: []
   };
 
-  description: string = 'Full-stack developer passionate about AI and web technologies. Love building scalable applications and learning new frameworks.';
-  skills: string[] = ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'Python', 'Machine Learning'];
+  // Робочі змінні для форми редагування
+  editDescription: string = '';
+  editSkills: string[] = [];
   skillInput: string = '';
+
   previewMode: boolean = false;
+  isLoading: boolean = true;
+  isSaving: boolean = false;
 
-  ngOnInit(): void {}
+  private subs: Subscription[] = [];
 
+  constructor(
+    private route: ActivatedRoute,
+    private profileService: ParticipantProfileService
+  ) {}
+
+  ngOnInit(): void {
+    // 1. Отримуємо hackathonId з батьківського роута (WorkspaceLayout)
+    this.subs.push(
+      this.route.parent!.paramMap.subscribe(params => {
+        this.hackathonId = params.get('id');
+        if (this.hackathonId) {
+          this.loadProfile(this.hackathonId);
+        }
+      })
+    );
+
+    // 2. Підписуємось на реактивний стан профілю
+    this.subs.push(
+      this.profileService.myProfile$.subscribe(profile => {
+        if (profile) {
+          this.user = profile;
+          // Ініціалізуємо робочі змінні для форми редагування
+          this.editDescription = profile.description || '';
+          this.editSkills = [...(profile.skills || [])];
+          this.isLoading = false;
+        }
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(s => s.unsubscribe());
+  }
+
+  private loadProfile(hackathonId: string): void {
+    this.isLoading = true;
+    this.subs.push(
+      this.profileService.fetchMyProfile(hackathonId).subscribe({
+        error: (err) => {
+          console.error('Failed to load profile', err);
+          this.isLoading = false;
+        }
+      })
+    );
+  }
+
+  // Обчислення віку
   calculateAge(birthday: string | undefined): number | null {
     if (!birthday) return null;
     const birthDate = new Date(birthday);
@@ -45,24 +95,44 @@ export class MyProfileComponent implements OnInit {
     return age;
   }
 
+  // Керування скілами
   handleAddSkill(): void {
     const trimmed = this.skillInput.trim();
-    if (trimmed && !this.skills.includes(trimmed)) {
-      this.skills.push(trimmed);
+    if (trimmed && !this.editSkills.includes(trimmed)) {
+      this.editSkills.push(trimmed);
       this.skillInput = '';
     }
   }
 
   handleRemoveSkill(skillToRemove: string): void {
-    this.skills = this.skills.filter(s => s !== skillToRemove);
+    this.editSkills = this.editSkills.filter(s => s !== skillToRemove);
   }
 
   togglePreviewMode(): void {
     this.previewMode = !this.previewMode;
   }
 
+  // Збереження
   handleSave(): void {
-    console.log('Saving profile:', { description: this.description, skills: this.skills });
-    // Тут буде логіка API-запиту для збереження
+    if (!this.hackathonId || this.isSaving) return;
+
+    this.isSaving = true;
+
+    const updateData = {
+      description: this.editDescription,
+      skills: this.editSkills
+    };
+
+    this.profileService.updateMyProfile(this.hackathonId, updateData).subscribe({
+      next: () => {
+        this.isSaving = false;
+        // Опціонально: можна додати Toast або автоматично перемкнути в Preview Mode
+        this.previewMode = true;
+      },
+      error: (err) => {
+        console.error('Profile save error', err);
+        this.isSaving = false;
+      }
+    });
   }
 }
