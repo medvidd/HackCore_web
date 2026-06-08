@@ -59,7 +59,7 @@ namespace HackCoreBack.Controllers
                     TrackName = t.Track != null ? t.Track.Category.Name : "Any Track",
                     MemberCount = t.Participants.Count,
                     MaxMembers = hackathon.MaxTeamMembers,
-                    Description = "Team description not explicitly in DB, mapping from Participants later or using dummy", // У вас немає поля Description в Team. Можна додати в майбутньому.
+                    Description = t.Description ?? "", 
                     LookingForSkills = t.LookingForSkills ?? new List<string>()
                 })
                 .ToListAsync();
@@ -189,7 +189,7 @@ namespace HackCoreBack.Controllers
                 Name = team.Name,
                 TrackName = team.Track != null ? team.Track.Category.Name : "Any Track",
                 IsLookingForMembers = team.IsLookingForMembers,
-                Description = "Team description not explicitly in DB", // Або team.Description якщо додасте
+                Description = team.Description ?? "",
                 LookingForSkills = team.LookingForSkills ?? new List<string>(),
                 MemberCount = team.Participants.Count,
                 MaxMembers = (await _context.Hackathons.FindAsync(hackathonId))?.MaxTeamMembers ?? 5,
@@ -317,11 +317,18 @@ namespace HackCoreBack.Controllers
             var captain = await GetCurrentParticipantAsync(hackathonId);
             if (captain == null || captain.TeamId == null || !IsCaptain(captain)) return Forbid();
 
-            var request = await _context.TeamJoinRequests.FindAsync(requestId);
+            // Підтягуємо Member, щоб знати, кому відправити SignalR
+            var request = await _context.TeamJoinRequests
+                .Include(r => r.Member).ThenInclude(m => m.Member)
+                .FirstOrDefaultAsync(r => r.Id == requestId && r.TeamId == captain.TeamId);
+
             if (request != null)
             {
                 request.Status = RequestStatus.Rejected;
                 await _context.SaveChangesAsync();
+
+                // ВІДПРАВЛЯЄМО СИГНАЛ КАНДИДАТУ! (Використовуємо той самий івент, він змушує фронт оновити запити)
+                await _hubContext.Clients.Group($"user-{request.Member.Member.UserId}").SendAsync("HubInvitationReceived");
             }
             return Ok();
         }
@@ -335,8 +342,15 @@ namespace HackCoreBack.Controllers
             var request = await _context.TeamJoinRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.MemberId == participant.MemberId);
             if (request != null)
             {
+                // Зберігаємо ID команди ПЕРЕД тим, як видалити запит
+                var targetTeamId = request.TeamId;
+
                 _context.TeamJoinRequests.Remove(request);
                 await _context.SaveChangesAsync();
+
+                // ВІДПРАВЛЯЄМО СИГНАЛ КОМАНДІ:
+                // Використовуємо той самий івент, він просто змусить капітана перезавантажити список заявок
+                await _hubContext.Clients.Group($"team-{targetTeamId}").SendAsync("HubIncomingRequestReceived");
             }
             return Ok();
         }
@@ -385,8 +399,11 @@ namespace HackCoreBack.Controllers
 
             team.Name = dto.Name;
             team.TrackId = dto.TrackId;
-            team.LookingForSkills = dto.LookingForSkills;
-            // team.Description = dto.Description; (Якщо додасте Description в майбутньому)
+            team.Description = dto.Description; // ТЕПЕР ЦЕ ПРАЦЮЄ
+            team.LookingForSkills = dto.LookingForSkills ?? new List<string>();
+
+            // ПРИМУСОВО вказуємо EF Core, що масив JSON змінився
+            _context.Entry(team).Property(t => t.LookingForSkills).IsModified = true;
 
             await _context.SaveChangesAsync();
             await _hubContext.Clients.Group($"hackathon-{hackathonId}").SendAsync("HubTeamsListUpdated");

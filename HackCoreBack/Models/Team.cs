@@ -29,6 +29,8 @@ public partial class Team
 
     public List<string>? LookingForSkills { get; set; } = new List<string>();
 
+    public string? Description { get; set; }
+
 
     public virtual Hackathon Hackathon { get; set; } = null!;
 

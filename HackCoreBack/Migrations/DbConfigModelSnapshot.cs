@@ -513,6 +513,10 @@ namespace HackCoreBack.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
                     b.Property<Guid>("HackathonId")
                         .HasColumnType("uuid")
                         .HasColumnName("hackathon_id");

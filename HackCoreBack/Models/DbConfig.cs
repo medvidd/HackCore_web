@@ -404,6 +404,8 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasColumnName("looking_for_skills")
                 .HasColumnType("jsonb")
                 .HasDefaultValueSql("'[]'::jsonb");
+            entity.Property(e => e.Description)
+                .HasColumnName("description");
 
             entity.HasOne(d => d.Hackathon).WithMany(p => p.Teams)
                 .HasForeignKey(d => d.HackathonId)

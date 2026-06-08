@@ -270,11 +270,19 @@
             </div>
 
             @if (isCaptain) {
-              <div class="recruiting-toggle">
-                <label>Recruiting</label>
-                <div class="toggle-switch" [class.on]="myTeamDetails.isLookingForMembers" (click)="toggleRecruiting()"></div>
-                <span class="status-text" [class.open]="myTeamDetails.isLookingForMembers">{{ myTeamDetails.isLookingForMembers ? 'OPEN' : 'CLOSED' }}</span>
-              </div>
+              @if (myTeamDetails.memberCount < myTeamDetails.maxMembers) {
+                <div class="recruiting-toggle">
+                  <label>Recruiting</label>
+                  <div class="toggle-switch" [class.on]="myTeamDetails.isLookingForMembers" (click)="toggleRecruiting()"></div>
+                  <span class="status-text" [class.open]="myTeamDetails.isLookingForMembers">{{ myTeamDetails.isLookingForMembers ? 'OPEN' : 'CLOSED' }}</span>
+                </div>
+              } @else {
+                <div class="recruiting-toggle" style="opacity: 0.5;">
+                  <label>Recruiting (Full)</label>
+                  <div class="toggle-switch off" style="cursor: not-allowed;"></div>
+                  <span class="status-text text-danger">MAX MEMBERS</span>
+                </div>
+              }
             }
           </div>
 
