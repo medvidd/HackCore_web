@@ -47,6 +47,16 @@ export class SignalrService {
   public workspaceTaskDeleted$ = new Subject<string>();
   public workspaceTasksReordered$ = new Subject<any[]>();
 
+  // ─── Події для Team Hub (Matchmaking) ──────────────────────────────
+  public hubIncomingRequestReceived$ = new Subject<void>();
+  public hubInvitationReceived$ = new Subject<void>();
+  public hubTeamMemberJoined$ = new Subject<string>(); // передаємо memberId
+  public hubTeamsListUpdated$ = new Subject<void>();
+  public hubTeamSettingsUpdated$ = new Subject<void>();
+  public hubTeamMemberKicked$ = new Subject<string>(); // передаємо memberId
+  public hubYouWereKicked$ = new Subject<void>();
+  public hubTeamMemberLeft$ = new Subject<string>(); // передаємо memberId
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -175,6 +185,39 @@ export class SignalrService {
 
     this.hubConnection.on('WorkspaceTasksReordered', (tasks: any[]) => {
       this.workspaceTasksReordered$.next(tasks);
+    });
+
+    // ─── Підписки на події Team Hub ────────────────────────────────────
+    this.hubConnection.on('HubIncomingRequestReceived', () => {
+      this.hubIncomingRequestReceived$.next();
+    });
+
+    this.hubConnection.on('HubInvitationReceived', () => {
+      this.hubInvitationReceived$.next();
+    });
+
+    this.hubConnection.on('HubTeamMemberJoined', (memberId: string) => {
+      this.hubTeamMemberJoined$.next(memberId);
+    });
+
+    this.hubConnection.on('HubTeamsListUpdated', () => {
+      this.hubTeamsListUpdated$.next();
+    });
+
+    this.hubConnection.on('HubTeamSettingsUpdated', () => {
+      this.hubTeamSettingsUpdated$.next();
+    });
+
+    this.hubConnection.on('HubTeamMemberKicked', (memberId: string) => {
+      this.hubTeamMemberKicked$.next(memberId);
+    });
+
+    this.hubConnection.on('HubYouWereKicked', () => {
+      this.hubYouWereKicked$.next();
+    });
+
+    this.hubConnection.on('HubTeamMemberLeft', (memberId: string) => {
+      this.hubTeamMemberLeft$.next(memberId);
     });
   }
 
