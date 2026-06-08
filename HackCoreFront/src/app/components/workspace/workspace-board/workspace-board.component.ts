@@ -5,7 +5,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { WorkspaceService, WorkspaceBoardDto, WorkspaceTaskDto, ProjectResourcesDto, SaveWorkspaceTaskDto } from '../../../services/workspace.service';
+import { WorkspaceService, WorkspaceBoardDto, WorkspaceTaskDto, ProjectResourcesDto, SaveWorkspaceTaskDto, WorkspaceTeamMemberDto } from '../../../services/workspace.service';
 import { SignalrService } from '../../../services/signalr.service';
 
 @Component({
@@ -26,13 +26,13 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
   isEditingResources = false;
   resources: ProjectResourcesDto = { github: '', figma: '' };
   tasks: WorkspaceTaskDto[] = [];
+  teamMembers: WorkspaceTeamMemberDto[] = []; // <--- Список для dropdown
+
   rawBrief: string = '';
   parsedBrief: SafeHtml = '';
 
-  // --- Drag & Drop ---
   draggedTaskId: string | null = null;
 
-  // --- Стан Модалок ---
   isTaskModalOpen = false;
   isDeleteModalOpen = false;
   taskToDeleteId: string | null = null;
@@ -53,7 +53,6 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    // Отримуємо hackathonId з URL
     this.route.parent?.paramMap.subscribe(params => {
       const id = params.get('id');
       if (id) {
@@ -76,15 +75,10 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
     this.taskForm = this.fb.group({
       title: ['', [Validators.required, Validators.maxLength(100)]],
       description: ['', [Validators.maxLength(2000)]],
-      // Assignee поки що не додаємо в форму, оскільки бекенд очікує Guid,
-      // а в нас немає випадаючого списку юзерів. Додасте пізніше!
+      assigneeId: [null], // <--- Додано для Dropdown
       status: ['todo', Validators.required]
     });
   }
-
-  // ==========================================
-  // DATA LOADING & SIGNALR
-  // ==========================================
 
   private loadBoardData() {
     this.isLoading = true;
@@ -95,13 +89,12 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
 
         this.resources = data.resources || { github: '', figma: '' };
         this.tasks = data.tasks || [];
+        this.teamMembers = data.teamMembers || []; // Отримуємо учасників
 
-        // Підключаємося до групи команди в SignalR (якщо бекенд повертає teamId)
         if ((data as any).teamId) {
           this.teamId = (data as any).teamId;
           this.signalR.joinTeamGroup(this.teamId!);
         }
-
         this.isLoading = false;
       },
       error: (err) => {
@@ -113,12 +106,8 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
 
   private setupSignalRListeners() {
     this.subs.push(
-      this.signalR.workspaceResourcesUpdated$.subscribe(res => {
-        this.resources = res;
-      }),
-      this.signalR.workspaceTaskCreated$.subscribe((newTask: WorkspaceTaskDto) => {
-        this.tasks = [...this.tasks, newTask];
-      }),
+      this.signalR.workspaceResourcesUpdated$.subscribe(res => this.resources = res),
+      this.signalR.workspaceTaskCreated$.subscribe((newTask: WorkspaceTaskDto) => this.tasks = [...this.tasks, newTask]),
       this.signalR.workspaceTaskUpdated$.subscribe(({taskId, data}) => {
         const index = this.tasks.findIndex(t => t.id === taskId);
         if (index !== -1) {
@@ -126,11 +115,8 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
           this.tasks = [...this.tasks];
         }
       }),
-      this.signalR.workspaceTaskDeleted$.subscribe((taskId: string) => {
-        this.tasks = this.tasks.filter(t => t.id !== taskId);
-      }),
+      this.signalR.workspaceTaskDeleted$.subscribe((taskId: string) => this.tasks = this.tasks.filter(t => t.id !== taskId)),
       this.signalR.workspaceTasksReordered$.subscribe((updates: any[]) => {
-        // Оновлюємо позиції від інших користувачів
         updates.forEach(update => {
           const task = this.tasks.find(t => t.id === update.taskId);
           if (task) {
@@ -143,74 +129,48 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ==========================================
-  // RESOURCES LOGIC
-  // ==========================================
-
   toggleEditResources() {
     if (this.isEditingResources) {
-      // Режим збереження
       this.workspaceService.updateResources(this.hackathonId, this.resources).subscribe({
         next: () => this.isEditingResources = false,
-        error: (err) => {
-          console.error(err);
-          alert('Failed to save links');
-        }
+        error: (err) => alert('Failed to save links')
       });
     } else {
       this.isEditingResources = true;
     }
   }
 
-  // ==========================================
-  // DRAG & DROP LOGIC
-  // ==========================================
-
+  // Використовуємо 'inprogress' замість 'in_progress', щоб метчилося з бекендом
   getTasksByStatus(status: string): WorkspaceTaskDto[] {
     return this.tasks
       .filter(t => t.status === status)
       .sort((a, b) => a.orderIndex - b.orderIndex);
   }
 
-  onDragStart(taskId: string) {
-    this.draggedTaskId = taskId;
-  }
-
-  onDragOver(event: DragEvent) {
-    event.preventDefault();
-  }
+  onDragStart(taskId: string) { this.draggedTaskId = taskId; }
+  onDragOver(event: DragEvent) { event.preventDefault(); }
 
   onDrop(status: string) {
     if (!this.draggedTaskId) return;
 
     const task = this.tasks.find(t => t.id === this.draggedTaskId);
-    if (!task || task.status === status) return; // Якщо кинули в ту саму колонку
+    if (!task || task.status === status) return;
 
-    // ОПТИМІСТИЧНИЙ UI: Змінюємо статус локально
     task.status = status;
-
-    // Рахуємо новий orderIndex (в кінець списку)
     const colTasks = this.tasks.filter(t => t.status === status);
     const maxOrder = colTasks.length > 0 ? Math.max(...colTasks.map(t => t.orderIndex)) : -1;
     task.orderIndex = maxOrder + 1;
 
-    this.tasks = [...this.tasks]; // Trigger UI Update
+    this.tasks = [...this.tasks];
 
-    // Відправляємо на бекенд
     this.workspaceService.reorderTasks(this.hackathonId, [{
       taskId: task.id,
       status: task.status,
       orderIndex: task.orderIndex
-    }]).subscribe({
-      error: (err) => console.error('Failed to reorder', err)
-    });
+    }]).subscribe({ error: (err) => console.error('Failed to reorder', err) });
 
     this.draggedTaskId = null;
   }
-
-  // ==========================================
-  // TASK MODALS & CRUD
-  // ==========================================
 
   openTaskModal(status: string = 'todo', taskToEdit?: WorkspaceTaskDto) {
     if (taskToEdit) {
@@ -218,11 +178,12 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
       this.taskForm.patchValue({
         title: taskToEdit.title,
         description: taskToEdit.description,
+        assigneeId: taskToEdit.assigneeId,
         status: taskToEdit.status
       });
     } else {
       this.editingTaskId = null;
-      this.taskForm.reset({ status: status });
+      this.taskForm.reset({ status: status, assigneeId: null });
     }
     this.isTaskModalOpen = true;
   }
@@ -242,34 +203,38 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
     this.isSubmitting = true;
     const formVal: SaveWorkspaceTaskDto = this.taskForm.value;
 
+    // Шукаємо ім'я для UI
+    const assignee = this.teamMembers.find(m => m.id === formVal.assigneeId);
+
     if (this.editingTaskId) {
-      // ОНОВЛЕННЯ
       this.workspaceService.updateTask(this.hackathonId, this.editingTaskId, formVal).subscribe({
         next: () => {
           this.isSubmitting = false;
+
+          // Локальне оновлення для миттєвого відображення AssigneeName
+          const t = this.tasks.find(x => x.id === this.editingTaskId);
+          if (t) {
+            t.title = formVal.title;
+            t.description = formVal.description;
+            t.status = formVal.status;
+            t.assigneeId = formVal.assigneeId;
+            t.assigneeName = assignee ? assignee.name : null;
+          }
           this.closeTaskModal();
-          // Оновлення масиву відбудеться через SignalR або можна зробити локально
         },
-        error: (err) => {
-          console.error(err);
-          this.isSubmitting = false;
-        }
+        error: (err) => { console.error(err); this.isSubmitting = false; }
       });
     } else {
-      // СТВОРЕННЯ
       this.workspaceService.createTask(this.hackathonId, formVal).subscribe({
         next: (newTask) => {
           this.isSubmitting = false;
           this.closeTaskModal();
-          // Додавання відбудеться через SignalR, або оптимістично:
           if (!this.tasks.find(t => t.id === newTask.id)) {
+            newTask.assigneeName = assignee ? assignee.name : null; // Додаємо ім'я
             this.tasks = [...this.tasks, newTask];
           }
         },
-        error: (err) => {
-          console.error(err);
-          this.isSubmitting = false;
-        }
+        error: (err) => { console.error(err); this.isSubmitting = false; }
       });
     }
   }
@@ -294,16 +259,9 @@ export class WorkspaceBoardComponent implements OnInit, OnDestroy {
         this.isSubmitting = false;
         this.closeDeleteModal();
       },
-      error: (err) => {
-        console.error(err);
-        this.isSubmitting = false;
-      }
+      error: (err) => { console.error(err); this.isSubmitting = false; }
     });
   }
-
-  // ==========================================
-  // HELPERS
-  // ==========================================
 
   get f() { return this.taskForm.controls; }
 

@@ -18,12 +18,13 @@ dataSourceBuilder.MapEnum<NotificationType>("enm_notification_type");
 dataSourceBuilder.MapEnum<KanbanTaskStatus>("enm_task_status");
 dataSourceBuilder.MapEnum<TeamStatus>("enm_team_status");
 dataSourceBuilder.MapEnum<TimerStatus>("enm_timer_status");
+dataSourceBuilder.EnableDynamicJson();
 
 var dataSource = dataSourceBuilder.Build();
 
 builder.Services.AddDbContext<DbConfig>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"), // Ваш рядок підключення
+        dataSource, 
         npgsqlOptions =>
         {
             // ЯВНО реєструємо всі Enum-и для PostgreSQL

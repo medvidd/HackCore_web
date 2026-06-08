@@ -1,4 +1,3 @@
-$neon-green: #00FF66;
 $dark-bg: #0D0D12;
 $dark-card: #1A1A24;
 $gray-text: #8B92A5;
@@ -9,10 +8,9 @@ $border-color: rgba(139, 146, 165, 0.3);
 // Кольори статусів Kanban
 $color-todo: #8B92A5;
 $color-inprogress: #00E5FF;
-$color-done: #00FF66;
+$color-done: #00FF66; // Статичний для колонки Done
 $color-dropped: #FF3366;
 
-.text-neon { color: $neon-green; }
 .text-danger { color: $red-text; }
 .text-gray { color: $gray-text; }
 
@@ -48,11 +46,11 @@ $color-dropped: #FF3366;
 
       &:hover {
         color: #fff;
-        border-color: var(--theme-color, $neon-green);
+        border-color: var(--theme-color, #00FF66);
       }
 
       &.active {
-        background: var(--theme-color, $neon-green);
+        background: var(--theme-color, #00FF66);
         color: $dark-bg; font-weight: 700; border-color: transparent;
       }
     }
@@ -63,7 +61,8 @@ $color-dropped: #FF3366;
 .resources-panel {
   background: $dark-card;
   border-radius: 12px;
-  border: 1px solid rgba(0, 255, 102, 0.3);
+  // Використовуємо color-mix для створення прозорої рамки з theme-color
+  border: 1px solid color-mix(in srgb, var(--theme-color, #00FF66) 30%, transparent);
   padding: 24px;
   width: 100%;
   box-sizing: border-box;
@@ -75,7 +74,7 @@ $color-dropped: #FF3366;
     h3 {
       display: flex; align-items: center; gap: 12px; margin: 0;
       color: #fff; font-size: 18px; font-weight: 700;
-      .icon-theme { width: 20px; height: 20px; color: var(--theme-color, $neon-green); }
+      .icon-theme { width: 20px; height: 20px; color: var(--theme-color, #00FF66); }
     }
 
     .edit-btn {
@@ -86,10 +85,10 @@ $color-dropped: #FF3366;
       cursor: pointer; transition: 0.2s;
 
       svg { width: 16px; height: 16px; }
-      &:hover { border-color: var(--theme-color, $neon-green); }
+      &:hover { border-color: var(--theme-color, #00FF66); }
 
       &.saving {
-        background: var(--theme-color, $neon-green);
+        background: var(--theme-color, #00FF66);
         color: $dark-bg;
       }
     }
@@ -102,9 +101,7 @@ $color-dropped: #FF3366;
     width: 100%;
     box-sizing: border-box;
 
-    @media (max-width: 768px) {
-      grid-template-columns: 1fr;
-    }
+    @media (max-width: 768px) { grid-template-columns: 1fr; }
 
     .resource-item {
       display: flex; flex-direction: column; gap: 8px; width: 100%;
@@ -124,7 +121,7 @@ $color-dropped: #FF3366;
         text-decoration: none; display: flex; align-items: center; justify-content: space-between;
         outline: none; transition: 0.2s;
 
-        &:focus, &:hover { border-color: var(--theme-color, $neon-green); }
+        &:focus, &:hover { border-color: var(--theme-color, #00FF66); }
 
         .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .ext-icon { width: 14px; height: 14px; opacity: 0.5; }
@@ -151,101 +148,56 @@ $color-dropped: #FF3366;
 .kanban-board {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  align-items: stretch; // Колонки однакової висоти
-  height: 65vh; // Глобальна висота дошки
-  min-height: 550px;
+  gap: 24px; align-items: stretch;
+  height: 65vh; min-height: 550px;
 
   .kanban-col {
     background: $dark-card; border-radius: 12px; padding: 16px;
-    display: flex; flex-direction: column;
-    border: 1px solid $border-color;
-    overflow: hidden; // Контролює вихід скролу за межі
+    display: flex; flex-direction: column; border: 1px solid $border-color; overflow: hidden;
 
     .col-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px; flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-shrink: 0;
       h4 { margin: 0; font-size: 18px; font-weight: 700; }
       .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; }
     }
 
-    // Скролінг ТІЛЬКИ всередині списку тасок
     .col-body {
-      display: flex; flex-direction: column; gap: 12px;
-      flex: 1; overflow-y: auto; overflow-x: hidden;
-      padding-right: 4px;
-
-      // Кастомний скролбар
+      display: flex; flex-direction: column; gap: 12px; flex: 1; overflow-y: auto; overflow-x: hidden; padding-right: 4px;
       &::-webkit-scrollbar { width: 6px; }
       &::-webkit-scrollbar-track { background: rgba(139, 146, 165, 0.05); border-radius: 4px;}
       &::-webkit-scrollbar-thumb { background: rgba(139, 146, 165, 0.2); border-radius: 4px; }
       &::-webkit-scrollbar-thumb:hover { background: rgba(139, 146, 165, 0.4); }
     }
 
-    // Sticky футер (де кнопка Add)
-    .col-footer {
-      flex-shrink: 0;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px dashed rgba(139, 146, 165, 0.2);
-    }
+    .col-footer { flex-shrink: 0; margin-top: 16px; padding-top: 16px; border-top: 1px dashed rgba(139, 146, 165, 0.2); }
 
-    // Dynamic Coloring
-    &.status-todo {
-      border-color: rgba($color-todo, 0.3);
-      .col-header h4 { color: $color-todo; }
-      .badge { background: rgba($color-todo, 0.2); color: $color-todo; }
-      .task-card { background: rgba($color-todo, 0.1); border-color: rgba($color-todo, 0.3); }
-    }
-    &.status-in_progress {
-      border-color: rgba($color-inprogress, 0.3);
-      .col-header h4 { color: $color-inprogress; }
-      .badge { background: rgba($color-inprogress, 0.2); color: $color-inprogress; }
-      .task-card { background: rgba($color-inprogress, 0.1); border-color: rgba($color-inprogress, 0.3); }
-      .avatar { background: $color-inprogress; color: $dark-bg; }
-    }
-    &.status-done {
-      border-color: rgba($color-done, 0.3);
-      .col-header h4 { color: $color-done; }
-      .badge { background: rgba($color-done, 0.2); color: $color-done; }
-      .task-card { background: rgba($color-done, 0.1); border-color: rgba($color-done, 0.3); }
-      .avatar { background: $color-done; color: $dark-bg; }
-    }
-    &.status-dropped {
-      border-color: rgba($color-dropped, 0.3);
-      .col-header h4 { color: $color-dropped; }
-      .badge { background: rgba($color-dropped, 0.2); color: $color-dropped; }
-      .task-card { background: rgba($color-dropped, 0.1); border-color: rgba($color-dropped, 0.3); opacity: 0.6; }
-      .card-title span { text-decoration: line-through; }
-      .avatar { background: $color-todo; color: $dark-bg; }
-    }
+    // Dynamic Coloring (Залишаємо статичними, бо це логіка колонок)
+    &.status-todo { border-color: rgba($color-todo, 0.3); .col-header h4 { color: $color-todo; } .badge { background: rgba($color-todo, 0.2); color: $color-todo; } .task-card { background: rgba($color-todo, 0.1); border-color: rgba($color-todo, 0.3); } }
+    &.status-inprogress { border-color: rgba($color-inprogress, 0.3); .col-header h4 { color: $color-inprogress; } .badge { background: rgba($color-inprogress, 0.2); color: $color-inprogress; } .task-card { background: rgba($color-inprogress, 0.1); border-color: rgba($color-inprogress, 0.3); } .avatar { background: $color-inprogress; color: $dark-bg; } }
+    &.status-done { border-color: rgba($color-done, 0.3); .col-header h4 { color: $color-done; } .badge { background: rgba($color-done, 0.2); color: $color-done; } .task-card { background: rgba($color-done, 0.1); border-color: rgba($color-done, 0.3); } .avatar { background: $color-done; color: $dark-bg; } }
+    &.status-dropped { border-color: rgba($color-dropped, 0.3); .col-header h4 { color: $color-dropped; } .badge { background: rgba($color-dropped, 0.2); color: $color-dropped; } .task-card { background: rgba($color-dropped, 0.1); border-color: rgba($color-dropped, 0.3); opacity: 0.6; } .card-title span { text-decoration: line-through; } .avatar { background: $color-todo; color: $dark-bg; } }
   }
 
   .task-card {
-    border-radius: 8px; padding: 16px; cursor: grab;
-    border: 1px solid transparent; transition: 0.2s;
-
+    border-radius: 8px; padding: 16px; cursor: grab; border: 1px solid transparent; transition: 0.2s;
     &:active { cursor: grabbing; transform: scale(0.98); }
-    &:hover { border-color: var(--theme-color, $neon-green) !important; }
+    &:hover { border-color: var(--theme-color, #00FF66) !important; }
 
     .card-header-actions {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      margin-bottom: 8px; gap: 8px;
+      display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; gap: 8px;
 
       .card-title {
-        display: flex; align-items: flex-start; gap: 8px;
-        color: #fff; font-size: 15px; font-weight: 700; line-height: 22px;
-
+        display: flex; align-items: flex-start; gap: 8px; color: #fff; font-size: 15px; font-weight: 700; line-height: 22px;
         .drag-handle { width: 16px; height: 16px; color: $gray-text; margin-top: 3px; flex-shrink: 0; }
       }
 
       .card-actions {
         display: flex; gap: 4px; flex-shrink: 0;
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
 
         .action-btn {
-          display: flex; align-items: center; justify-content: center;
-          background: rgba(139, 146, 165, 0.1); border: none; padding: 6px; border-radius: 4px;
-          color: $gray-text; cursor: pointer; transition: 0.2s;
+          background: rgba(139, 146, 165, 0.1); border: none; padding: 6px; border-radius: 4px; color: $gray-text; cursor: pointer; transition: 0.2s;
           svg { width: 14px; height: 14px; }
           &:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
           &.danger-hover:hover { background: rgba(255, 51, 102, 0.15); color: $red-text; }
@@ -253,7 +205,13 @@ $color-dropped: #FF3366;
       }
     }
 
+    // ВИПРАВЛЕННЯ: Тепер при ховері на картку ми змінюємо прозорість блоку дій
+    &:hover .card-header-actions .card-actions {
+      opacity: 1;
+    }
+
     .card-desc { color: $gray-text; font-size: 13px; margin: 0 0 12px 0; line-height: 20px; }
+
     .card-footer {
       display: flex; align-items: center; gap: 8px;
       .avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; }
@@ -262,12 +220,11 @@ $color-dropped: #FF3366;
   }
 
   .add-task-btn {
-    width: 100%; padding: 12px; background: $dark-bg;
-    border: 1px dashed $border-color; border-radius: 8px;
+    width: 100%; padding: 12px; background: $dark-bg; border: 1px dashed $border-color; border-radius: 8px;
     color: $gray-text; display: flex; align-items: center; justify-content: center; gap: 8px;
     font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s;
     svg { width: 16px; height: 16px; }
-    &:hover { border-color: var(--theme-color, $neon-green); color: #fff; border-style: solid; }
+    &:hover { border-color: var(--theme-color, #00FF66); color: #fff; border-style: solid; }
   }
 }
 
@@ -275,16 +232,15 @@ $color-dropped: #FF3366;
 // MODALS (Task Form & Delete Confirm)
 // ==========================================
 .modal-overlay {
-  position: fixed; inset: 0;
-  background: rgba(13, 13, 18, 0.85); backdrop-filter: blur(5px);
+  position: fixed; inset: 0; background: rgba(13, 13, 18, 0.85); backdrop-filter: blur(5px);
   z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 1rem;
 }
 
 .modal-content {
-  background: $dark-card; width: 100%; max-width: 600px;
-  border-radius: 12px; border: 1px solid rgba(0, 255, 102, 0.3);
+  background: $dark-card; width: 100%; max-width: 600px; border-radius: 12px;
+  border: 1px solid var(--theme-color, #00FF66);
   display: flex; flex-direction: column; overflow: hidden;
-  box-shadow: 0 0 30px rgba(0, 255, 102, 0.05);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
   animation: slideUp 0.3s ease-out;
 
   &.delete-modal { max-width: 450px; border-color: rgba(255, 51, 102, 0.4); box-shadow: 0 0 30px rgba(255, 51, 102, 0.1); }
@@ -294,7 +250,7 @@ $color-dropped: #FF3366;
   padding: 1.5rem 2rem; border-bottom: 1px solid rgba(139, 146, 165, 0.2);
   display: flex; justify-content: space-between; align-items: center; background: $dark-bg;
   h2 { margin: 0; color: #fff; font-size: 1.5rem; font-weight: 700; }
-  .close-btn { background: transparent; border: none; cursor: pointer; transition: transform 0.2s; padding: 4px; &:hover { transform: scale(1.1); svg { stroke: $neon-green; } } }
+  .close-btn { background: transparent; border: none; cursor: pointer; transition: transform 0.2s; padding: 4px; &:hover { transform: scale(1.1); svg { stroke: var(--theme-color, #00FF66); } } }
 }
 
 .modal-body {
@@ -303,53 +259,48 @@ $color-dropped: #FF3366;
   .danger-icon { width: 64px; height: 64px; border-radius: 16px; background: rgba(255, 51, 102, 0.1); border: 1px solid rgba(255, 51, 102, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; }
 }
 
-// Custom Inputs
 .form-group {
   display: flex; flex-direction: column; gap: 0.375rem;
   label { font-size: 0.75rem; letter-spacing: 0.05em; }
 
   .input-wrapper {
-    display: flex; align-items: flex-start;
-    background: $dark-bg; border: 1px solid $border-color;
+    display: flex; align-items: flex-start; background: $dark-bg; border: 1px solid $border-color;
     border-radius: 4px; padding: 0.75rem 1rem; transition: 0.25s;
 
-    &:focus-within, &.focus-neon:focus-within { border-color: $neon-green; box-shadow: 0 0 0 1px rgba(0,255,102,0.12); }
+    &:focus-within, &.focus-neon:focus-within {
+      border-color: var(--theme-color, #00FF66);
+    }
     &.error { border-color: $error-color; box-shadow: 0 0 0 1px rgba(255, 95, 86, 0.12); }
 
     .prompt { margin-right: 0.5rem; flex-shrink: 0; padding-top: 2px;}
-    .form-input {
-      background: transparent; border: none; color: #fff; width: 100%; outline: none; font-size: 1rem;
-      &::placeholder { color: rgba(139, 146, 165, 0.3); }
-    }
+    .form-input { background: transparent; border: none; color: #fff; width: 100%; outline: none; font-size: 1rem; &::placeholder { color: rgba(139, 146, 165, 0.3); } }
     select.form-input { appearance: none; cursor: pointer; }
     .textarea { resize: vertical; min-height: 80px; }
   }
 
-  .error-text {
-    color: $error-color; font-size: 0.725rem; display: flex; align-items: center; gap: 0.25rem;
-    &::before { content: '!'; display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; background: $error-color; color: $dark-bg; border-radius: 50%; font-size: 0.6rem; font-weight: 900; }
-  }
+  .error-text { color: $error-color; font-size: 0.725rem; display: flex; align-items: center; gap: 0.25rem; &::before { content: '!'; display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; background: $error-color; color: $dark-bg; border-radius: 50%; font-size: 0.6rem; font-weight: 900; } }
 }
 
 .form-row { display: flex; gap: 1rem; &.double > .form-group { flex: 1; } }
 
-// Footer Buttons
 .modal-footer {
   padding: 1.5rem 2rem; background: $dark-card; border-top: 1px solid rgba(139, 146, 165, 0.2); display: flex; gap: 1rem;
 
   button { flex: 1; padding: 1rem; border-radius: 4px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: all 0.3s; }
 
   .btn-cancel { background: $dark-bg; border: 1px solid $border-color; color: #fff; &:hover { border-color: #fff; } }
-  .btn-submit { background: $neon-green; border: none; color: $dark-bg; &:hover { box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); } }
+  .btn-submit {
+    background: var(--theme-color, #00FF66);
+    border: none; color: $dark-bg;
+    &:hover:not(:disabled) { transform: translateY(-2px); }
+    &:disabled { opacity: 0.6; cursor: not-allowed;}
+  }
 
   .btn-cancel-outline { background: transparent; border: 1px solid rgba(139, 146, 165, 0.4); color: $gray-text; &:hover { color: #fff; border-color: #fff; } }
   .btn-danger-solid { background: rgba(255, 51, 102, 0.15); border: 1px solid rgba(255, 51, 102, 0.5); color: $red-text; &:hover { background: rgba(255, 51, 102, 0.25); border-color: $red-text; box-shadow: 0 0 14px rgba(255, 51, 102, 0.25); } }
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 1200px) { .kanban-board { height: auto; grid-template-columns: repeat(2, 1fr); .kanban-col { height: 500px;} } }
 @media (max-width: 768px) { .kanban-board { grid-template-columns: 1fr; } .form-row.double { flex-direction: column; } }

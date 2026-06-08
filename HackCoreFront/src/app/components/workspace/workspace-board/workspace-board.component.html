@@ -1,7 +1,7 @@
 <div class="board-wrapper font-space-mono">
 
   <!-- Loader -->
-  <div *ngIf="isLoading" class="loading-state text-neon text-center" style="padding: 40px;">
+  <div *ngIf="isLoading" class="loading-state text-center" style="padding: 40px; color: var(--theme-color, #00FF66);">
     Loading Workspace...
   </div>
 
@@ -45,7 +45,7 @@
             GITHUB REPO
           </label>
           @if (isEditingResources) {
-            <input type="text" [(ngModel)]="resources.github" class="font-space-mono" placeholder="https://github.com/...">
+            <input type="text" [(ngModel)]="resources.github" class="form-input font-space-mono" placeholder="https://github.com/...">
           } @else {
             <a [href]="resources.github || '#'" target="_blank" class="resource-link font-space-mono">
               <span class="truncate">{{ resources.github || 'Not set' }}</span>
@@ -61,7 +61,7 @@
             FIGMA DESIGN
           </label>
           @if (isEditingResources) {
-            <input type="text" [(ngModel)]="resources.figma" class="font-space-mono" placeholder="https://figma.com/...">
+            <input type="text" [(ngModel)]="resources.figma" class="form-input font-space-mono" placeholder="https://figma.com/...">
           } @else {
             <a [href]="resources.figma || '#'" target="_blank" class="resource-link font-space-mono">
               <span class="truncate">{{ resources.figma || 'Not set' }}</span>
@@ -86,12 +86,12 @@
       @if (activeTab === 'kanban') {
         <div class="kanban-board">
 
-          <!-- Generate Columns -->
-          @for (col of ['todo', 'in_progress', 'done', 'dropped']; track col) {
+          <!-- ЗВЕРНІТЬ УВАГУ: inprogress замість in_progress -->
+          @for (col of ['todo', 'inprogress', 'done', 'dropped']; track col) {
             <div class="kanban-col status-{{ col }}" (dragover)="onDragOver($event)" (drop)="onDrop($any(col))">
 
               <div class="col-header">
-                <h4>{{ col === 'todo' ? 'To Do' : col === 'in_progress' ? 'In Progress' : col === 'done' ? 'Done' : 'Dropped' }}</h4>
+                <h4>{{ col === 'todo' ? 'To Do' : col === 'inprogress' ? 'In Progress' : col === 'done' ? 'Done' : 'Dropped' }}</h4>
                 <span class="badge">{{ getTasksByStatus($any(col)).length }}</span>
               </div>
 
@@ -126,7 +126,6 @@
                 }
               </div>
 
-              <!-- Add Task button - ONLY in To Do column -->
               @if (col === 'todo') {
                 <div class="col-footer">
                   <button class="add-task-btn" (click)="openTaskModal('todo')">
@@ -165,7 +164,7 @@
         <div class="form-group">
           <label class="font-space-mono text-gray">TASK_TITLE *</label>
           <div class="input-wrapper focus-neon" [class.error]="f['title'].invalid && f['title'].touched">
-            <span class="prompt text-neon">></span>
+            <span class="prompt theme-text" style="color: var(--theme-color, #00FF66)">></span>
             <input type="text" formControlName="title" class="form-input font-space-mono" placeholder="Implement ML model...">
           </div>
           <span class="error-text font-space-mono" *ngIf="f['title'].invalid && f['title'].touched">
@@ -176,25 +175,34 @@
         <div class="form-group">
           <label class="font-space-mono text-gray">DESCRIPTION</label>
           <div class="input-wrapper focus-neon">
-            <span class="prompt text-neon" style="align-self: flex-start; margin-top: 2px;">></span>
+            <span class="prompt theme-text" style="align-self: flex-start; margin-top: 2px; color: var(--theme-color, #00FF66)">></span>
             <textarea formControlName="description" class="form-input textarea font-space-mono" placeholder="Provide task details..."></textarea>
           </div>
         </div>
 
         <div class="form-row double">
-          <!--
-            Поле Assignee тимчасово приховано.
-            Коли у вас з'явиться ендпоінт для отримання списку команди (GetTeamMembers),
-            замініть це на <select formControlName="assigneeId">...<option [value]="member.id">
-          -->
+
+          <!-- ВИБІР ВИКОНАВЦЯ -->
+          <div class="form-group">
+            <label class="font-space-mono text-gray">ASSIGNEE</label>
+            <div class="input-wrapper focus-neon">
+              <span class="prompt theme-text" style="color: var(--theme-color, #00FF66)">></span>
+              <select formControlName="assigneeId" class="form-input font-space-mono">
+                <option [ngValue]="null">Unassigned</option>
+                @for (member of teamMembers; track member.id) {
+                  <option [value]="member.id">{{ member.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
 
           <div class="form-group">
             <label class="font-space-mono text-gray">STATUS</label>
             <div class="input-wrapper focus-neon">
-              <span class="prompt text-neon">></span>
+              <span class="prompt theme-text" style="color: var(--theme-color, #00FF66)">></span>
               <select formControlName="status" class="form-input font-space-mono">
                 <option value="todo">To Do</option>
-                <option value="in_progress">In Progress</option>
+                <option value="inprogress">In Progress</option>
                 <option value="done">Done</option>
                 <option value="dropped">Dropped</option>
               </select>

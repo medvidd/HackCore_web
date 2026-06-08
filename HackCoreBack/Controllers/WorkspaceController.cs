@@ -56,37 +56,57 @@ namespace HackCoreBack.Controllers
             if (participant == null) return Forbid("You are not a member of this hackathon.");
             if (team == null) return BadRequest(new { message = "You must be in a team to access the workspace." });
 
-            // Отримуємо всі таски команди разом з виконавцями
-            var tasks = await _context.KanbanTasks
+            // Спочатку завантажуємо дані з бази в пам'ять сервера
+            var tasksDb = await _context.KanbanTasks
                 .Include(t => t.Assignee).ThenInclude(a => a.User)
                 .Where(t => t.TeamId == team.Id)
                 .OrderBy(t => t.OrderIndex)
-                .Select(t => new WorkspaceTaskDto
+                .ToListAsync();
+
+            // Тепер безпечно мапимо статуси у ті рядки, що очікує Angular
+            var tasks = tasksDb.Select(t => new WorkspaceTaskDto
+            {
+                Id = t.Id,
+                Title = t.Title,
+                Description = t.Description,
+                Status = t.Status switch
                 {
-                    Id = t.Id,
-                    Title = t.Title,
-                    Description = t.Description,
-                    Status = t.Status.ToString().ToLower(), // "todo", "in_progress" тощо
-                    OrderIndex = t.OrderIndex,
-                    AssigneeId = t.AssigneeId,
-                    AssigneeName = t.Assignee != null ? $"{t.Assignee.User.FirstName} {t.Assignee.User.LastName}" : null
+                    KanbanTaskStatus.ToDo => "todo",
+                    KanbanTaskStatus.InProgress => "inprogress",
+                    KanbanTaskStatus.Done => "done",
+                    KanbanTaskStatus.Dropped => "dropped",
+                    _ => "todo"
+                },
+                OrderIndex = t.OrderIndex,
+                AssigneeId = t.AssigneeId,
+                AssigneeName = t.Assignee != null ? $"{t.Assignee.User.FirstName} {t.Assignee.User.LastName}" : null
+            }).ToList();
+
+            var teamMembers = await _context.Participants
+                .Include(p => p.Member).ThenInclude(m => m.User)
+                .Where(p => p.TeamId == team.Id)
+                .Select(p => new WorkspaceTeamMemberDto
+                {
+                    Id = p.Member.Id,
+                    Name = $"{p.Member.User.FirstName} {p.Member.User.LastName}"
                 })
                 .ToListAsync();
 
             var response = new WorkspaceBoardDto
             {
                 MainTaskGuidelines = team.Track?.MainTaskGuidelines,
+                TeamId = team.Id,
                 Resources = new ProjectResourcesDto
                 {
                     Github = team.Links.Github,
                     Figma = team.Links.Figma
                 },
-                Tasks = tasks
+                Tasks = tasks,
+                TeamMembers = teamMembers
             };
 
             return Ok(response);
         }
-
 
         // ======================================================================
         // 2. PUT: Оновити посилання проєкту (Resources)

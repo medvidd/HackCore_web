@@ -21,10 +21,16 @@ export interface WorkspaceTaskDto {
   assigneeName?: string | null;
 }
 
+export interface WorkspaceTeamMemberDto {
+  id: string;
+  name: string;
+}
+
 export interface WorkspaceBoardDto {
   mainTaskGuidelines?: string | null;
   resources: ProjectResourcesDto;
   tasks: WorkspaceTaskDto[];
+  teamMembers: WorkspaceTeamMemberDto[]; // <--- ДОДАНО
 }
 
 export interface SaveWorkspaceTaskDto {

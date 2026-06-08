@@ -23,6 +23,9 @@ namespace HackCoreBack.DTOs
 
         // Всі завдання команди (з KanbanTasks)
         public List<WorkspaceTaskDto> Tasks { get; set; } = new();
+
+        public List<WorkspaceTeamMemberDto> TeamMembers { get; set; } = new();
+
     }
 
     /// <summary>
@@ -102,5 +105,11 @@ namespace HackCoreBack.DTOs
     {
         [Required]
         public List<UpdateTaskPositionDto> Tasks { get; set; } = new();
+    }
+
+    public class WorkspaceTeamMemberDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = null!;
     }
 }
