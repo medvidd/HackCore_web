@@ -2,9 +2,42 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-interface TeamMember { id: number; name: string; role: string; skills: string[]; email: string; description: string; phoneNumber?: string; birthday?: string; }
-interface Team { id: number; name: string; track: string; captain: string; captainId: number; memberCount: number; maxMembers: number; description: string; lookingForSkills: string[]; isLookingForMembers: boolean; members: TeamMember[]; }
-interface Hacker { id: number; firstName: string; lastName: string; email: string; phoneNumber?: string; birthday?: string; skills: string[]; description: string; preferredTracks: string[]; }
+interface TeamMember {
+  id: number;
+  name: string;
+  role: string;
+  skills: string[];
+  email: string;
+  description: string;
+  phoneNumber?: string;
+  birthday?: string;
+}
+
+interface Team {
+  id: number;
+  name: string;
+  track: string;
+  captain: string;
+  captainId: number;
+  memberCount: number;
+  maxMembers: number;
+  description: string;
+  lookingForSkills: string[];
+  isLookingForMembers: boolean;
+  members: TeamMember[];
+}
+
+interface Hacker {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  birthday?: string;
+  skills: string[];
+  description: string;
+  preferredTracks: string[];
+}
 
 @Component({
   selector: 'app-team-hub',
@@ -69,10 +102,10 @@ export class TeamHubComponent implements OnInit {
   ];
 
   mockFellowHackers: Hacker[] = [
-    { id: 10, firstName: 'Jordan', lastName: 'Taylor', email: 'jordan@example.com', phoneNumber: '+380 50 123 4567', birthday: '2001-05-14', skills: ['React', 'Node.js', 'MongoDB', 'GraphQL'], description: 'Full-stack developer with 5 years experience. Interested in AI and sustainability projects. Love working on impactful solutions that make a difference.', preferredTracks: ['Artificial Intelligence', 'Sustainability'] },
-    { id: 11, firstName: 'Casey', lastName: 'Morgan', email: 'casey@example.com', phoneNumber: '+380 67 987 6543', birthday: '1998-11-20', skills: ['Python', 'TensorFlow', 'PyTorch', 'Data Science'], description: 'ML engineer passionate about healthcare applications. Looking for an ambitious team to build great products together and win the hackathon. I have prior experience with large scale data processing.', preferredTracks: ['Artificial Intelligence', 'HealthTech'] },
+    { id: 10, firstName: 'Jordan', lastName: 'Taylor', email: 'jordan@example.com', phoneNumber: '+380 50 123 4567', birthday: '2001-05-14', skills: ['React', 'Node.js', 'MongoDB', 'GraphQL'], description: 'Full-stack developer with 5 years experience. Interested in AI and sustainability projects.', preferredTracks: ['Artificial Intelligence', 'Sustainability'] },
+    { id: 11, firstName: 'Casey', lastName: 'Morgan', email: 'casey@example.com', phoneNumber: '+380 67 987 6543', birthday: '1998-11-20', skills: ['Python', 'TensorFlow', 'PyTorch', 'Data Science'], description: 'ML engineer passionate about healthcare applications.', preferredTracks: ['Artificial Intelligence', 'HealthTech'] },
     { id: 12, firstName: 'Sam', lastName: 'Wilson', email: 'sam@example.com', skills: ['Solidity', 'Ethereum', 'Smart Contracts', 'Web3.js'], description: 'Blockchain developer looking to join an innovative Web3 team.', preferredTracks: ['Blockchain & Web3'] },
-    { id: 13, firstName: 'Alex', lastName: 'Brown', email: 'alex@example.com', birthday: '2003-02-10', skills: ['UI/UX Design', 'Figma', 'Adobe XD', 'Prototyping'], description: 'Product designer with expertise in creating user-centered experiences.', preferredTracks: ['Any'] }
+    { id: 13, firstName: 'Alex', lastName: 'Brown', email: 'alex@example.com', birthday: '2003-02-10', skills: ['UI/UX Design', 'Figma', 'Adobe XD', 'Prototyping'], description: 'Product designer with expertise in user-centered experiences.', preferredTracks: ['Any'] }
   ];
 
   myRequests = {
@@ -85,13 +118,13 @@ export class TeamHubComponent implements OnInit {
     ]
   };
 
+  // Вхідні заявки до команди капітана
   incomingRequests = [
-    { id: 1, userId: 101, userName: 'Taylor Smith', userEmail: 'taylor@example.com', userPhoneNumber: '+380 99 000 1111', userSkills: ['Python', 'FastAPI', 'PostgreSQL'], userDescription: 'Backend engineer focused on scalable architectures. I love building APIs and optimizing databases.', message: 'Hi! I have 3 years of backend experience and would love to join your team.' },
-    { id: 2, userId: 102, userName: 'Morgan Lee', userEmail: 'morgan@example.com', userBirthday: '2000-08-22', userSkills: ['TensorFlow', 'PyTorch', 'ML'], userDescription: 'AI enthusiast with hands-on experience in computer vision and NLP models.', message: 'Experienced ML engineer here. Your project sounds exciting!' }
+    { id: 1, userId: 101, userName: 'Taylor Smith', userEmail: 'taylor@example.com', userPhoneNumber: '+380 99 000 1111', userSkills: ['Python', 'FastAPI', 'PostgreSQL'], userDescription: 'Backend engineer focused on scalable architectures.', message: 'Hi! I have 3 years of backend experience and would love to join your team.', status: 'pending' },
+    { id: 2, userId: 102, userName: 'Morgan Lee', userEmail: 'morgan@example.com', userBirthday: '2000-08-22', userSkills: ['TensorFlow', 'PyTorch', 'ML'], userDescription: 'AI enthusiast with hands-on experience in computer vision.', message: 'Experienced ML engineer here. Your project sounds exciting!', status: 'pending' }
   ];
 
   myTeamDetails: Team | null = null;
-
   teamForm = { name: '', track: '', description: '', lookingForSkills: [] as string[] };
   skillInput: string = '';
 
@@ -131,7 +164,9 @@ export class TeamHubComponent implements OnInit {
     });
   }
 
-  setTab(tab: any) { this.activeTab = tab; }
+  setTab(tab: any) {
+    this.activeTab = tab;
+  }
 
   toggleCardExpansion(id: number) {
     if (this.expandedCards.has(id)) this.expandedCards.delete(id);
@@ -144,39 +179,72 @@ export class TeamHubComponent implements OnInit {
     this.isRequestModalOpen = true;
   }
 
+  // Відправка запиту до команди (від імені користувача)
   sendJoinRequest() {
+    if (this.selectedTeam) {
+      const newRequestId = Date.now();
+      this.myRequests.sent.push({
+        id: newRequestId,
+        teamName: this.selectedTeam.name,
+        status: 'pending',
+        message: this.requestMessage || 'I would like to join your team!'
+      });
+
+      // Симуляція двостороннього процесу:
+      // Через 4 секунди капітан "схвалює" запит, і він стає активним запрошенням у вкладці "My Requests"
+      setTimeout(() => {
+        const sentReqIndex = this.myRequests.sent.findIndex(r => r.id === newRequestId);
+        if (sentReqIndex !== -1 && this.myRequests.sent[sentReqIndex].status === 'pending') {
+          // Видаляємо з надісланих (або залишаємо у статусі approved)
+          this.myRequests.sent.splice(sentReqIndex, 1);
+
+          // Додаємо у вхідні запрошення
+          this.myRequests.invitations.push({
+            id: newRequestId,
+            teamName: this.selectedTeam?.name || 'Selected Team',
+            teamCaptain: this.selectedTeam?.captain || 'Captain',
+            message: `Your request was approved by the Captain! Do you want to join ${this.selectedTeam?.name}?`
+          });
+        }
+      }, 4000);
+    }
     this.isRequestModalOpen = false;
   }
 
+  // Скасування надісланої заявки (Cancel Request)
   cancelSentRequest(id: number) {
     this.myRequests.sent = this.myRequests.sent.filter(req => req.id !== id);
   }
 
-  // === ЛОГІКА ПРИЙНЯТТЯ ІНВАЙТУ (TASK 2) ===
+  // Фінальний вибір користувача: Прийняти запрошення
   acceptInvitation(id: number) {
+    const invitation = this.myRequests.invitations.find(i => i.id === id);
     this.myRequests.invitations = this.myRequests.invitations.filter(i => i.id !== id);
 
-    // Встановлюємо статус що ми в команді, але НЕ капітан
     this.hasTeam = true;
     this.isCaptain = false;
 
-    // Присвоюємо мокову команду (Climate Coders)
-    this.myTeamDetails = this.mockTeams.find(t => t.name === 'Climate Coders') || this.mockTeams[2];
+    // Шукаємо або створюємо команду, до якої приєднуємося
+    const targetTeamName = invitation ? invitation.teamName : 'Climate Coders';
+    this.myTeamDetails = this.mockTeams.find(t => t.name === targetTeamName) || this.mockTeams[2];
 
-    // Додаємо себе як Member до команди абиUI оновився
-    this.myTeamDetails.members.push({
-      id: 999, // Мій моковий ID
-      name: 'Me (You)',
-      role: 'Member',
-      email: 'myemail@example.com',
-      description: 'I am a passionate hacker ready to build great things!',
-      skills: ['Angular', 'TypeScript']
-    });
-    this.myTeamDetails.memberCount++;
+    // Додаємо себе як Member
+    const alreadyMember = this.myTeamDetails.members.some(m => m.id === 999);
+    if (!alreadyMember) {
+      this.myTeamDetails.members.push({
+        id: 999,
+        name: 'Me (You)',
+        role: 'Member',
+        email: 'myemail@example.com',
+        description: 'Ready to build outstanding solutions!',
+        skills: ['Angular', 'TypeScript']
+      });
+      this.myTeamDetails.memberCount++;
+    }
 
+    // Очищуємо інші незавершені запити після вступу в команду
     this.myRequests.invitations = [];
     this.myRequests.sent = [];
-    // Перемикаємось на вкладку My Team
     this.activeTab = 'my-team';
   }
 
@@ -184,20 +252,36 @@ export class TeamHubComponent implements OnInit {
     this.myRequests.invitations = this.myRequests.invitations.filter(i => i.id !== id);
   }
 
+  // Двосторонній процес: Капітан приймає вхідний запит (Accept)
+  // Замість автоматичного додавання користувача, це надсилає йому пропозицію
   acceptIncomingRequest(id: number) {
     const request = this.incomingRequests.find(r => r.id === id);
     if (request && this.myTeamDetails) {
-      this.myTeamDetails.members.push({
-        id: request.userId,
-        name: request.userName,
-        role: 'Member',
-        email: request.userEmail,
-        description: request.userDescription || 'No description provided.',
-        skills: request.userSkills,
-        phoneNumber: request.userPhoneNumber,
-        birthday: request.userBirthday
-      });
-      this.myTeamDetails.memberCount++;
+      // Для наочності симуляції в межах одного інтерфейсу, ми показуємо статус "Очікує згоди користувача".
+      // У повноцінній системі цей запит перейшов би у статус "invited" на боці кандидата.
+      // З метою демонстрації у макеті ми додаємо його як тимчасового кандидата, або моделюємо згоду:
+
+      alert(`Invitation sent to ${request.userName}! Awaiting their final confirmation.`);
+
+      // Симулюємо, що кандидат приймає запрошення через 2 секунди:
+      setTimeout(() => {
+        if (this.myTeamDetails) {
+          const alreadyExists = this.myTeamDetails.members.some(m => m.id === request.userId);
+          if (!alreadyExists) {
+            this.myTeamDetails.members.push({
+              id: request.userId,
+              name: request.userName,
+              role: 'Member',
+              email: request.userEmail,
+              description: request.userDescription || 'No description provided.',
+              skills: request.userSkills,
+              phoneNumber: request.userPhoneNumber,
+              birthday: request.userBirthday
+            });
+            this.myTeamDetails.memberCount++;
+          }
+        }
+      }, 2000);
     }
     this.incomingRequests = this.incomingRequests.filter(r => r.id !== id);
   }
@@ -206,7 +290,7 @@ export class TeamHubComponent implements OnInit {
     this.incomingRequests = this.incomingRequests.filter(r => r.id !== id);
   }
 
-  // === ЛОГІКА ВИГНАННЯ УЧАСНИКА (TASK 1) ===
+  // Видалення учасника (Kick Member) — доступно лише капітану
   kickMember(memberId: number) {
     if (this.myTeamDetails) {
       this.myTeamDetails.members = this.myTeamDetails.members.filter(m => m.id !== memberId);
