@@ -23,6 +23,8 @@ namespace HackCoreBack.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_event_type", new[] { "general", "deadline", "meal", "workshop", "checkpoint" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_member_role", new[] { "admin", "manager", "participant" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_notification_type", new[] { "announcement", "help_request" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_request_sender", new[] { "candidate", "team" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_request_status", new[] { "pending", "approved_by_captain", "approved_by_participant", "rejected", "canceled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_task_status", new[] { "to_do", "in_progress", "done", "dropped" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_team_status", new[] { "pending", "approved", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "enm_timer_status", new[] { "not_started", "running", "paused", "finished" });
@@ -528,6 +530,12 @@ namespace HackCoreBack.Migrations
                         .HasColumnName("project_links")
                         .HasDefaultValueSql("'{}'::jsonb");
 
+                    b.PrimitiveCollection<string>("LookingForSkills")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("looking_for_skills")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -556,6 +564,52 @@ namespace HackCoreBack.Migrations
                     b.HasIndex("TrackId");
 
                     b.ToTable("teams", (string)null);
+                });
+
+            modelBuilder.Entity("HackCoreBack.Models.TeamJoinRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<RequestSender>("SenderType")
+                        .HasColumnType("enm_request_sender")
+                        .HasColumnName("sender_type");
+
+                    b.Property<RequestStatus>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("enm_request_status")
+                        .HasDefaultValue(RequestStatus.Pending)
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("team_join_requests_pkey");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("TeamId");
+
+                    b.ToTable("team_join_requests", (string)null);
                 });
 
             modelBuilder.Entity("HackCoreBack.Models.User", b =>
@@ -823,6 +877,27 @@ namespace HackCoreBack.Migrations
                     b.Navigation("Track");
                 });
 
+            modelBuilder.Entity("HackCoreBack.Models.TeamJoinRequest", b =>
+                {
+                    b.HasOne("HackCoreBack.Models.Participant", "Member")
+                        .WithMany("TeamJoinRequests")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("team_join_requests_member_id_fkey");
+
+                    b.HasOne("HackCoreBack.Models.Team", "Team")
+                        .WithMany("TeamJoinRequests")
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("team_join_requests_team_id_fkey");
+
+                    b.Navigation("Member");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("HackCoreBack.Models.Category", b =>
                 {
                     b.Navigation("HackathonTracks");
@@ -864,6 +939,11 @@ namespace HackCoreBack.Migrations
                     b.Navigation("Scores");
                 });
 
+            modelBuilder.Entity("HackCoreBack.Models.Participant", b =>
+                {
+                    b.Navigation("TeamJoinRequests");
+                });
+
             modelBuilder.Entity("HackCoreBack.Models.Team", b =>
                 {
                     b.Navigation("KanbanTasks");
@@ -873,6 +953,8 @@ namespace HackCoreBack.Migrations
                     b.Navigation("Participants");
 
                     b.Navigation("Scores");
+
+                    b.Navigation("TeamJoinRequests");
                 });
 
             modelBuilder.Entity("HackCoreBack.Models.User", b =>

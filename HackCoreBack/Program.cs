@@ -18,6 +18,8 @@ dataSourceBuilder.MapEnum<NotificationType>("enm_notification_type");
 dataSourceBuilder.MapEnum<KanbanTaskStatus>("enm_task_status");
 dataSourceBuilder.MapEnum<TeamStatus>("enm_team_status");
 dataSourceBuilder.MapEnum<TimerStatus>("enm_timer_status");
+dataSourceBuilder.MapEnum<RequestStatus>("enm_request_status");
+dataSourceBuilder.MapEnum<RequestSender>("enm_request_sender");
 dataSourceBuilder.EnableDynamicJson();
 
 var dataSource = dataSourceBuilder.Build();
@@ -34,6 +36,8 @@ builder.Services.AddDbContext<DbConfig>(options =>
             npgsqlOptions.MapEnum<KanbanTaskStatus>("enm_task_status");
             npgsqlOptions.MapEnum<TeamStatus>("enm_team_status");
             npgsqlOptions.MapEnum<TimerStatus>("enm_timer_status");
+            npgsqlOptions.MapEnum<RequestStatus>("enm_request_status");
+            npgsqlOptions.MapEnum<RequestSender>("enm_request_sender");
         }
     ));
 

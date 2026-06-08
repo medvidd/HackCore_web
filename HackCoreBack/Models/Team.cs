@@ -27,6 +27,8 @@ public partial class Team
 
     public ProjectLinks Links { get; set; } = new ProjectLinks();
 
+    public List<string>? LookingForSkills { get; set; } = new List<string>();
+
 
     public virtual Hackathon Hackathon { get; set; } = null!;
 
@@ -39,4 +41,6 @@ public partial class Team
     public virtual ICollection<Score> Scores { get; set; } = new List<Score>();
 
     public virtual HackathonTrack? Track { get; set; }
+
+    public virtual ICollection<TeamJoinRequest> TeamJoinRequests { get; set; } = new List<TeamJoinRequest>();
 }

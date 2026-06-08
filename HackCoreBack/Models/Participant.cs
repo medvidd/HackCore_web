@@ -20,4 +20,6 @@ public partial class Participant
     public virtual HackathonMember Member { get; set; } = null!;
 
     public virtual Team? Team { get; set; }
+
+    public virtual ICollection<TeamJoinRequest> TeamJoinRequests { get; set; } = new List<TeamJoinRequest>();
 }

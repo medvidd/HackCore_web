@@ -39,6 +39,8 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
 
     public virtual DbSet<Team> Teams { get; set; }
 
+    public virtual DbSet<TeamJoinRequest> TeamJoinRequests { get; set; }
+
     public virtual DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -49,7 +51,9 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
             .HasPostgresEnum<NotificationType>(name: "enm_notification_type")
             .HasPostgresEnum<KanbanTaskStatus>(name: "enm_task_status")
             .HasPostgresEnum<TeamStatus>(name: "enm_team_status")
-            .HasPostgresEnum<TimerStatus>(name: "enm_timer_status");
+            .HasPostgresEnum<TimerStatus>(name: "enm_timer_status")
+            .HasPostgresEnum<RequestStatus>(name: "enm_request_status")
+            .HasPostgresEnum<RequestSender>(name: "enm_request_sender");
 
         modelBuilder.Entity<Category>(entity =>
         {
@@ -396,6 +400,10 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasColumnName("project_links")
                 .HasColumnType("jsonb")
                 .HasDefaultValueSql("'{}'::jsonb");
+            entity.Property(e => e.LookingForSkills)
+                .HasColumnName("looking_for_skills")
+                .HasColumnType("jsonb")
+                .HasDefaultValueSql("'[]'::jsonb");
 
             entity.HasOne(d => d.Hackathon).WithMany(p => p.Teams)
                 .HasForeignKey(d => d.HackathonId)
@@ -405,6 +413,46 @@ public partial class DbConfig : Microsoft.EntityFrameworkCore.DbContext
                 .HasForeignKey(d => d.TrackId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("teams_track_id_fkey");
+        });
+
+        modelBuilder.Entity<TeamJoinRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("team_join_requests_pkey");
+
+            entity.ToTable("team_join_requests");
+
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("gen_random_uuid()")
+                .HasColumnName("id");
+
+            entity.Property(e => e.TeamId).HasColumnName("team_id");
+            entity.Property(e => e.MemberId).HasColumnName("member_id");
+            entity.Property(e => e.Message).HasColumnName("message");
+
+            entity.Property(e => e.Status)
+                .HasColumnName("status")
+                .HasColumnType("enm_request_status")
+                .HasDefaultValue(RequestStatus.Pending);
+
+            entity.Property(e => e.SenderType)
+                .HasColumnName("sender_type")
+                .HasColumnType("enm_request_sender");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Team)
+                .WithMany(p => p.TeamJoinRequests)
+                .HasForeignKey(d => d.TeamId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("team_join_requests_team_id_fkey");
+
+            entity.HasOne(d => d.Member)
+                .WithMany(p => p.TeamJoinRequests)
+                .HasForeignKey(d => d.MemberId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("team_join_requests_member_id_fkey");
         });
 
         modelBuilder.Entity<User>(entity =>
