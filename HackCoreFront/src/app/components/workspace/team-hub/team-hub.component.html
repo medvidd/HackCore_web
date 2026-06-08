@@ -1,0 +1,546 @@
+<div class="team-hub-container">
+
+  <!-- === HEADER === -->
+  <div class="hub-header">
+    <h2 class="title font-orbitron">Team Hub</h2>
+    <div class="header-actions">
+      @if (!hasTeam) {
+        <button class="btn btn-primary" (click)="isCreateModalOpen = true">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Create New Team
+        </button>
+      }
+      @if (hasTeam && !isCaptain) {
+        <button class="btn btn-danger-outline" (click)="leaveTeam()">Leave Team</button>
+      }
+    </div>
+  </div>
+
+  <!-- === TABS === -->
+  <div class="tabs-wrapper">
+    @if (!hasTeam) {
+      <button class="tab-btn" [class.active]="activeTab === 'find-teams'" (click)="setTab('find-teams')">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Find a Team
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'fellow-hackers'" (click)="setTab('fellow-hackers')">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        Fellow Hackers
+      </button>
+      <button class="tab-btn relative" [class.active]="activeTab === 'my-requests'" (click)="setTab('my-requests')">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        My Requests
+        @if (myRequests.invitations.length > 0) {
+          <span class="notification-badge">{{ myRequests.invitations.length }}</span>
+        }
+      </button>
+    } @else {
+      <button class="tab-btn" [class.active]="activeTab === 'my-team'" (click)="setTab('my-team')">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+        My Team
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'find-members'" (click)="setTab('find-members')">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        Find Members
+      </button>
+    }
+  </div>
+
+  <!-- === FILTERS === -->
+  @if (['find-teams', 'fellow-hackers', 'find-members'].includes(activeTab)) {
+    <div class="filter-bar">
+      <div class="input-group">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" [(ngModel)]="searchQuery" placeholder="Search...">
+      </div>
+      @if (activeTab === 'find-teams') {
+        <div class="input-group">
+          <select [(ngModel)]="trackFilter">
+            @for (track of mockTracks; track track) {
+              <option [value]="track">{{ track }}</option>
+            }
+          </select>
+        </div>
+      }
+      <div class="input-group">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        <input type="text" [(ngModel)]="skillFilter" placeholder="Filter by skill...">
+      </div>
+    </div>
+  }
+
+  <div class="tab-content">
+
+    <!-- === FIND A TEAM === -->
+    @if (activeTab === 'find-teams') {
+      <div class="grid-layout teams-grid">
+        @for (team of filteredTeams; track team.id) {
+          <div class="card team-card">
+            <div class="card-header">
+              <h3 class="font-space font-bold">{{ team.name }}</h3>
+              <div class="meta">
+                <span class="tag track-tag"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle></svg>{{ team.trackName }}</span>
+                <span class="member-count"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>{{ team.memberCount }} / {{ team.maxMembers }}</span>
+              </div>
+            </div>
+            <p class="description">{{ team.description }}</p>
+            <div class="skills-section">
+              <span class="section-label">Looking For:</span>
+              <div class="tags-row">
+                @for (skill of team.lookingForSkills; track skill) {
+                  <span class="tag skill-tag">{{ skill }}</span>
+                }
+              </div>
+            </div>
+            <button class="btn btn-primary full-width" (click)="openJoinModal(team)">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              Request to Join
+            </button>
+          </div>
+        }
+        @if (filteredTeams.length === 0) {
+          <div class="empty-state">No teams found matching your criteria.</div>
+        }
+      </div>
+    }
+
+    <!-- === FELLOW HACKERS / FIND MEMBERS === -->
+    @if (activeTab === 'fellow-hackers' || activeTab === 'find-members') {
+      <div class="grid-layout profiles-grid">
+        @for (hacker of filteredHackers; track hacker.memberId) {
+          <div class="card profile-card">
+            <div class="profile-header-block">
+              <div class="avatar-gradient">
+                <span class="avatar-text font-orbitron">{{ hacker.firstName[0] }}{{ hacker.lastName[0] }}</span>
+              </div>
+              <div class="info-container">
+                <h3 class="user-name font-orbitron">{{ hacker.firstName }} {{ hacker.lastName }}</h3>
+                <div class="contact-info font-space">
+                  <div class="info-item">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    <span class="text-truncate">{{ hacker.email }}</span>
+                  </div>
+                  @if (hacker.phoneNumber) {
+                    <div class="info-item">
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      <span class="text-truncate">{{ hacker.phoneNumber }}</span>
+                    </div>
+                  }
+                  @if (hacker.birthday) {
+                    <div class="info-item">
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                      <span>{{ calculateAge(hacker.birthday) }} y.o.</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="about-section">
+              <div class="section-label font-space title-with-icon">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                About Me
+              </div>
+              <p class="description" [class.clamped]="!expandedCards.has(hacker.memberId) && hacker.description.length > 80">
+                {{ hacker.description }}
+              </p>
+              @if (hacker.description.length > 80) {
+                <button class="link-btn" (click)="toggleCardExpansion(hacker.memberId)">
+                  {{ expandedCards.has(hacker.memberId) ? 'Show less' : 'Read more' }}
+                </button>
+              }
+            </div>
+
+            <div class="skills-section">
+              <span class="section-label font-space title-with-icon">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                Skills
+              </span>
+              <div class="tags-row">
+                @for (skill of hacker.skills; track skill) {
+                  <span class="tag outline-skill">{{ skill }}</span>
+                }
+              </div>
+            </div>
+
+            <!-- Кнопка інвайту тільки для Капітана -->
+            @if (activeTab === 'find-members' && isCaptain) {
+              <button class="btn btn-primary full-width" (click)="inviteHacker(hacker.memberId)">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                Invite to Team
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- === MY REQUESTS === -->
+    @if (activeTab === 'my-requests') {
+      <div class="requests-layout">
+        <div class="card inbox-card">
+          <div class="inbox-header">
+            <h3 class="title-with-icon font-orbitron font-bold text-white text-xl">
+              <svg class="icon text-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              Team Invitations ({{ myRequests.invitations.length }})
+            </h3>
+          </div>
+          <div class="inbox-list">
+            @for (inv of myRequests.invitations; track inv.id) {
+              <div class="inbox-item outline-primary">
+                <div class="item-header">
+                  <h4 class="font-space font-bold text-white text-lg">{{ inv.teamName }}</h4>
+                  <p class="text-secondary font-space text-sm">Captain: {{ inv.teamCaptain }}</p>
+                </div>
+                @if (inv.message) {
+                  <div class="message-box font-space">"{{ inv.message }}"</div>
+                }
+                <div class="item-actions">
+                  <button class="btn btn-primary" (click)="acceptInvitation(inv.id)">Accept</button>
+                  <button class="btn btn-danger-outline" (click)="declineInvitation(inv.id)">Decline</button>
+                </div>
+              </div>
+            }
+            @if (myRequests.invitations.length === 0) {
+              <div class="empty-state sm">No invitations yet.</div>
+            }
+          </div>
+        </div>
+
+        <div class="card inbox-card">
+          <div class="inbox-header">
+            <h3 class="title-with-icon font-orbitron font-bold text-white text-xl">
+              <svg class="icon text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              My Sent Requests ({{ myRequests.sent.length }})
+            </h3>
+          </div>
+          <div class="inbox-list">
+            @for (req of myRequests.sent; track req.id) {
+              <div class="inbox-item" [class.rejected]="req.status === 'rejected'">
+                <div class="item-header horizontal">
+                  <h4 class="font-space font-bold text-white text-lg">{{ req.teamName }}</h4>
+
+                  <div class="status-actions">
+                    <span class="status-badge" [class.pending]="req.status === 'pending'" [class.error]="req.status === 'rejected'">
+                      {{ req.status | uppercase }}
+                    </span>
+
+                    @if (req.status === 'pending') {
+                      <button class="icon-btn-danger" title="Cancel Request" (click)="cancelSentRequest(req.id)">
+                        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                      </button>
+                    }
+                  </div>
+
+                </div>
+                @if (req.message) {
+                  <div class="message-box font-space">"{{ req.message }}"</div>
+                }
+              </div>
+            }
+            @if (myRequests.sent.length === 0) {
+              <div class="empty-state sm">No sent requests yet.</div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- === MY TEAM (DASHBOARD) === -->
+    @if (activeTab === 'my-team' && myTeamDetails) {
+      <div class="my-team-layout">
+
+        <!-- Team Header & Info Card -->
+        <div class="my-team-dashboard-card">
+          <div class="team-header-row">
+            <div class="team-info">
+              <div class="team-title-wrapper">
+                <h3 class="font-orbitron font-bold text-white">{{ myTeamDetails.name }}</h3>
+                @if (isCaptain) {
+                  <button class="icon-btn-subtle" title="Edit Team Settings" (click)="openEditModal()">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                  </button>
+                }
+              </div>
+              <div class="team-meta">
+                <span class="tag track-tag"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle></svg>{{ myTeamDetails.trackName }}</span>
+                <span class="member-count text-secondary font-space"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>{{ myTeamDetails.memberCount }} / {{ myTeamDetails.maxMembers }} members</span>
+              </div>
+            </div>
+
+            @if (isCaptain) {
+              <div class="recruiting-toggle">
+                <label>Recruiting</label>
+                <div class="toggle-switch" [class.on]="myTeamDetails.isLookingForMembers" (click)="toggleRecruiting()"></div>
+                <span class="status-text" [class.open]="myTeamDetails.isLookingForMembers">{{ myTeamDetails.isLookingForMembers ? 'OPEN' : 'CLOSED' }}</span>
+              </div>
+            }
+          </div>
+
+          <p class="team-description font-space text-secondary">{{ myTeamDetails.description }}</p>
+
+          @if (myTeamDetails.lookingForSkills && myTeamDetails.lookingForSkills.length > 0) {
+            <div class="team-looking-for">
+              <span class="section-label title-with-icon font-space"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Looking For</span>
+              <div class="tags-row">
+                @for (skill of myTeamDetails.lookingForSkills; track skill) {
+                  <span class="tag dark-skill-tag">{{ skill }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Team Members Grid -->
+        <div class="team-section">
+          <div class="section-header title-with-icon font-space text-secondary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+            TEAM MEMBERS
+          </div>
+
+          <div class="members-grid">
+            @for (member of myTeamDetails.members; track member.id) {
+              <div class="member-card">
+                <div class="member-header">
+                  <div class="member-info">
+                    <h3 class="font-space font-bold text-white">
+                      {{ member.name }}
+                      <span *ngIf="member.isCurrentUser" class="text-muted" style="font-size: 12px;">(You)</span>
+                    </h3>
+                    <div class="role-badge font-space" [class.captain]="member.role === 'Captain'">
+                      {{ member.role }}
+                      @if (member.role === 'Captain') {
+                        <svg class="icon-sm text-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                      }
+                    </div>
+                  </div>
+
+                  @if (isCaptain && !member.isCurrentUser && member.role !== 'Captain') {
+                    <button class="icon-btn-danger" title="Remove Member" (click)="kickMember(member.id)">
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                    </button>
+                  }
+                </div>
+
+                <p class="member-desc text-secondary font-space">{{ member.description }}</p>
+
+                <div class="tags-row">
+                  @for (skill of member.skills; track skill) {
+                    <span class="tag dark-skill-tag">{{ skill }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Incoming Requests (Visible to all members, action buttons only for Captain) -->
+        @if (incomingRequests.length > 0) {
+          <div class="team-section">
+            <div class="section-header title-with-icon font-space text-white">
+              <svg class="icon text-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              Join Requests ({{ incomingRequests.length }})
+            </div>
+
+            <div class="requests-stack">
+              @for (req of incomingRequests; track req.id) {
+                <div class="join-request-card">
+                  <div class="req-user-info">
+                    <h4 class="font-space font-bold text-white">{{ req.userName }}</h4>
+                    <p class="font-space text-secondary">{{ req.userEmail }}</p>
+                  </div>
+
+                  <div class="tags-row">
+                    @for(skill of req.userSkills; track skill) {
+                      <span class="tag dark-skill-tag">{{ skill }}</span>
+                    }
+                  </div>
+
+                  @if (req.message) {
+                    <div class="req-message font-space text-white">"{{ req.message }}"</div>
+                  }
+
+                  <div class="req-actions">
+                    <button class="btn btn-view" (click)="viewProfile(req)">View Full Profile</button>
+                    @if (isCaptain) {
+                      <button class="btn btn-accept" (click)="acceptIncomingRequest(req.id)">Accept</button>
+                      <button class="btn btn-reject" (click)="rejectIncomingRequest(req.id)">Reject</button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+  </div>
+
+  <!-- === MODALS === -->
+
+  <!-- Modal: Create/Edit Team -->
+  @if (isCreateModalOpen || isEditModalOpen) {
+    <div class="modal-overlay" (click)="isCreateModalOpen = false; isEditModalOpen = false">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h3 class="modal-title font-orbitron font-bold text-white">{{ isEditModalOpen ? 'Edit Team Settings' : 'Create New Team' }}</h3>
+
+        <div class="form-group">
+          <label>Team Name *</label>
+          <input type="text" [(ngModel)]="teamForm.name" placeholder="e.g., AI Innovators">
+        </div>
+
+        <div class="form-group">
+          <label>Track / Category *</label>
+          <!-- TODO: Load real tracks from backend instead of mockTracks if needed -->
+          <select [(ngModel)]="teamForm.track">
+            <option value="" disabled selected>Select a track...</option>
+            @for (track of mockTracks; track track) {
+              @if (track !== 'All Tracks') {
+                <option [value]="track">{{ track }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Looking For (Skills)</label>
+          <div class="input-with-btn">
+            <input type="text" [(ngModel)]="skillInput" (keydown.enter)="addSkillToForm()" placeholder="Type a skill and press Enter...">
+            <button class="btn btn-secondary" (click)="addSkillToForm()" [disabled]="!skillInput.trim()">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+          </div>
+          @if (teamForm.lookingForSkills.length > 0) {
+            <div class="tags-row skills-added">
+              @for (skill of teamForm.lookingForSkills; track skill) {
+                <span class="tag outline-skill">
+                  {{ skill }}
+                  <button class="remove-btn" (click)="removeSkillFromForm(skill)"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                </span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Team Description</label>
+          <textarea [(ngModel)]="teamForm.description" rows="4" placeholder="Describe your project idea..."></textarea>
+        </div>
+
+        <div class="modal-actions-column">
+          <div class="modal-actions-row">
+            <button class="btn btn-secondary full-width" (click)="isCreateModalOpen = false; isEditModalOpen = false">Cancel</button>
+            <button class="btn btn-primary full-width" [disabled]="!teamForm.name || !teamForm.track" (click)="isEditModalOpen ? saveTeamEdits() : createTeam()">{{ isEditModalOpen ? 'Save Changes' : 'Create Team' }}</button>
+          </div>
+          @if (isEditModalOpen) {
+            <button class="btn btn-danger-outline full-width" (click)="openDeleteConfirm()">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              Delete Team
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Delete Confirmation -->
+  @if (isDeleteConfirmOpen) {
+    <div class="modal-overlay" (click)="isDeleteConfirmOpen = false">
+      <div class="modal-dialog small-dialog" (click)="$event.stopPropagation()">
+        <div class="dialog-header-danger">
+          <div class="icon-box-danger">
+            <svg class="icon text-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          </div>
+          <h3 class="font-orbitron font-bold text-white text-xl">Delete Team?</h3>
+        </div>
+
+        <p class="text-secondary font-space dialog-text">Are you sure you want to delete this team? This action will remove all members and reject pending join requests. This cannot be undone.</p>
+
+        <div class="modal-actions-row">
+          <button class="btn btn-secondary full-width" (click)="isDeleteConfirmOpen = false">Cancel</button>
+          <button class="btn btn-danger full-width" (click)="confirmDeleteTeam()">Delete</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Request to Join -->
+  @if (isRequestModalOpen && selectedTeam) {
+    <div class="modal-overlay" (click)="isRequestModalOpen = false">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h3 class="modal-title font-orbitron font-bold text-white">Request to Join: {{ selectedTeam.name }}</h3>
+        <div class="form-group">
+          <label>Your Message (Optional)</label>
+          <textarea rows="5" [(ngModel)]="requestMessage" placeholder="Tell the team why you'd be a great fit..."></textarea>
+        </div>
+        <div class="modal-actions-row">
+          <button class="btn btn-secondary full-width" (click)="isRequestModalOpen = false">Cancel</button>
+          <button class="btn btn-primary full-width" (click)="sendJoinRequest()">Send Request</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: View Profile -->
+  @if (isProfileModalOpen && selectedProfile) {
+    <div class="modal-overlay" (click)="isProfileModalOpen = false">
+      <div class="modal-dialog profile-preview-modal" (click)="$event.stopPropagation()">
+        <button class="close-modal-btn" (click)="isProfileModalOpen = false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+
+        <div class="preview-card-content">
+          <div class="avatar-gradient">
+            <span class="avatar-text font-orbitron">{{ selectedProfile.firstName[0] }}{{ selectedProfile.lastName[0] }}</span>
+          </div>
+
+          <div class="info-container text-center">
+            <h3 class="user-name font-orbitron text-white">{{ selectedProfile.firstName }} {{ selectedProfile.lastName }}</h3>
+
+            <div class="contact-info font-space">
+              <div class="info-item">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                <span class="text-truncate">{{ selectedProfile.email }}</span>
+              </div>
+              @if (selectedProfile.phoneNumber) {
+                <div class="info-item">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                  <span class="text-truncate">{{ selectedProfile.phoneNumber }}</span>
+                </div>
+              }
+              @if (selectedProfile.birthday) {
+                <div class="info-item">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  <span>{{ calculateAge(selectedProfile.birthday) }} y.o.</span>
+                </div>
+              }
+            </div>
+
+            <div class="about-section">
+              <div class="section-label font-space title-with-icon">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                About
+              </div>
+              <p class="about-text font-space text-white">{{ selectedProfile.description }}</p>
+            </div>
+
+            <div class="skills-section">
+              <div class="section-label font-space title-with-icon">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                Skills
+              </div>
+              <div class="tags-row justify-center">
+                @for (skill of selectedProfile.skills; track skill) {
+                  <span class="tag outline-skill rounded-pill">{{ skill }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

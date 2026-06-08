@@ -52,10 +52,12 @@ export const routes: Routes = [
       },{
         path: 'info-help',
         loadComponent: () => import('./components/workspace/info-help/info-help.component').then(m => m.InfoHelpComponent)
-      }
-      ,{
+      },{
         path: 'workspace-board',
         loadComponent: () => import('./components/workspace/workspace-board/workspace-board.component').then(m => m.WorkspaceBoardComponent)
+      },{
+        path: 'team-hub',
+        loadComponent: () => import('./components/workspace/team-hub/team-hub.component').then(m => m.TeamHubComponent)
       }
     ]
   },
