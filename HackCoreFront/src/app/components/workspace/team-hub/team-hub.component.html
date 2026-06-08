@@ -56,8 +56,9 @@
       @if (activeTab === 'find-teams') {
         <div class="input-group">
           <select [(ngModel)]="trackFilter">
-            @for (track of mockTracks; track track) {
-              <option [value]="track">{{ track }}</option>
+            <option value="All Tracks">All Tracks</option>
+            @for (track of realTracks; track track.id) {
+              <option [value]="track.name">{{ track.name }}</option>
             }
           </select>
         </div>
@@ -165,7 +166,7 @@
 
             <!-- Кнопка інвайту тільки для Капітана -->
             @if (activeTab === 'find-members' && isCaptain) {
-              <button class="btn btn-primary full-width" (click)="inviteHacker(hacker.memberId)">
+              <button class="btn btn-primary full-width" (click)="openInviteModal(hacker.memberId)">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                 Invite to Team
               </button>
@@ -392,13 +393,10 @@
 
         <div class="form-group">
           <label>Track / Category *</label>
-          <!-- TODO: Load real tracks from backend instead of mockTracks if needed -->
-          <select [(ngModel)]="teamForm.track">
+          <select [(ngModel)]="teamForm.trackId">
             <option value="" disabled selected>Select a track...</option>
-            @for (track of mockTracks; track track) {
-              @if (track !== 'All Tracks') {
-                <option [value]="track">{{ track }}</option>
-              }
+            @for (track of realTracks; track track.id) {
+              <option [value]="track.id">{{ track.name }}</option>
             }
           </select>
         </div>
@@ -431,7 +429,7 @@
         <div class="modal-actions-column">
           <div class="modal-actions-row">
             <button class="btn btn-secondary full-width" (click)="isCreateModalOpen = false; isEditModalOpen = false">Cancel</button>
-            <button class="btn btn-primary full-width" [disabled]="!teamForm.name || !teamForm.track" (click)="isEditModalOpen ? saveTeamEdits() : createTeam()">{{ isEditModalOpen ? 'Save Changes' : 'Create Team' }}</button>
+            <button class="btn btn-primary full-width" [disabled]="!teamForm.name || !teamForm.trackId" (click)="isEditModalOpen ? saveTeamEdits() : createTeam()">{{ isEditModalOpen ? 'Save Changes' : 'Create Team' }}</button>
           </div>
           @if (isEditModalOpen) {
             <button class="btn btn-danger-outline full-width" (click)="openDeleteConfirm()">
@@ -477,6 +475,23 @@
         <div class="modal-actions-row">
           <button class="btn btn-secondary full-width" (click)="isRequestModalOpen = false">Cancel</button>
           <button class="btn btn-primary full-width" (click)="sendJoinRequest()">Send Request</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Invite Hacker -->
+  @if (isInviteModalOpen) {
+    <div class="modal-overlay" (click)="isInviteModalOpen = false">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <h3 class="modal-title font-orbitron font-bold text-white">Invite to Team</h3>
+        <div class="form-group">
+          <label>Your Message (Optional)</label>
+          <textarea rows="5" [(ngModel)]="inviteMessage" placeholder="Tell them why they would be a great fit..."></textarea>
+        </div>
+        <div class="modal-actions-row">
+          <button class="btn btn-secondary full-width" (click)="isInviteModalOpen = false">Cancel</button>
+          <button class="btn btn-primary full-width" (click)="confirmInviteHacker()">Send Invite</button>
         </div>
       </div>
     </div>

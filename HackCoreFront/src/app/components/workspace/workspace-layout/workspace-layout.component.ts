@@ -47,7 +47,14 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
 
     // 2. Завантажуємо свій userId для перевірки кік-події
     this.authService.getMyProfile().subscribe({
-      next: (profile) => { this.currentUserId = profile.id; }
+      next: (profile) => {
+        this.currentUserId = profile.id;
+
+        // Підключаємось до персональної групи (з невеличкою затримкою, щоб SignalR встиг стартанути)
+        setTimeout(() => {
+          this.signalRService.joinUserGroup(profile.id);
+        }, 500);
+      }
     });
 
     // 3. Відображаємо стан таймера з сервісу

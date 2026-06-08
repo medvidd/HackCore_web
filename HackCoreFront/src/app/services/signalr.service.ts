@@ -260,6 +260,13 @@ export class SignalrService {
     }
   }
 
+  public async joinUserGroup(userId: string): Promise<void> {
+    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      await this.hubConnection.invoke('JoinUserGroup', userId);
+      console.log(`Joined SignalR group: user-${userId}`);
+    }
+  }
+
   public stopConnection() {
     if (this.hubConnection) {
       this.hubConnection.stop();

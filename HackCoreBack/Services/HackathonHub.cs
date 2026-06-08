@@ -34,5 +34,15 @@ namespace HackCoreBack.Hubs
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"team-{teamId}");
         }
+
+        public async Task JoinUserGroup(string userId)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, $"user-{userId}");
+        }
+
+        public async Task LeaveUserGroup(string userId)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"user-{userId}");
+        }
     }
 }

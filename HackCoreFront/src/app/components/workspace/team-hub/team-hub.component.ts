@@ -4,14 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import {
-  TeamHubService,
-  TeamHubCard,
-  HackerProfileCard,
-  MyMatchmakingRequests,
-  IncomingJoinRequest
-} from '../../../services/team-hub.service';
+import { TeamHubService, TeamHubCard, HackerProfileCard, MyMatchmakingRequests, IncomingJoinRequest } from '../../../services/team-hub.service';
 import { SignalrService } from '../../../services/signalr.service';
+import { TracksScheduleService, TrackDto } from '../../../services/tracks-schedule.service';
 
 @Component({
   selector: 'app-team-hub',
@@ -24,23 +19,23 @@ export class TeamHubComponent implements OnInit, OnDestroy {
   hackathonId: string = '';
   private subs: Subscription = new Subscription();
 
-  // === СТАН КОРИСТУВАЧА ===
+  // === СТАН ===
   hasTeam: boolean = false;
   isCaptain: boolean = false;
   activeTab: 'find-teams' | 'fellow-hackers' | 'my-requests' | 'my-team' | 'find-members' = 'find-teams';
 
-  // === ДАНІ З API ===
   teams: TeamHubCard[] = [];
   fellowHackers: HackerProfileCard[] = [];
   myRequests: MyMatchmakingRequests = { invitations: [], sent: [] };
   incomingRequests: IncomingJoinRequest[] = [];
-  myTeamDetails: any = null; // Деталі власної команди
+  myTeamDetails: any = null;
+
+  realTracks: TrackDto[] = []; // РЕАЛЬНІ ТРЕКИ З БД
 
   // === ФІЛЬТРИ ===
   searchQuery: string = '';
   trackFilter: string = 'All Tracks';
   skillFilter: string = '';
-  mockTracks: string[] = ['All Tracks', 'Artificial Intelligence', 'Blockchain & Web3', 'Sustainability', 'HealthTech', 'FinTech'];
 
   // === UI СТАН ===
   expandedCards: Set<string> = new Set();
@@ -49,31 +44,51 @@ export class TeamHubComponent implements OnInit, OnDestroy {
   isDeleteConfirmOpen = false;
   isRequestModalOpen = false;
   isProfileModalOpen = false;
+  isInviteModalOpen = false; // НОВА МОДАЛКА
 
   selectedTeam: TeamHubCard | null = null;
   selectedProfile: any = null;
   requestMessage: string = '';
 
-  teamForm = { name: '', track: '', description: '', lookingForSkills: [] as string[] };
+  selectedHackerId: string | null = null; // Для інвайту
+  inviteMessage: string = ''; // Текст інвайту
+
+  teamForm = { name: '', trackId: '', description: '', lookingForSkills: [] as string[] };
   skillInput: string = '';
 
   constructor(
     private route: ActivatedRoute,
     private teamHubService: TeamHubService,
+    private tracksScheduleService: TracksScheduleService,
     private signalR: SignalrService
   ) {}
 
   ngOnInit(): void {
-    this.hackathonId = this.route.snapshot.paramMap.get('id') || '';
-    this.determineUserStatusAndLoadData();
-    this.setupSignalR();
+    this.subs.add(
+      this.route.parent?.paramMap.subscribe(params => {
+        const id = params.get('id');
+        if (id) {
+          this.hackathonId = id;
+          this.loadTracks(); // Завантажуємо треки
+          this.determineUserStatusAndLoadData();
+          this.setupSignalR();
+        }
+      })
+    );
   }
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
+    if (this.myTeamDetails?.id) {
+      this.signalR.leaveTeamGroup(this.myTeamDetails.id);
+    }
   }
 
-  // === ІНІЦІАЛІЗАЦІЯ ТА ЗАВАНТАЖЕННЯ ДАНИХ ===
+  loadTracks() {
+    this.tracksScheduleService.getTracks(this.hackathonId).subscribe(data => {
+      this.realTracks = data;
+    });
+  }
 
   determineUserStatusAndLoadData() {
     this.teamHubService.getMyTeamDetails(this.hackathonId).subscribe({
@@ -85,23 +100,15 @@ export class TeamHubComponent implements OnInit, OnDestroy {
         this.isCaptain = me?.role === 'Captain' || teamData.isCurrentUserCaptain;
 
         this.activeTab = 'my-team';
-
-        // ДОДАНО: Підключаємось до SignalR групи нашої команди!
         this.signalR.joinTeamGroup(this.myTeamDetails.id);
-
-        this.loadCaptainData(); // (або loadMyTeamData, якщо ви перейменували)
+        this.loadMyTeamData();
       },
       error: () => {
         this.hasTeam = false;
         this.isCaptain = false;
-        this.activeTab = 'find-teams';
-
-        // ДОДАНО: Якщо вийшли з команди - відключаємось від групи
-        if (this.myTeamDetails?.id) {
-          this.signalR.leaveTeamGroup(this.myTeamDetails.id);
-        }
+        if (this.myTeamDetails?.id) this.signalR.leaveTeamGroup(this.myTeamDetails.id);
         this.myTeamDetails = null;
-
+        this.activeTab = 'find-teams';
         this.loadLoneWolfData();
       }
     });
@@ -113,64 +120,46 @@ export class TeamHubComponent implements OnInit, OnDestroy {
     this.teamHubService.getMyRequests(this.hackathonId).subscribe(data => this.myRequests = data);
   }
 
-  loadCaptainData() {
+  loadMyTeamData() {
     this.teamHubService.getLoneWolves(this.hackathonId).subscribe(data => this.fellowHackers = data);
-
-    // Тепер заявки завантажуються для всіх учасників команди, а не лише для капітана
     this.teamHubService.getIncomingRequests(this.hackathonId).subscribe(data => this.incomingRequests = data);
   }
 
-  // === SIGNALR ПІДПИСКИ ===
-
   setupSignalR() {
-    // Хтось створив команду, змінив налаштування, або вийшов з команди
     this.subs.add(this.signalR.hubTeamsListUpdated$.subscribe(() => {
       if (!this.hasTeam) this.teamHubService.getOpenTeams(this.hackathonId).subscribe(d => this.teams = d);
       this.teamHubService.getLoneWolves(this.hackathonId).subscribe(d => this.fellowHackers = d);
     }));
 
-    // Прийшла нова заявка (для капітана)
     this.subs.add(this.signalR.hubIncomingRequestReceived$.subscribe(() => {
-      if (this.isCaptain) this.teamHubService.getIncomingRequests(this.hackathonId).subscribe(d => this.incomingRequests = d);
+      if (this.hasTeam) this.teamHubService.getIncomingRequests(this.hackathonId).subscribe(d => this.incomingRequests = d);
     }));
 
-    // Прийшло нове запрошення / зміна статусу запиту (для одинака)
     this.subs.add(this.signalR.hubInvitationReceived$.subscribe(() => {
       if (!this.hasTeam) this.teamHubService.getMyRequests(this.hackathonId).subscribe(d => this.myRequests = d);
     }));
 
-    // Хтось приєднався до команди
     this.subs.add(this.signalR.hubTeamMemberJoined$.subscribe(() => {
-      this.determineUserStatusAndLoadData(); // Перезавантажуємо стан команди
+      this.determineUserStatusAndLoadData();
     }));
 
-    // Налаштування команди змінено
     this.subs.add(this.signalR.hubTeamSettingsUpdated$.subscribe(() => {
       if (this.hasTeam) this.determineUserStatusAndLoadData();
     }));
 
-    // Когось вигнали
     this.subs.add(this.signalR.hubTeamMemberKicked$.subscribe(() => {
       if (this.hasTeam) this.determineUserStatusAndLoadData();
     }));
 
-    // Нас вигнали
     this.subs.add(this.signalR.hubYouWereKicked$.subscribe(() => {
       alert("You have been removed from the team.");
-      this.hasTeam = false;
-      this.isCaptain = false;
-      this.myTeamDetails = null;
-      this.activeTab = 'find-teams';
-      this.loadLoneWolfData();
+      this.determineUserStatusAndLoadData();
     }));
 
-    // Хтось вийшов сам
     this.subs.add(this.signalR.hubTeamMemberLeft$.subscribe(() => {
       if (this.hasTeam) this.determineUserStatusAndLoadData();
     }));
   }
-
-  // === ФІЛЬТРИ ===
 
   get filteredTeams(): TeamHubCard[] {
     return this.teams.filter(team => {
@@ -192,12 +181,10 @@ export class TeamHubComponent implements OnInit, OnDestroy {
   }
 
   setTab(tab: any) { this.activeTab = tab; }
-
   toggleCardExpansion(id: string) {
     if (this.expandedCards.has(id)) this.expandedCards.delete(id);
     else this.expandedCards.add(id);
   }
-
   calculateAge(birthday: string | null | undefined): number | null {
     if (!birthday) return null;
     const birthDate = new Date(birthday);
@@ -207,7 +194,7 @@ export class TeamHubComponent implements OnInit, OnDestroy {
     return age;
   }
 
-  // === ДІЇ З ЗАПИТАМИ (MATCHMAKING) ===
+  // === ДІЇ З ЗАПИТАМИ ===
 
   openJoinModal(team: TeamHubCard) {
     this.selectedTeam = team;
@@ -222,73 +209,63 @@ export class TeamHubComponent implements OnInit, OnDestroy {
       message: this.requestMessage
     }).subscribe(() => {
       this.isRequestModalOpen = false;
-      this.loadLoneWolfData(); // Оновлюємо списки
+      this.loadLoneWolfData();
+    });
+  }
+
+  // НОВЕ: Модалка запрошення
+  openInviteModal(memberId: string) {
+    this.selectedHackerId = memberId;
+    this.inviteMessage = '';
+    this.isInviteModalOpen = true;
+  }
+
+  confirmInviteHacker() {
+    if (!this.selectedHackerId) return;
+    this.teamHubService.inviteHacker(this.hackathonId, {
+      teamId: this.selectedHackerId,
+      message: this.inviteMessage
+    }).subscribe(() => {
+      this.isInviteModalOpen = false;
+      this.selectedHackerId = null;
     });
   }
 
   cancelSentRequest(requestId: string) {
-    this.teamHubService.cancelOrDeclineRequest(this.hackathonId, requestId).subscribe(() => {
-      this.loadLoneWolfData();
-    });
+    this.teamHubService.cancelOrDeclineRequest(this.hackathonId, requestId).subscribe(() => this.loadLoneWolfData());
   }
 
   acceptInvitation(requestId: string) {
-    this.teamHubService.hackerAcceptInvitation(this.hackathonId, requestId).subscribe(() => {
-      this.determineUserStatusAndLoadData(); // Перезавантажує все, покаже My Team
-    });
+    this.teamHubService.hackerAcceptInvitation(this.hackathonId, requestId).subscribe(() => this.determineUserStatusAndLoadData());
   }
 
   declineInvitation(requestId: string) {
-    this.teamHubService.cancelOrDeclineRequest(this.hackathonId, requestId).subscribe(() => {
-      this.loadLoneWolfData();
-    });
+    this.teamHubService.cancelOrDeclineRequest(this.hackathonId, requestId).subscribe(() => this.loadLoneWolfData());
   }
 
   acceptIncomingRequest(requestId: string) {
-    // Капітан схвалює запит (перетворює на запрошення)
-    this.teamHubService.captainApproveRequest(this.hackathonId, requestId).subscribe(() => {
-      this.loadCaptainData(); // Оновлює список запитів
-    });
-  }
-
-  inviteHacker(memberId: string) {
-    if (confirm('Are you sure you want to invite this hacker to your team?')) {
-      this.teamHubService.inviteHacker(this.hackathonId, { teamId: memberId }).subscribe(() => {
-        alert('Invitation sent successfully!');
-      });
-    }
+    this.teamHubService.captainApproveRequest(this.hackathonId, requestId).subscribe(() => this.loadMyTeamData());
   }
 
   rejectIncomingRequest(requestId: string) {
-    this.teamHubService.captainRejectRequest(this.hackathonId, requestId).subscribe(() => {
-      this.loadCaptainData();
-    });
+    this.teamHubService.captainRejectRequest(this.hackathonId, requestId).subscribe(() => this.loadMyTeamData());
   }
 
   // === УПРАВЛІННЯ КОМАНДОЮ ===
 
   kickMember(memberId: string) {
-    this.teamHubService.kickMember(this.hackathonId, memberId).subscribe(() => {
-      this.determineUserStatusAndLoadData();
-    });
+    this.teamHubService.kickMember(this.hackathonId, memberId).subscribe(() => this.determineUserStatusAndLoadData());
   }
 
   leaveTeam() {
     this.teamHubService.leaveTeam(this.hackathonId).subscribe(() => {
-      this.hasTeam = false;
-      this.isCaptain = false;
-      this.myTeamDetails = null;
-      this.activeTab = 'find-teams';
-      this.loadLoneWolfData();
+      this.determineUserStatusAndLoadData();
     });
   }
 
   toggleRecruiting() {
     this.teamHubService.toggleRecruiting(this.hackathonId).subscribe();
-    // Оптимістичне оновлення UI
-    if (this.myTeamDetails) {
-      this.myTeamDetails.isLookingForMembers = !this.myTeamDetails.isLookingForMembers;
-    }
+    if (this.myTeamDetails) this.myTeamDetails.isLookingForMembers = !this.myTeamDetails.isLookingForMembers;
   }
 
   // === МОДАЛКИ СТВОРЕННЯ / РЕДАГУВАННЯ ===
@@ -306,25 +283,26 @@ export class TeamHubComponent implements OnInit, OnDestroy {
   }
 
   createTeam() {
-    // В ідеалі TrackId треба брати з випадаючого списку реальних треків
-    // Поки беремо заглушку або шукаємо спосіб вибрати Guid
     this.teamHubService.createTeam(this.hackathonId, {
       name: this.teamForm.name,
-      trackId: '00000000-0000-0000-0000-000000000000', // TODO: Замінити на реальний TrackId з форми
+      trackId: this.teamForm.trackId, // ВИПРАВЛЕНО: Використовуємо реальний trackId
       description: this.teamForm.description,
       lookingForSkills: this.teamForm.lookingForSkills
     }).subscribe(() => {
       this.isCreateModalOpen = false;
-      this.teamForm = { name: '', track: '', description: '', lookingForSkills: [] };
-      this.determineUserStatusAndLoadData(); // Завантажить сторінку команди
+      this.teamForm = { name: '', trackId: '', description: '', lookingForSkills: [] };
+      this.determineUserStatusAndLoadData();
     });
   }
 
   openEditModal() {
     if (this.myTeamDetails) {
+      // Шукаємо ID треку за його назвою (оскільки myTeamDetails віддає лише trackName)
+      const currentTrack = this.realTracks.find(t => t.name === this.myTeamDetails.trackName);
+
       this.teamForm = {
         name: this.myTeamDetails.name,
-        track: this.myTeamDetails.trackName,
+        trackId: currentTrack ? currentTrack.id : '', // Підставляємо ID
         description: this.myTeamDetails.description || '',
         lookingForSkills: [...this.myTeamDetails.lookingForSkills]
       };
@@ -336,7 +314,7 @@ export class TeamHubComponent implements OnInit, OnDestroy {
   saveTeamEdits() {
     this.teamHubService.updateTeamSettings(this.hackathonId, {
       name: this.teamForm.name,
-      trackId: '00000000-0000-0000-0000-000000000000', // TODO: Взяти з форми
+      trackId: this.teamForm.trackId, // ВИПРАВЛЕНО: Використовуємо реальний trackId
       description: this.teamForm.description,
       lookingForSkills: this.teamForm.lookingForSkills
     }).subscribe(() => {
@@ -351,15 +329,11 @@ export class TeamHubComponent implements OnInit, OnDestroy {
   }
 
   confirmDeleteTeam() {
-    // Виклик leaveTeam якщо ти капітан і залишився сам - видаляє команду
     this.leaveTeam();
     this.isDeleteConfirmOpen = false;
   }
 
-  // === ПЕРЕГЛЯД ПРОФІЛЮ ===
-
   viewProfile(request: any): void {
-    // Підлаштовуємо дані під єдиний інтерфейс модалки
     this.selectedProfile = {
       firstName: request.userName ? request.userName.split(' ')[0] : request.firstName,
       lastName: request.userName ? request.userName.split(' ')[1] : request.lastName,

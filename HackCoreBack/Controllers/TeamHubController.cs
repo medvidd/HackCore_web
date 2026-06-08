@@ -261,8 +261,7 @@ namespace HackCoreBack.Controllers
             _context.TeamJoinRequests.Add(request);
             await _context.SaveChangesAsync();
 
-            // Сповіщаємо конкретного юзера (одинака) про запрошення
-            await _hubContext.Clients.User(targetParticipant.Member.UserId.ToString()).SendAsync("HubInvitationReceived");
+            await _hubContext.Clients.Group($"user-{targetParticipant.Member.UserId}").SendAsync("HubInvitationReceived");
 
             return Ok(new { message = "Invitation sent successfully." });
         }
@@ -281,7 +280,7 @@ namespace HackCoreBack.Controllers
             await _context.SaveChangesAsync();
 
             // Сповіщаємо кандидата
-            await _hubContext.Clients.User(request.Member.Member.UserId.ToString()).SendAsync("HubInvitationReceived");
+            await _hubContext.Clients.Group($"user-{request.Member.Member.UserId}").SendAsync("HubInvitationReceived");
 
             return Ok(new { message = "Request approved. Awaiting candidate confirmation." });
         }
@@ -431,7 +430,7 @@ namespace HackCoreBack.Controllers
             await _context.SaveChangesAsync();
 
             await _hubContext.Clients.Group($"team-{captain.TeamId}").SendAsync("HubTeamMemberKicked", memberId);
-            await _hubContext.Clients.User(target.Member.UserId.ToString()).SendAsync("HubYouWereKicked");
+            await _hubContext.Clients.Group($"user-{target.Member.UserId}").SendAsync("HubYouWereKicked");
             await _hubContext.Clients.Group($"hackathon-{hackathonId}").SendAsync("HubTeamsListUpdated");
 
             return Ok();
