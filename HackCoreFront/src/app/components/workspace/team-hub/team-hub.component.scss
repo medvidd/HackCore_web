@@ -2,11 +2,10 @@ $bg-main: #0D0D12;
 $bg-card: #1A1A24;
 $text-main: #FFFFFF;
 $text-muted: #8B92A5;
-$theme-color: #00FF66;
-$theme-color-hover: rgba(0, 255, 102, 0.4);
-$theme-color-bg: rgba(0, 255, 102, 0.1);
-$theme-color-border: rgba(0, 255, 102, 0.3);
+// Вилучено статичні кольори теми, використовуються динамічні
 $danger-color: #FF3366;
+$success-color: #00FF66; // Семантичний колір для підтверджень/удосконалень
+$warning-color: #FFD700; // Семантичний колір для капітана/попереджень
 $border-light: rgba(139, 146, 165, 0.2);
 $border-input: rgba(139, 146, 165, 0.3);
 
@@ -28,10 +27,10 @@ $border-input: rgba(139, 146, 165, 0.3);
 .font-bold { font-weight: 700; }
 
 .text-white { color: $text-main; }
-.text-theme { color: $theme-color; }
+.text-theme { color: var(--theme-color); }
 .text-secondary { color: $text-muted; }
 .text-danger { color: $danger-color; }
-.text-warning { color: #FFD700; }
+.text-warning { color: $warning-color; }
 
 svg.icon { width: 24px; height: 24px; flex-shrink: 0; display: inline-block; }
 svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; }
@@ -82,14 +81,14 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 
     &:hover {
       color: $text-main;
-      border-color: $theme-color;
+      border-color: var(--theme-color);
     }
 
     &.active {
-      background-color: $theme-color;
+      background-color: var(--theme-color);
       color: $bg-main;
       font-weight: 700;
-      border-color: $theme-color;
+      border-color: var(--theme-color);
     }
   }
 
@@ -147,7 +146,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
       transition: border-color 0.2s;
 
       &::placeholder { color: rgba(139, 146, 165, 0.5); }
-      &:focus { border-color: $theme-color; }
+      &:focus { border-color: var(--theme-color); }
     }
 
     select { appearance: none; }
@@ -171,7 +170,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
   flex-direction: column;
   transition: all 0.2s ease;
 
-  &:hover { border-color: $theme-color-border; }
+  &:hover { border-color: color-mix(in srgb, var(--theme-color) 30%, transparent); }
 
   .card-header {
     margin-bottom: 16px;
@@ -215,7 +214,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
       height: 64px;
       border-radius: 50%;
       flex-shrink: 0;
-      background: linear-gradient(135deg, $theme-color 0%, rgba(0, 102, 34, 1) 100%);
+      background: linear-gradient(135deg, var(--theme-color) 0%, color-mix(in srgb, var(--theme-color) 30%, black) 100%);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -286,20 +285,20 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
   gap: 4px;
 
   &.track-tag {
-    background: $theme-color-bg;
-    border: 1px solid $theme-color-border;
-    color: $theme-color;
+    background: color-mix(in srgb, var(--theme-color) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
+    color: var(--theme-color);
     border-radius: 999px;
     padding: 4px 12px;
   }
 
-  &.skill-tag { background: $bg-main; border: 1px solid $theme-color-border; color: $theme-color; }
-  &.outline-skill { background: $theme-color-bg; border: 1px solid $theme-color-border; color: $theme-color; }
+  &.skill-tag { background: $bg-main; border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent); color: var(--theme-color); }
+  &.outline-skill { background: color-mix(in srgb, var(--theme-color) 10%, transparent); border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent); color: var(--theme-color); }
 
   &.dark-skill-tag {
     background: $bg-main;
-    border: 1px solid $theme-color-border;
-    color: $theme-color;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
+    color: var(--theme-color);
     border-radius: 999px;
     padding: 6px 12px;
   }
@@ -329,9 +328,9 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
   &.full-width { width: 100%; margin-top: 16px; }
 
   &.btn-primary {
-    background-color: $theme-color;
+    background-color: var(--theme-color);
     color: $bg-main;
-    &:hover { box-shadow: 0 0 15px $theme-color-hover; }
+    &:hover { box-shadow: 0 0 15px color-mix(in srgb, var(--theme-color) 40%, transparent); }
     &:disabled { opacity: 0.5; cursor: not-allowed; }
   }
 
@@ -355,6 +354,12 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
     border: 1px solid rgba(255, 51, 102, 0.3);
     &:hover { background-color: rgba(255, 51, 102, 0.1); }
   }
+
+  &.btn-success {
+    background-color: $success-color;
+    color: $bg-main;
+    &:hover { box-shadow: 0 0 15px rgba(0, 255, 102, 0.4); }
+  }
 }
 .icon-btn-danger {
   background: transparent;
@@ -377,7 +382,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 .link-btn {
   background: none;
   border: none;
-  color: $theme-color;
+  color: var(--theme-color);
   font-family: 'Space Mono', monospace;
   font-size: 14px;
   cursor: pointer;
@@ -400,7 +405,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
   align-items: center;
   transition: all 0.2s;
 
-  &:hover { border-color: $theme-color; color: $text-main; }
+  &:hover { border-color: var(--theme-color); color: $text-main; }
 }
 
 /* === MY REQUESTS LAYOUT === */
@@ -423,7 +428,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
       padding: 16px;
       transition: border-color 0.2s ease;
 
-      &.outline-primary { border-color: $theme-color-border; }
+      &.outline-primary { border-color: color-mix(in srgb, var(--theme-color) 30%, transparent); }
       &.rejected { border-color: rgba($danger-color, 0.3); }
 
       .item-header {
@@ -432,7 +437,6 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
         h4 { margin: 0; font-size: 18px; }
         p { margin: 4px 0 0 0; }
 
-        /* ДОДАТИ ЦЕ: */
         .status-actions {
           display: flex;
           align-items: center;
@@ -490,7 +494,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 
 .my-team-dashboard-card {
   background: $bg-card;
-  border: 1px solid $theme-color-border;
+  border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
   border-radius: 12px;
   padding: 32px;
   display: flex;
@@ -539,11 +543,11 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
         cursor: pointer;
         transition: all 0.3s;
 
-        &.on { background: $theme-color; border-color: $theme-color; &::after { transform: translateX(32px); background: white; } }
+        &.on { background: var(--theme-color); border-color: var(--theme-color); &::after { transform: translateX(32px); background: white; } }
         &::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; background: $text-muted; border-radius: 50%; transition: transform 0.3s; }
       }
 
-      .status-text { font-size: 12px; font-weight: 700; color: $text-muted; &.open { color: $theme-color; } }
+      .status-text { font-size: 12px; font-weight: 700; color: $text-muted; &.open { color: var(--theme-color); } }
     }
   }
 
@@ -560,7 +564,6 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 
   .members-grid {
     display: grid;
-    /* Роблять гарну сітку (прямокутні картки), приблизно 3 в ряд */
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 16px;
 
@@ -570,7 +573,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
       border-radius: 8px;
       padding: 20px;
       display: flex;
-      flex-direction: column; /* Змінено на column аби елементи йшли згори-вниз */
+      flex-direction: column;
       gap: 12px;
 
       .member-header {
@@ -584,7 +587,10 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
           flex-direction: column;
           gap: 4px;
           h3 { margin: 0; font-size: 18px; }
-          .role-badge { font-size: 12px; color: $text-muted; display: flex; align-items: center; gap: 4px; }
+          .role-badge {
+            font-size: 12px; color: $text-muted; display: flex; align-items: center; gap: 4px;
+            &.captain { color: $warning-color; font-weight: bold; }
+          }
         }
       }
 
@@ -592,12 +598,12 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
         font-size: 13px;
         margin: 0;
         display: -webkit-box;
-        -webkit-line-clamp: 2; /* Обмежує опис двома рядками */
+        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
 
-      .tags-row { margin-top: auto; } /* Притискає теги до низу картки */
+      .tags-row { margin-top: auto; }
     }
   }
 
@@ -644,7 +650,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 
         button { flex: 1; margin: 0; }
         .btn-view { background: $bg-main; border: 1px solid $border-input; color: white; }
-        .btn-accept { background: $theme-color; color: $bg-main; }
+        .btn-accept { background: $success-color; color: $bg-main; }
         .btn-reject { background: $bg-main; border: 1px solid rgba(255, 51, 102, 0.3); color: $danger-color; }
       }
     }
@@ -669,7 +675,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 
 .modal-dialog {
   background: $bg-card;
-  border: 1px solid $theme-color-border;
+  border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
   border-radius: 12px;
   padding: 32px;
   width: 100%;
@@ -706,7 +712,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
     font-family: 'Space Mono', monospace;
     outline: none;
     transition: border-color 0.2s;
-    &:focus { border-color: $theme-color; }
+    &:focus { border-color: var(--theme-color); }
     &::placeholder { color: rgba(139, 146, 165, 0.5); }
   }
 
@@ -725,7 +731,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
 .remove-btn {
   background: transparent;
   border: none;
-  color: $theme-color;
+  color: var(--theme-color);
   padding: 0;
   margin-left: 4px;
   display: flex;
@@ -788,7 +794,7 @@ svg.icon-sm { width: 20px; height: 20px; flex-shrink: 0; display: inline-block; 
       width: 96px;
       height: 96px;
       border-radius: 50%;
-      background: linear-gradient(135deg, $theme-color 0%, rgba(0, 102, 34, 1) 100%);
+      background: linear-gradient(135deg, var(--theme-color) 0%, color-mix(in srgb, var(--theme-color) 30%, black) 100%);
       display: flex;
       justify-content: center;
       align-items: center;

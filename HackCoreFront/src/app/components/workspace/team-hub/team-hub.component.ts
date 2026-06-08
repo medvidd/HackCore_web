@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import { TeamHubService, TeamHubCard, HackerProfileCard, MyMatchmakingRequests, IncomingJoinRequest } from '../../../services/team-hub.service';
 import { SignalrService } from '../../../services/signalr.service';
 import { TracksScheduleService, TrackDto } from '../../../services/tracks-schedule.service';
+import { HackathonService } from '../../../services/hackathon.service'; // ДОДАНО ІМПОРТ
 
 @Component({
   selector: 'app-team-hub',
@@ -18,6 +19,7 @@ import { TracksScheduleService, TrackDto } from '../../../services/tracks-schedu
 export class TeamHubComponent implements OnInit, OnDestroy {
   hackathonId: string = '';
   private subs: Subscription = new Subscription();
+  themeColor: string = '#00FF66';
 
   // === СТАН ===
   hasTeam: boolean = false;
@@ -60,7 +62,8 @@ export class TeamHubComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private teamHubService: TeamHubService,
     private tracksScheduleService: TracksScheduleService,
-    private signalR: SignalrService
+    private signalR: SignalrService,
+    private hackathonService: HackathonService,
   ) {}
 
   ngOnInit(): void {
@@ -69,6 +72,7 @@ export class TeamHubComponent implements OnInit, OnDestroy {
         const id = params.get('id');
         if (id) {
           this.hackathonId = id;
+          this.loadThemeColor();
           this.loadTracks(); // Завантажуємо треки
           this.determineUserStatusAndLoadData();
           this.setupSignalR();
@@ -82,6 +86,14 @@ export class TeamHubComponent implements OnInit, OnDestroy {
     if (this.myTeamDetails?.id) {
       this.signalR.leaveTeamGroup(this.myTeamDetails.id);
     }
+  }
+
+  private loadThemeColor() {
+    this.hackathonService.getHackathonDetails(this.hackathonId).subscribe(details => {
+      if (details && details.themeColorHex) {
+        this.themeColor = details.themeColorHex;
+      }
+    });
   }
 
   loadTracks() {

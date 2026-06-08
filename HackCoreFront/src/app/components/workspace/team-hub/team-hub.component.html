@@ -1,6 +1,5 @@
-<div class="team-hub-container">
+<div class="team-hub-container" [style.--theme-color]="themeColor">
 
-  <!-- === HEADER === -->
   <div class="hub-header">
     <h2 class="title font-orbitron">Team Hub</h2>
     <div class="header-actions">
@@ -16,7 +15,6 @@
     </div>
   </div>
 
-  <!-- === TABS === -->
   <div class="tabs-wrapper">
     @if (!hasTeam) {
       <button class="tab-btn" [class.active]="activeTab === 'find-teams'" (click)="setTab('find-teams')">
@@ -46,7 +44,6 @@
     }
   </div>
 
-  <!-- === FILTERS === -->
   @if (['find-teams', 'fellow-hackers', 'find-members'].includes(activeTab)) {
     <div class="filter-bar">
       <div class="input-group">
@@ -72,7 +69,6 @@
 
   <div class="tab-content">
 
-    <!-- === FIND A TEAM === -->
     @if (activeTab === 'find-teams') {
       <div class="grid-layout teams-grid">
         @for (team of filteredTeams; track team.id) {
@@ -105,7 +101,6 @@
       </div>
     }
 
-    <!-- === FELLOW HACKERS / FIND MEMBERS === -->
     @if (activeTab === 'fellow-hackers' || activeTab === 'find-members') {
       <div class="grid-layout profiles-grid">
         @for (hacker of filteredHackers; track hacker.memberId) {
@@ -164,7 +159,6 @@
               </div>
             </div>
 
-            <!-- Кнопка інвайту тільки для Капітана -->
             @if (activeTab === 'find-members' && isCaptain) {
               <button class="btn btn-primary full-width" (click)="openInviteModal(hacker.memberId)">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
@@ -176,7 +170,6 @@
       </div>
     }
 
-    <!-- === MY REQUESTS === -->
     @if (activeTab === 'my-requests') {
       <div class="requests-layout">
         <div class="card inbox-card">
@@ -191,13 +184,13 @@
               <div class="inbox-item outline-primary">
                 <div class="item-header">
                   <h4 class="font-space font-bold text-white text-lg">{{ inv.teamName }}</h4>
-                  <p class="text-secondary font-space text-sm">Captain: {{ inv.teamCaptain }}</p>
+                  <p class="text-secondary font-space text-sm">Captain: <span style="color: #FFD700; font-weight: bold;">{{ inv.teamCaptain }}</span></p>
                 </div>
                 @if (inv.message) {
                   <div class="message-box font-space">"{{ inv.message }}"</div>
                 }
                 <div class="item-actions">
-                  <button class="btn btn-primary" (click)="acceptInvitation(inv.id)">Accept</button>
+                  <button class="btn btn-success" (click)="acceptInvitation(inv.id)">Accept</button>
                   <button class="btn btn-danger-outline" (click)="declineInvitation(inv.id)">Decline</button>
                 </div>
               </div>
@@ -247,11 +240,9 @@
       </div>
     }
 
-    <!-- === MY TEAM (DASHBOARD) === -->
     @if (activeTab === 'my-team' && myTeamDetails) {
       <div class="my-team-layout">
 
-        <!-- Team Header & Info Card -->
         <div class="my-team-dashboard-card">
           <div class="team-header-row">
             <div class="team-info">
@@ -300,7 +291,6 @@
           }
         </div>
 
-        <!-- Team Members Grid -->
         <div class="team-section">
           <div class="section-header title-with-icon font-space text-secondary">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
@@ -343,7 +333,6 @@
           </div>
         </div>
 
-        <!-- Incoming Requests (Visible to all members, action buttons only for Captain) -->
         @if (incomingRequests.length > 0) {
           <div class="team-section">
             <div class="section-header title-with-icon font-space text-white">
@@ -386,9 +375,6 @@
 
   </div>
 
-  <!-- === MODALS === -->
-
-  <!-- Modal: Create/Edit Team -->
   @if (isCreateModalOpen || isEditModalOpen) {
     <div class="modal-overlay" (click)="isCreateModalOpen = false; isEditModalOpen = false">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
@@ -450,7 +436,6 @@
     </div>
   }
 
-  <!-- Modal: Delete Confirmation -->
   @if (isDeleteConfirmOpen) {
     <div class="modal-overlay" (click)="isDeleteConfirmOpen = false">
       <div class="modal-dialog small-dialog" (click)="$event.stopPropagation()">
@@ -471,7 +456,6 @@
     </div>
   }
 
-  <!-- Modal: Request to Join -->
   @if (isRequestModalOpen && selectedTeam) {
     <div class="modal-overlay" (click)="isRequestModalOpen = false">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
@@ -488,7 +472,6 @@
     </div>
   }
 
-  <!-- Modal: Invite Hacker -->
   @if (isInviteModalOpen) {
     <div class="modal-overlay" (click)="isInviteModalOpen = false">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
@@ -505,7 +488,6 @@
     </div>
   }
 
-  <!-- Modal: View Profile -->
   @if (isProfileModalOpen && selectedProfile) {
     <div class="modal-overlay" (click)="isProfileModalOpen = false">
       <div class="modal-dialog profile-preview-modal" (click)="$event.stopPropagation()">
