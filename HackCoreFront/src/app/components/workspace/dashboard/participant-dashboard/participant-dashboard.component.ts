@@ -8,7 +8,9 @@ import { takeUntil } from 'rxjs/operators';
 
 import { ParticipantDashboardService, ParticipantDashboardDto } from '../../../../services/participant-dashboard.service';
 import { SignalrService } from '../../../../services/signalr.service';
-import { TimerStateService } from '../../../../services/timer-state.service';
+// Додаємо TimerStatus в імпорт
+import { TimerStateService, TimerStatus } from '../../../../services/timer-state.service';
+import { HackathonService } from '../../../../services/hackathon.service';
 
 @Component({
   selector: 'app-participant-dashboard',
@@ -22,7 +24,10 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
   hackathonId!: string;
   state: ParticipantDashboardDto | null = null;
   qualificationLinkInput: string = '';
+
   timeRemaining: string = '00:00:00';
+  timerStatus: TimerStatus | string = 'WAITING'; // Змінна статусу таймера
+  themeColor: string = '#00FF66';
 
   private destroy$ = new Subject<void>();
 
@@ -31,7 +36,8 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     private signalR: SignalrService,
     private timerState: TimerStateService,
     private route: ActivatedRoute,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private hackathonService: HackathonService
   ) {}
 
   ngOnInit(): void {
@@ -39,19 +45,37 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
       const id = params.get('id') || params.get('hackathonId');
       if (id) {
         this.hackathonId = id;
+        this.loadThemeColor();
         this.loadDashboard();
         this.setupSignalR();
       }
     });
 
+    // Підписка на час
     this.timerState.display$.pipe(takeUntil(this.destroy$)).subscribe(time => {
       this.timeRemaining = time;
+    });
+
+    // Підписка на статус (RUNNING, PAUSED, WAITING)
+    this.timerState.status$.pipe(takeUntil(this.destroy$)).subscribe(status => {
+      this.timerStatus = status;
     });
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private loadThemeColor(): void {
+    this.hackathonService.getHackathonDetails(this.hackathonId).subscribe({
+      next: (details: any) => {
+        if (details && details.themeColorHex) {
+          this.themeColor = details.themeColorHex;
+        }
+      },
+      error: (err) => console.error('Failed to load theme color', err)
+    });
   }
 
   // ─── ЗАВАНТАЖЕННЯ ДАНИХ ТА SIGNALR ───────────────────────────────────────
@@ -61,7 +85,6 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
 
     this.dashboardService.getDashboardState(this.hackathonId).subscribe({
       next: (data: any) => {
-        // НОРМАЛІЗАЦІЯ ДАНИХ: Якщо бекенд прислав 'toDo' замість 'todo', виправляємо це
         if (data.teamProgress) {
           data.teamProgress.todo = data.teamProgress.todo ?? data.teamProgress.toDo ?? 0;
           data.teamProgress.inProgress = data.teamProgress.inProgress ?? 0;
@@ -161,13 +184,8 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
 
   get completionPercentage(): number {
     if (!this.state?.teamProgress) return 0;
-
     const prog = this.state.teamProgress;
-
-    // Рахуємо активний скоуп (без dropped).
-    // Значення гарантовано будуть числами завдяки нормалізації в loadDashboard()
     const totalActiveScope = prog.todo + prog.inProgress + prog.done;
-
     return totalActiveScope > 0 ? Math.round((prog.done / totalActiveScope) * 100) : 0;
   }
 }

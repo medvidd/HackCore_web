@@ -5,6 +5,10 @@ $text-secondary: #8B92A5;
 $color-green: #00FF66;
 $color-red: #FF3366;
 
+// ДОДАНО: Змінні шрифтів для синхронізації з іншими вкладками
+$font-orbitron: 'Orbitron', sans-serif;
+$font-mono: 'Space Mono', monospace;
+
 .dashboard-container {
   display: flex;
   flex-direction: column;
@@ -29,7 +33,7 @@ $color-red: #FF3366;
   gap: 24px;
 
   @media (max-width: 1024px) {
-    grid-template-columns: 1fr; // На планшетах складається вертикально
+    grid-template-columns: 1fr;
   }
 }
 
@@ -62,7 +66,7 @@ $color-red: #FF3366;
       color: rgba(139, 146, 165, 0.5);
 
       svg { width: 32px; height: 32px; }
-      span { font-family: 'Space Mono', monospace; font-size: 14px; }
+      span { font-family: $font-mono; font-size: 14px; }
     }
   }
 
@@ -74,7 +78,7 @@ $color-red: #FF3366;
     h3 {
       margin: 0;
       color: $text-primary;
-      font-family: 'Orbitron', sans-serif;
+      font-family: $font-orbitron;
       font-size: 20px;
       font-weight: 700;
       line-height: 1.3;
@@ -83,11 +87,9 @@ $color-red: #FF3366;
     .description {
       margin: 0;
       color: $text-secondary;
-      font-family: 'Space Mono', monospace;
+      font-family: $font-mono;
       font-size: 14px;
       line-height: 1.5;
-
-      // Обмежуємо текст трьома рядками, щоб картка не розтягувалась надто сильно
       display: -webkit-box;
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
@@ -99,7 +101,7 @@ $color-red: #FF3366;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: auto; // Притискаємо до низу картки
+    margin-top: auto;
 
     .track-tag {
       background: color-mix(in srgb, var(--theme-color) 10%, transparent);
@@ -107,7 +109,7 @@ $color-red: #FF3366;
       border: 1px solid color-mix(in srgb, var(--theme-color) 30%, transparent);
       padding: 4px 12px;
       border-radius: 20px;
-      font-family: 'Space Mono', monospace;
+      font-family: $font-mono;
       font-size: 12px;
       font-weight: 700;
     }
@@ -117,14 +119,14 @@ $color-red: #FF3366;
 // ─── TIMER SECTION (2/3) ───
 .timer-section {
   gap: 24px;
-  justify-content: space-between; // Розподіляє контент по висоті
+  justify-content: space-between;
 
   .section-header {
     display: flex;
     align-items: center;
     gap: 12px;
     .header-icon { width: 24px; height: 24px; color: var(--theme-color); }
-    h2 { color: $text-primary; font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; margin: 0; }
+    h2 { color: $text-primary; font-family: $font-orbitron; font-size: 20px; font-weight: 700; margin: 0; }
   }
 
   .timer-display-box {
@@ -136,21 +138,27 @@ $color-red: #FF3366;
     flex-direction: column;
     align-items: center;
     gap: 16px;
-    flex: 1; // Займає вільний простір по вертикалі
+    flex: 1;
     justify-content: center;
 
     .status-pill {
       display: flex; align-items: center; gap: 12px;
       .dot { width: 12px; height: 12px; border-radius: 50%; background: $text-secondary; }
-      .text { color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 14px; letter-spacing: 1.4px; text-transform: uppercase; }
+      .text { color: $text-secondary; font-family: $font-mono; font-size: 14px; letter-spacing: 1.4px; text-transform: uppercase; }
     }
 
+    // ЗМІНЕНО: font-family тепер Orbitron для великих цифр
     .time-huge {
-      color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 72px; font-weight: 700; line-height: 1;
-      @media (max-width: 1400px) { font-size: 56px; } // Адаптив шрифту
+      color: $text-secondary;
+      font-family: $font-orbitron;
+      font-size: 72px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 2px; // Трохи додано для кращого вигляду цифр
+      @media (max-width: 1400px) { font-size: 56px; }
     }
 
-    .time-label { color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 14px; }
+    .time-label { color: $text-secondary; font-family: $font-mono; font-size: 14px; }
 
     &.running {
       border-color: color-mix(in srgb, var(--theme-color) 50%, transparent);
@@ -179,10 +187,10 @@ $color-red: #FF3366;
     .btn {
       display: flex; align-items: center; justify-content: center; gap: 8px;
       height: 56px; padding: 0 32px; border-radius: 8px;
-      font-family: 'Space Mono', monospace; font-size: 16px; font-weight: 700;
+      font-family: $font-mono; font-size: 16px; font-weight: 700;
       cursor: pointer; border: none; transition: all 0.2s;
 
-      @media (max-width: 1400px) { padding: 0 20px; font-size: 14px; } // Адаптив кнопок
+      @media (max-width: 1400px) { padding: 0 20px; font-size: 14px; }
 
       svg { width: 20px; height: 20px; }
 
@@ -216,10 +224,10 @@ $color-red: #FF3366;
   .card-header {
     display: flex; align-items: center; gap: 8px;
     .header-left-group { display: flex; align-items: center; gap: 8px; flex: 1; }
-    .accent-arrow { color: var(--theme-color); font-family: 'Space Mono', monospace; font-size: 16px; }
-    h3 { color: $text-primary; font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 700; margin: 0; }
+    .accent-arrow { color: var(--theme-color); font-family: $font-mono; font-size: 16px; }
+    h3 { color: $text-primary; font-family: $font-mono; font-size: 18px; font-weight: 700; margin: 0; }
     .badge-danger {
-      background: $color-red; color: $text-primary; font-family: 'Space Mono', monospace;
+      background: $color-red; color: $text-primary; font-family: $font-mono;
       font-size: 12px; font-weight: 700; width: 24px; height: 24px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
     }
@@ -235,10 +243,10 @@ $color-red: #FF3366;
 
 // Live Stats
 .stat-box {
-  .stat-title { display: flex; align-items: center; gap: 12px; color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 12px; text-transform: uppercase; svg { width: 16px; height: 16px; color: var(--theme-color); } }
+  .stat-title { display: flex; align-items: center; gap: 12px; color: $text-secondary; font-family: $font-mono; font-size: 12px; text-transform: uppercase; svg { width: 16px; height: 16px; color: var(--theme-color); } }
   .stat-value { display: flex; align-items: baseline; gap: 8px;
-    .current { color: var(--theme-color); font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 700; }
-    .total { color: $text-secondary; font-family: 'Space Mono', monospace; font-size: 16px; }
+    .current { color: var(--theme-color); font-family: $font-orbitron; font-size: 30px; font-weight: 700; }
+    .total { color: $text-secondary; font-family: $font-mono; font-size: 16px; }
   }
 }
 
@@ -253,9 +261,9 @@ $color-red: #FF3366;
     .status-label { color: #00FF66; }
   }
   .details { display: flex; flex-direction: column; gap: 4px; }
-  .status-label { color: $text-secondary; font-size: 12px; font-family: 'Space Mono', monospace; }
-  .title { color: $text-primary; font-size: 16px; font-family: 'Space Mono', monospace; font-weight: 700; }
-  .time { color: $text-secondary; font-size: 14px; font-family: 'Space Mono', monospace; }
+  .status-label { color: $text-secondary; font-size: 12px; font-family: $font-mono; }
+  .title { color: $text-primary; font-size: 16px; font-family: $font-mono; font-weight: 700; }
+  .time { color: $text-secondary; font-size: 14px; font-family: $font-mono; }
 }
 
 // Help Requests
@@ -265,14 +273,14 @@ $color-red: #FF3366;
     flex-direction: row; align-items: flex-start; border-color: rgba($color-red, 0.2);
     .req-icon { width: 16px; height: 16px; color: $color-red; margin-top: 2px; flex-shrink: 0; }
     .details { display: flex; flex-direction: column; gap: 4px;
-      .team-name { color: $text-primary; font-weight: 700; font-family: 'Space Mono', monospace; font-size: 14px; }
-      .issue { color: $text-secondary; font-size: 12px; font-family: 'Space Mono', monospace; }
-      .time { color: $text-secondary; font-size: 12px; font-family: 'Space Mono', monospace; opacity: 0.7; }
+      .team-name { color: $text-primary; font-weight: 700; font-family: $font-mono; font-size: 14px; }
+      .issue { color: $text-secondary; font-size: 12px; font-family: $font-mono; }
+      .time { color: $text-secondary; font-size: 12px; font-family: $font-mono; opacity: 0.7; }
     }
   }
   .btn-view-all {
     width: 100%; padding: 12px; background: $bg-main; border: 1px solid rgba(139, 146, 165, 0.3);
-    border-radius: 8px; color: $text-primary; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s;
+    border-radius: 8px; color: $text-primary; font-family: $font-mono; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s;
     &:hover { border-color: $color-red; color: $color-red; }
   }
 }
