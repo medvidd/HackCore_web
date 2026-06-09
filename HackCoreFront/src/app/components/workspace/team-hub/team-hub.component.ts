@@ -277,7 +277,14 @@ export class TeamHubComponent implements OnInit, OnDestroy {
 
   toggleRecruiting() {
     this.teamHubService.toggleRecruiting(this.hackathonId).subscribe();
-    if (this.myTeamDetails) this.myTeamDetails.isLookingForMembers = !this.myTeamDetails.isLookingForMembers;
+    if (this.myTeamDetails) {
+      this.myTeamDetails.isLookingForMembers = !this.myTeamDetails.isLookingForMembers;
+
+      // Якщо набір закрили, а ми знаходимось на вкладці пошуку учасників — повертаємо на 'my-team'
+      if (!this.myTeamDetails.isLookingForMembers && this.activeTab === 'find-members') {
+        this.activeTab = 'my-team';
+      }
+    }
   }
 
   // === МОДАЛКИ СТВОРЕННЯ / РЕДАГУВАННЯ ===
