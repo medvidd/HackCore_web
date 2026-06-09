@@ -36,6 +36,7 @@ namespace HackCoreBack.DTOs
         public List<DashboardTaskDto> PriorityTasks { get; set; } = new(); // Заміна Deliverables (беремо з Kanban)
         public DashboardAnnouncementDto? LatestAnnouncement { get; set; }
         public DashboardNextEventDto? NextEvent { get; set; }
+        public int TimerRemainingSeconds { get; set; } 
     }
 
     /// <summary>

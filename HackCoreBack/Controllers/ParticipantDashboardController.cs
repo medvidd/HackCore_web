@@ -78,9 +78,10 @@ namespace HackCoreBack.Controllers
             dashboard.TeamStatus = team.Status.ToString().ToLower(); // pending, approved, rejected
             dashboard.IsCheckedIn = participant.IsPresent;
             dashboard.IsTimerRunning = hackathon.CodingTimerStatus == TimerStatus.Running;
+            bool hasTimerStarted = hackathon.CodingTimerStatus != TimerStatus.NotStarted;
 
             // СТАДІЯ 3: Чекаємо перевірку організаторів, чек-ін або старт таймера
-            if (team.Status != TeamStatus.Approved || !participant.IsPresent || hackathon.CodingTimerStatus != TimerStatus.Running)
+            if (team.Status != TeamStatus.Approved || !participant.IsPresent || !hasTimerStarted)
             {
                 dashboard.CurrentStage = 3;
                 return Ok(dashboard);
@@ -89,8 +90,14 @@ namespace HackCoreBack.Controllers
             // СТАДІЯ 4: Активний Хакатон (Все схвалено, чек-ін пройдено, час пішов)
             dashboard.CurrentStage = 4;
 
-            int remainingSeconds = CalculateRemainingSeconds(hackathon);
-            dashboard.TimerEndTime = DateTime.UtcNow.AddSeconds(remainingSeconds);
+            dashboard.IsTimerRunning = hackathon.CodingTimerStatus == TimerStatus.Running;
+
+            dashboard.TimerRemainingSeconds = CalculateRemainingSeconds(hackathon);
+
+            if (dashboard.IsTimerRunning)
+            {
+                dashboard.TimerEndTime = DateTime.UtcNow.AddSeconds(dashboard.TimerRemainingSeconds);
+            }
 
             // Завантажуємо таски з Канбану команди
             var tasks = await _context.KanbanTasks

@@ -87,6 +87,14 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
         }
       })
     );
+
+    this.subs.push(
+      this.route.queryParams.subscribe(params => {
+        if (params['tab']) {
+          this.activeTab = params['tab'] as 'schedule' | 'announcements' | 'mentor';
+        }
+      })
+    );
   }
 
   loadData() {
@@ -109,7 +117,9 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
   }
 
   get announcements(): ParticipantNotificationDto[] {
-    return this.feed.filter(item => item.type === 'Announcement');
+    return this.feed
+      .filter(item => item.type !== 'HelpRequest')
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()); // Сортуємо від найновіших до найстаріших
   }
 
   get importantAnnouncementsCount(): number {

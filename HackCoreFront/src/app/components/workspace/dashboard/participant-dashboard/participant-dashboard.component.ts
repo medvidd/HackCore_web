@@ -8,6 +8,7 @@ import { takeUntil } from 'rxjs/operators';
 
 import { ParticipantDashboardService, ParticipantDashboardDto } from '../../../../services/participant-dashboard.service';
 import { SignalrService } from '../../../../services/signalr.service';
+import { TimerStateService } from '../../../../services/timer-state.service';
 
 @Component({
   selector: 'app-participant-dashboard',
@@ -19,26 +20,21 @@ import { SignalrService } from '../../../../services/signalr.service';
 export class ParticipantDashboardComponent implements OnInit, OnDestroy {
 
   hackathonId!: string;
-
-  // Головний об'єкт стану Дашборду (замінює мок-дані)
   state: ParticipantDashboardDto | null = null;
-
-  // Поле для вводу лінки на кваліфікацію
   qualificationLinkInput: string = '';
-
   timeRemaining: string = '00:00:00';
-  private timerInterval: any;
-  private destroy$ = new Subject<void>(); // Для відписки від SignalR при знищенні компонента
+
+  private destroy$ = new Subject<void>();
 
   constructor(
     private dashboardService: ParticipantDashboardService,
     private signalR: SignalrService,
+    private timerState: TimerStateService,
     private route: ActivatedRoute,
     private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
-    // Отримуємо hackathonId з URL (з поточного або батьківського роута)
     this.route.parent?.paramMap.subscribe(params => {
       const id = params.get('id') || params.get('hackathonId');
       if (id) {
@@ -48,14 +44,12 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Запускаємо єдиний інтервал для всіх таймерів на сторінці
-    this.startTimerLogic();
+    this.timerState.display$.pipe(takeUntil(this.destroy$)).subscribe(time => {
+      this.timeRemaining = time;
+    });
   }
 
   ngOnDestroy(): void {
-    if (this.timerInterval) clearInterval(this.timerInterval);
-
-    // Відписуємось від усіх SignalR подій
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -66,11 +60,19 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     if (!this.hackathonId) return;
 
     this.dashboardService.getDashboardState(this.hackathonId).subscribe({
-      next: (data) => {
-        this.state = data;
-        // Якщо лінка вже збережена в БД, заповнюємо інпут для відображення
-        if (data.qualificationLink) {
-          this.qualificationLinkInput = data.qualificationLink;
+      next: (data: any) => {
+        // НОРМАЛІЗАЦІЯ ДАНИХ: Якщо бекенд прислав 'toDo' замість 'todo', виправляємо це
+        if (data.teamProgress) {
+          data.teamProgress.todo = data.teamProgress.todo ?? data.teamProgress.toDo ?? 0;
+          data.teamProgress.inProgress = data.teamProgress.inProgress ?? 0;
+          data.teamProgress.done = data.teamProgress.done ?? 0;
+          data.teamProgress.dropped = data.teamProgress.dropped ?? 0;
+        }
+
+        this.state = data as ParticipantDashboardDto;
+
+        if (this.state.qualificationLink) {
+          this.qualificationLinkInput = this.state.qualificationLink;
         }
       },
       error: (err) => console.error('Failed to load dashboard state:', err)
@@ -78,24 +80,18 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
   }
 
   private setupSignalR(): void {
-    // Функція-хелпер: просто перезавантажує Дашборд при будь-якій зміні
     const reload = () => this.loadDashboard();
 
-    // Підписуємось на події. takeUntil(this.destroy$) запобігає витоку пам'яті
     this.signalR.dashboardStateChanged$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.teamStatusUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.participantCheckInUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.timerUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.newAnnouncement$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.scheduleUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
-
-    // Зміни в робочій зоні (впливають на прогрес-бар та актуальні завдання)
     this.signalR.workspaceTaskCreated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.workspaceTaskUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.workspaceTaskDeleted$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.workspaceTasksReordered$.pipe(takeUntil(this.destroy$)).subscribe(reload);
-
-    // Зміни в командах (якщо користувача прийняли в команду — переходимо на Стадію 2)
     this.signalR.hubTeamMemberJoined$.pipe(takeUntil(this.destroy$)).subscribe(reload);
     this.signalR.hubTeamsListUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
   }
@@ -107,7 +103,6 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
 
     this.dashboardService.submitQualification(this.hackathonId, this.qualificationLinkInput).subscribe({
       next: () => {
-        // Миттєво перемикаємо стан локально, поки чекаємо оновлення через SignalR
         if (this.state) {
           this.state.qualificationSubmitted = true;
           this.state.qualificationLink = this.qualificationLinkInput;
@@ -118,32 +113,7 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ─── ТАЙМЕРИ ТА ФОРМАТУВАННЯ ───────────────────────────────────────────
-
-  startTimerLogic(): void {
-    this.timerInterval = setInterval(() => {
-      // Головний таймер хакатону (Стадія 4)
-      if (this.state?.currentStage === 4 && this.state.timerEndTime && this.state.isTimerRunning) {
-
-        const now = new Date().getTime();
-        // Додаємо 'Z', щоб браузер точно розумів, що це UTC час з бекенду
-        const endString = this.state.timerEndTime.endsWith('Z') ? this.state.timerEndTime : `${this.state.timerEndTime}Z`;
-        const end = new Date(endString).getTime();
-
-        const distance = end - now;
-
-        if (distance <= 0) {
-          this.timeRemaining = '00:00:00';
-        } else {
-          const hours = Math.floor(distance / (1000 * 60 * 60));
-          const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-          const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-          this.timeRemaining =
-            `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        }
-      }
-    }, 1000);
-  }
+  // ─── ФОРМАТУВАННЯ ДЛЯ HTML ───────────────────────────────────────────
 
   getTimeUntilDeadline(): string {
     if (!this.state?.qualificationDeadline) return 'No deadline set';
@@ -179,8 +149,6 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     return `In ${minutes}m`;
   }
 
-  // ─── GETTERS ДЛЯ HTML ──────────────────────────────────────────────────
-
   get parsedGuidelines(): SafeHtml {
     if (!this.state?.qualificationGuidelines) return '';
 
@@ -195,7 +163,11 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     if (!this.state?.teamProgress) return 0;
 
     const prog = this.state.teamProgress;
-    const total = prog.todo + prog.inProgress + prog.done + prog.dropped;
-    return total > 0 ? Math.round((prog.done / total) * 100) : 0;
+
+    // Рахуємо активний скоуп (без dropped).
+    // Значення гарантовано будуть числами завдяки нормалізації в loadDashboard()
+    const totalActiveScope = prog.todo + prog.inProgress + prog.done;
+
+    return totalActiveScope > 0 ? Math.round((prog.done / totalActiveScope) * 100) : 0;
   }
 }
