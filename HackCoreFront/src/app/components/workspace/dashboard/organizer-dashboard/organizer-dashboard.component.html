@@ -1,12 +1,9 @@
 <div class="dashboard-container">
 
-  <!-- TOP GRID: 1/3 Info, 2/3 Timer -->
   <div class="top-grid">
 
-    <!-- 1/3: Hackathon Info -->
     <section class="card-section info-section">
 
-      <!-- Image Placeholder (Готовий під Supabase) -->
       <div class="image-box">
         <img *ngIf="hackathonDetail?.logoUrl" [src]="hackathonDetail?.logoUrl" alt="Event Cover">
         <div *ngIf="!hackathonDetail?.logoUrl" class="image-placeholder">
@@ -15,21 +12,18 @@
         </div>
       </div>
 
-      <!-- Info Details -->
       <div class="info-details">
         <h3>{{ hackathonDetail?.name || 'Loading event...' }}</h3>
         <p class="description">{{ hackathonDetail?.description || 'No description provided for this event.' }}</p>
       </div>
 
-      <!-- Tracks Tags -->
       <div class="tracks-list">
-        @for (track of mockTracks; track track) {
-          <span class="track-tag">{{ track }}</span>
+        @for (track of tracks; track track.id) {
+          <span class="track-tag">{{ track.name }}</span>
         }
       </div>
     </section>
 
-    <!-- 2/3: Main Timer Control -->
     <section class="timer-section">
       <div class="section-header">
         <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -80,10 +74,8 @@
 
   </div>
 
-  <!-- Bottom Grid -->
   <div class="bottom-grid">
 
-    <!-- Live Stats -->
     <section class="card-section">
       <div class="card-header">
         <span class="accent-arrow">&gt;</span>
@@ -115,16 +107,15 @@
         <div class="stat-box">
           <div class="stat-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
-            Organizers Online
+            Crew Members
           </div>
           <div class="stat-value">
-            <span class="current">{{ organizersOnline }}</span>
+            <span class="current">{{ organizersTotal }}</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Schedule -->
     <section class="card-section">
       <div class="card-header">
         <span class="accent-arrow">&gt;</span>
@@ -144,7 +135,6 @@
       </div>
     </section>
 
-    <!-- Help Requests -->
     <section class="card-section help-section">
       <div class="card-header">
         <div class="header-left-group">
@@ -154,17 +144,22 @@
         <div class="badge-danger">{{ helpRequests.length }}</div>
       </div>
       <div class="card-content">
-        @for (req of helpRequests; track req.teamName) {
+        @if (helpRequests.length === 0) {
+          <p style="color: #8B92A5; font-family: 'Space Mono', monospace; font-size: 14px;">No active requests.</p>
+        }
+        @for (req of helpRequests; track req.id) {
           <div class="request-box">
             <svg class="req-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
             <div class="details">
               <span class="team-name">{{ req.teamName }}</span>
-              <span class="issue">{{ req.issue }}</span>
-              <span class="time">{{ req.timeAgo }}</span>
+              <span class="issue">{{ req.message }}</span>
+              <span class="time">{{ getTimeAgo(req.createdAt) }}</span>
             </div>
           </div>
         }
-        <button class="btn-view-all">View All Requests →</button>
+          <div class="card-content">
+            <button class="btn-view-all" routerLink="../help-desk">View All Requests →</button>
+          </div>
       </div>
     </section>
 

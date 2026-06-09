@@ -1,14 +1,19 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Subscription, forkJoin } from 'rxjs';
+
 import { TimerStateService, TimerStatus } from '../../../../services/timer-state.service';
 import { HackathonService, HackathonDetail } from '../../../../services/hackathon.service';
+import { TeamManagementService } from '../../../../services/team-management.service';
+import { TracksScheduleService, TrackDto, ScheduleEventDto } from '../../../../services/tracks-schedule.service';
+import { HelpDeskService, HelpRequestDto } from '../../../../services/help-desk.service';
+import { SignalrService } from '../../../../services/signalr.service';
 
 @Component({
   selector: 'app-organizer-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './organizer-dashboard.component.html',
   styleUrls: ['./organizer-dashboard.component.scss']
 })
@@ -17,53 +22,43 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
   timerDisplay: string = '00:00:00';
 
   hackathonDetail: HackathonDetail | null = null;
-
-  // ID хакатону — потрібен для HTTP-команд таймера
   private hackathonId: string | null = null;
 
-  mockTracks = ['AI / ML', 'Web3', 'FinTech'];
+  // Динамічні дані замість mock
+  tracks: TrackDto[] = [];
 
-  approvedTeams = { current: 28, total: 30 };
-  onLocation = { current: 95, total: 120 };
-  organizersOnline = 4;
-  schedule = [
-    { status: 'NOW', title: 'Opening Ceremony', time: '10:00 AM - 11:00 AM' },
-    { status: 'UP NEXT', title: 'Lunch Break', time: '1:00 PM • in 2h 15m' }
-  ];
-  helpRequests = [
-    { teamName: 'Team Alpha', issue: 'WiFi not working in Hall B', timeAgo: '5m ago' }
-  ];
+  approvedTeams = { current: 0, total: 0 };
+  onLocation = { current: 0, total: 0 };
+  organizersTotal = 0; // Загальна кількість організаторів
 
-  // Стан кнопок — блокуємо під час відправки HTTP-запиту
+  schedule: any[] = [];
+  helpRequests: HelpRequestDto[] = [];
+
   isActionPending = false;
-
   private subs: Subscription[] = [];
 
   constructor(
     public timerService: TimerStateService,
     private route: ActivatedRoute,
-    private hackathonService: HackathonService
+    private hackathonService: HackathonService,
+    private teamService: TeamManagementService,
+    private trackScheduleService: TracksScheduleService,
+    private helpDeskService: HelpDeskService,
+    private signalR: SignalrService
   ) {}
 
   ngOnInit(): void {
-    // Отримуємо ID хакатону з батьківського маршруту (/workspace/:id)
     this.hackathonId = this.route.parent?.snapshot.paramMap.get('id') ?? null;
 
     if (this.hackathonId) {
-      this.hackathonService.getHackathonDetails(this.hackathonId).subscribe({
-        next: (detail) => this.hackathonDetail = detail,
-        error: (err) => console.error('Failed to load hackathon info', err)
-      });
+      this.loadHackathonDetail();
+      this.loadDashboardData();
+      this.setupSignalR();
     }
 
-    // Підписуємось на стан таймера (синхронізується через WorkspaceLayout → SignalR)
     this.subs.push(
-      this.timerService.status$.subscribe(status => {
-        setTimeout(() => this.timerStatus = status);
-      }),
-      this.timerService.display$.subscribe(display => {
-        setTimeout(() => this.timerDisplay = display);
-      })
+      this.timerService.status$.subscribe(status => setTimeout(() => this.timerStatus = status)),
+      this.timerService.display$.subscribe(display => setTimeout(() => this.timerDisplay = display))
     );
   }
 
@@ -71,26 +66,122 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
     this.subs.forEach(s => s.unsubscribe());
   }
 
-  // ─── Команди таймера ──────────────────────────────────────────────────
-  // Кожна команда йде на бекенд.
-  // Бекенд зберігає новий стан у БД та розсилає TimerUpdated через SignalR.
-  // WorkspaceLayout отримує подію і викликає timerService.syncFromServer() —
-  // це оновлює стан одночасно для всіх відкритих вкладок і клієнтів.
+  // ─── ЗАВАНТАЖЕННЯ ДАНИХ ──────────────────────────────────────────────────
+
+  private loadHackathonDetail(): void {
+    this.hackathonService.getHackathonDetails(this.hackathonId!).subscribe({
+      next: (detail) => this.hackathonDetail = detail,
+      error: (err) => console.error('Failed to load hackathon info', err)
+    });
+  }
+
+  private loadDashboardData(): void {
+    if (!this.hackathonId) return;
+
+    // 1. Статистика команд та учасників на локації
+    this.teamService.getPeopleAndTeams(this.hackathonId).subscribe(res => {
+      const totalTeams = res.teams.length;
+      const approved = res.teams.filter(t => t.status === 'approved').length;
+      this.approvedTeams = { current: approved, total: totalTeams };
+
+      let totalParticipants = 0;
+      let checkedIn = 0;
+      res.teams.forEach(t => {
+        totalParticipants += t.membersCount;
+        checkedIn += t.checkedInCount;
+      });
+      this.onLocation = { current: checkedIn, total: totalParticipants };
+    });
+
+    // 2. Треки
+    this.trackScheduleService.getTracks(this.hackathonId).subscribe(tracks => {
+      this.tracks = tracks;
+    });
+
+    // 3. Розклад (форматуємо для UI)
+    this.trackScheduleService.getSchedule(this.hackathonId).subscribe(events => {
+      this.schedule = this.formatScheduleForUI(events);
+    });
+
+    // 4. Запити про допомогу (тільки не вирішені)
+    this.helpDeskService.fetchRequests(this.hackathonId).subscribe(requests => {
+      this.helpRequests = requests.filter(r => !r.isResolved).slice(0, 5); // Беремо 5 останніх активних
+    });
+
+    // 5. Організатори
+    this.hackathonService.getCrewMembers(this.hackathonId).subscribe(crew => {
+      this.organizersTotal = crew.length;
+    });
+  }
+
+  // ─── SIGNALR СИНХРОНІЗАЦІЯ ───────────────────────────────────────────────
+
+  private setupSignalR(): void {
+    const reload = () => this.loadDashboardData();
+
+    // Підписуємось на події, які впливають на дані дашборда
+    this.subs.push(
+      this.signalR.teamStatusUpdated$.subscribe(reload),
+      this.signalR.participantCheckInUpdated$.subscribe(reload),
+      this.signalR.tracksUpdated$.subscribe(reload),
+      this.signalR.scheduleUpdated$.subscribe(reload),
+      this.signalR.newHelpRequest$.subscribe(reload),
+      this.signalR.helpRequestResolved$.subscribe(reload),
+      this.signalR.hubTeamsListUpdated$.subscribe(reload)
+    );
+  }
+
+  // ─── ДОПОМІЖНІ МЕТОДИ ФОРМАТУВАННЯ ─────────────────────────────────────
+
+  private formatScheduleForUI(events: ScheduleEventDto[]): any[] {
+    const now = new Date().getTime();
+    return events.map(e => {
+      const startString = e.startTime.endsWith('Z') ? e.startTime : `${e.startTime}Z`;
+      const endString = e.endTime.endsWith('Z') ? e.endTime : `${e.endTime}Z`;
+      const start = new Date(startString);
+      const end = new Date(endString);
+
+      let status = '';
+      if (now >= start.getTime() && now <= end.getTime()) {
+        status = 'NOW';
+      } else if (start.getTime() > now) {
+        status = 'UP NEXT';
+      } else {
+        status = 'PAST';
+      }
+
+      const timeStr = `${start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${end.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+
+      return {
+        status,
+        title: e.title,
+        time: timeStr,
+        rawStart: start.getTime()
+      };
+    }).filter(e => e.status !== 'PAST') // Показуємо тільки поточні та майбутні
+      .sort((a, b) => a.rawStart - b.rawStart)
+      .slice(0, 3); // Показуємо найближчі 3 події
+  }
+
+  getTimeAgo(dateString: string): string {
+    const dateStr = dateString.endsWith('Z') ? dateString : `${dateString}Z`;
+    const seconds = Math.floor((new Date().getTime() - new Date(dateStr).getTime()) / 1000);
+
+    let interval = seconds / 3600;
+    if (interval > 1) return Math.floor(interval) + "h ago";
+    interval = seconds / 60;
+    if (interval > 1) return Math.floor(interval) + "m ago";
+    return "just now";
+  }
+
+  // ─── КОМАНДИ ТАЙМЕРА (Залишаються без змін) ────────────────────────────
 
   startTimer(): void {
     if (!this.hackathonId || this.isActionPending) return;
     this.isActionPending = true;
     this.timerService.sendStart(this.hackathonId).subscribe({
-      next: (payload) => {
-        // Відповідь від HTTP теж синхронізує локальний стан організатора одразу,
-        // без очікування SignalR-події (SignalR синхронізує інших)
-        this.timerService.syncFromServer(payload);
-        this.isActionPending = false;
-      },
-      error: (err) => {
-        console.error('Failed to start timer', err);
-        this.isActionPending = false;
-      }
+      next: (payload) => { this.timerService.syncFromServer(payload); this.isActionPending = false; },
+      error: (err) => { console.error(err); this.isActionPending = false; }
     });
   }
 
@@ -98,14 +189,8 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
     if (!this.hackathonId || this.isActionPending) return;
     this.isActionPending = true;
     this.timerService.sendPause(this.hackathonId).subscribe({
-      next: (payload) => {
-        this.timerService.syncFromServer(payload);
-        this.isActionPending = false;
-      },
-      error: (err) => {
-        console.error('Failed to pause timer', err);
-        this.isActionPending = false;
-      }
+      next: (payload) => { this.timerService.syncFromServer(payload); this.isActionPending = false; },
+      error: (err) => { console.error(err); this.isActionPending = false; }
     });
   }
 
@@ -113,14 +198,8 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
     if (!this.hackathonId || this.isActionPending) return;
     this.isActionPending = true;
     this.timerService.sendStop(this.hackathonId).subscribe({
-      next: (payload) => {
-        this.timerService.syncFromServer(payload);
-        this.isActionPending = false;
-      },
-      error: (err) => {
-        console.error('Failed to stop timer', err);
-        this.isActionPending = false;
-      }
+      next: (payload) => { this.timerService.syncFromServer(payload); this.isActionPending = false; },
+      error: (err) => { console.error(err); this.isActionPending = false; }
     });
   }
 
@@ -128,14 +207,8 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
     if (!this.hackathonId || this.isActionPending) return;
     this.isActionPending = true;
     this.timerService.sendAddTime(this.hackathonId, minutes).subscribe({
-      next: (payload) => {
-        this.timerService.syncFromServer(payload);
-        this.isActionPending = false;
-      },
-      error: (err) => {
-        console.error('Failed to add time', err);
-        this.isActionPending = false;
-      }
+      next: (payload) => { this.timerService.syncFromServer(payload); this.isActionPending = false; },
+      error: (err) => { console.error(err); this.isActionPending = false; }
     });
   }
 }
