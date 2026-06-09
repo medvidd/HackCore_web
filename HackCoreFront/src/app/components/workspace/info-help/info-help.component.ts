@@ -40,7 +40,7 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
-    private infoHelpService: InfoHelpService,
+    public infoHelpService: InfoHelpService,
     private scheduleService: TracksScheduleService,
     private hackathonService: HackathonService,
     private signalR: SignalrService,
@@ -92,6 +92,18 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
       this.route.queryParams.subscribe(params => {
         if (params['tab']) {
           this.activeTab = params['tab'] as 'schedule' | 'announcements' | 'mentor';
+        }
+      })
+    );
+
+    this.subs.push(
+      this.route.queryParams.subscribe(params => {
+        if (params['tab']) {
+          this.activeTab = params['tab'] as 'schedule' | 'announcements' | 'mentor';
+        }
+        // 💡 ДОДАНО: Скидаємо лічильник, якщо зайшли на вкладку Announcements
+        if (this.activeTab === 'announcements' && this.hackathonId) {
+          this.infoHelpService.markAllAsRead(this.hackathonId);
         }
       })
     );
@@ -185,5 +197,13 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subs.forEach(s => s.unsubscribe());
+  }
+
+  // 💡 ДОДАНО: Метод для безпечного перемикання вкладок і скидання дзвіночка
+  switchTab(tab: 'schedule' | 'announcements' | 'mentor') {
+    this.activeTab = tab;
+    if (tab === 'announcements' && this.hackathonId) {
+      this.infoHelpService.markAllAsRead(this.hackathonId);
+    }
   }
 }

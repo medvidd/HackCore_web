@@ -104,9 +104,14 @@ export class OrganizerDashboardComponent implements OnInit, OnDestroy {
     });
 
     // 4. Запити про допомогу (тільки не вирішені)
-    this.helpDeskService.fetchRequests(this.hackathonId).subscribe(requests => {
-      this.helpRequests = requests.filter(r => !r.isResolved).slice(0, 5); // Беремо 5 останніх активних
-    });
+    // 4. Запити про допомогу (Підписуємося на реактивний кеш сервісу!)
+    this.helpDeskService.fetchRequests(this.hackathonId).subscribe(); // Тільки тригеримо завантаження з бекенду
+    this.subs.push(
+      this.helpDeskService.requests$.subscribe(requests => {
+        // Миттєво оновлюється на Дашборді, якщо тікет вирішено у вкладці Help Desk
+        this.helpRequests = requests.filter(r => !r.isResolved).slice(0, 5);
+      })
+    );
 
     // 5. Організатори
     this.hackathonService.getCrewMembers(this.hackathonId).subscribe(crew => {

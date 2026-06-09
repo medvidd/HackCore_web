@@ -116,6 +116,9 @@ export class JudgingComponent implements OnInit, OnDestroy {
 
         if (this.isAdmin || this.isManager) {
           this.loadJudges();
+        } else {
+          // Якщо це учасник - одразу перемикаємо на лідерборд (бо інше йому недоступне)
+          this.switchTab('leaderboard');
         }
       }
     });

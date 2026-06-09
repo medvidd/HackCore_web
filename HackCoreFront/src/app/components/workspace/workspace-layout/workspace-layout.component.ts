@@ -9,6 +9,7 @@ import { SignalrService } from '../../../services/signalr.service';
 import { AuthService } from '../../../services/auth.service';
 import { HelpDeskService } from '../../../services/help-desk.service';
 import { ParticipantDashboardService } from '../../../services/participant-dashboard.service';
+import { InfoHelpService } from '../../../services/info-help.service';
 
 @Component({
   selector: 'app-workspace-layout',
@@ -44,6 +45,7 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private helpDeskService: HelpDeskService,
     private dashboardService: ParticipantDashboardService,
+    private infoHelpService: InfoHelpService,
   ) {}
 
   ngOnInit(): void {
@@ -153,6 +155,19 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         }
       })
     );
+
+    this.subs.push(
+      this.helpDeskService.unresolvedCount$.subscribe(count => {
+        if (this.userRole === 'organizer') {
+          setTimeout(() => { this.notificationCount = count; });
+        }
+      }),
+      this.infoHelpService.unreadCount$.subscribe(count => {
+        if (this.userRole === 'participant') {
+          setTimeout(() => { this.notificationCount = count; });
+        }
+      })
+    );
   }
 
   // Завантажує метадані хакатону (назва, тема, роль)
@@ -172,6 +187,7 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
           this.helpDeskService.fetchRequests(this.hackathonId).subscribe();
         } else if (this.userRole === 'participant' && this.hackathonId) {
           this.dashboardService.getDashboardState(this.hackathonId).subscribe();
+          this.infoHelpService.fetchFeed(this.hackathonId).subscribe(); // <-- ДОДАНО: Стягуємо стрічку при старті
         }
         },
       error: (err) => {

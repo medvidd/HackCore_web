@@ -64,11 +64,6 @@
         </div>
 
         <div class="header-actions">
-          <button class="btn btn-notify" *ngIf="team.status === 'approved'" (click)="notifyTeam(team, $event)">
-            <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2.66663 4H13.3333C14.0697 4 14.6666 4.59695 14.6666 5.33333V10.6667C14.6666 11.403 14.0697 12 13.3333 12H2.66663C1.93025 12 1.33329 11.403 1.33329 10.6667V5.33333C1.33329 4.59695 1.93025 4 2.66663 4Z" stroke="white" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.6666 4L7.99996 8.66667L1.33329 4" stroke="white" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Notify
-          </button>
-
           <svg class="chevron" [class.rotated]="expandedTeams.has(team.id)" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M5 7.5L10 12.5L15 7.5" stroke="#8B92A5" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>

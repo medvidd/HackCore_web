@@ -231,11 +231,6 @@ export class PeopleTeamsComponent implements OnInit, OnDestroy {
     );
   }
 
-  notifyTeam(team: TeamSummaryDto, event: Event) {
-    event.stopPropagation();
-    alert(`Feature coming soon: Notify team ${team.name}`);
-  }
-
   // --- Одинаки ---
 
   toggleContact(wolf: LoneWolfDto) {
