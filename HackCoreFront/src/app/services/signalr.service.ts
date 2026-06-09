@@ -57,6 +57,8 @@ export class SignalrService {
   public hubYouWereKicked$ = new Subject<void>();
   public hubTeamMemberLeft$ = new Subject<string>(); // передаємо memberId
 
+  public dashboardStateChanged$ = new Subject<void>();
+
   // Зберігаємо поточний hackathonId, щоб при перепідключенні знову зайти в групу
   private currentHackathonId: string | null = null;
 
@@ -218,6 +220,10 @@ export class SignalrService {
 
     this.hubConnection.on('HubTeamMemberLeft', (memberId: string) => {
       this.hubTeamMemberLeft$.next(memberId);
+    });
+
+    this.hubConnection.on('DashboardStateChanged', () => {
+      this.dashboardStateChanged$.next();
     });
   }
 
