@@ -348,3 +348,20 @@ $text-secondary: #8B92A5;
     display: flex;
   }
 }
+
+.disabled-item {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+
+  &:hover {
+    background: transparent !important;
+    color: inherit !important;
+  }
+}
+
+.lock-icon {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  opacity: 0.7;
+}

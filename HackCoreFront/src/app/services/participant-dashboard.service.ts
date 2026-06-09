@@ -1,11 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, BehaviorSubject } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 // ==========================================
-// Інтерфейси (відповідають DTO з бекенду)
+// Інтерфейси
 // ==========================================
-
 export interface DashboardTeamProgressDto {
   todo: number;
   inProgress: number;
@@ -33,20 +33,14 @@ export interface DashboardNextEventDto {
 export interface ParticipantDashboardDto {
   currentStage: number; // 1 | 2 | 3 | 4
   hackathonName: string;
-
-  // Стадія 2 & 3
   trackName?: string | null;
   qualificationGuidelines?: string | null;
   qualificationDeadline?: string | null;
   qualificationSubmitted: boolean;
   qualificationLink?: string | null;
-
-  // Стадія 3
   teamStatus?: 'pending' | 'approved' | 'rejected' | string;
   isCheckedIn: boolean;
   isTimerRunning: boolean;
-
-  // Стадія 4
   timerEndTime?: string | null;
   teamProgress?: DashboardTeamProgressDto;
   priorityTasks: DashboardTaskDto[];
@@ -57,25 +51,27 @@ export interface ParticipantDashboardDto {
 // ==========================================
 // Сервіс
 // ==========================================
-
 @Injectable({
   providedIn: 'root'
 })
 export class ParticipantDashboardService {
   private apiUrl = 'http://localhost:5214/api/hackathons';
 
+  // 💡 ДОДАНО: Стейт для бокового меню (щоб знати, чи блокувати Workspace)
+  private currentStageSubject = new BehaviorSubject<number>(1);
+  currentStage$ = this.currentStageSubject.asObservable();
+
   constructor(private http: HttpClient) {}
 
-  /**
-   * Отримати поточний стан Дашборду (визначає стадію та повертає дані)
-   */
   getDashboardState(hackathonId: string): Observable<ParticipantDashboardDto> {
-    return this.http.get<ParticipantDashboardDto>(`${this.apiUrl}/${hackathonId}/dashboard`);
+    return this.http.get<ParticipantDashboardDto>(`${this.apiUrl}/${hackathonId}/dashboard`).pipe(
+      tap(state => {
+        // 💡 Оновлюємо стан, щоб Лейаут миттєво відреагував
+        this.currentStageSubject.next(state.currentStage);
+      })
+    );
   }
 
-  /**
-   * Відправити посилання на кваліфікаційне завдання (Стадія 2)
-   */
   submitQualification(hackathonId: string, qualificationLink: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/dashboard/qualification`, { qualificationLink });
   }

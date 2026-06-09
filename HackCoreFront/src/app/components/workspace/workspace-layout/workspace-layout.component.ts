@@ -8,6 +8,7 @@ import { TimerStateService, TimerStatus } from '../../../services/timer-state.se
 import { SignalrService } from '../../../services/signalr.service';
 import { AuthService } from '../../../services/auth.service';
 import { HelpDeskService } from '../../../services/help-desk.service';
+import { ParticipantDashboardService } from '../../../services/participant-dashboard.service';
 
 @Component({
   selector: 'app-workspace-layout',
@@ -27,6 +28,9 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
   timerValue: string = '00:00:00';
   notificationCount: number = 3;
 
+  currentStage: number = 1;
+  areResultsPublished: boolean = false;
+
   private currentUserId: string | null = null;
   private subs: Subscription[] = [];
 
@@ -38,7 +42,8 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
     public timerService: TimerStateService,
     private signalRService: SignalrService,
     private authService: AuthService,
-    private helpDeskService: HelpDeskService
+    private helpDeskService: HelpDeskService,
+    private dashboardService: ParticipantDashboardService,
   ) {}
 
   ngOnInit(): void {
@@ -133,6 +138,21 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         setTimeout(() => { this.notificationCount = count; });
       })
     );
+
+    this.subs.push(
+      this.dashboardService.currentStage$.subscribe(stage => {
+        setTimeout(() => { this.currentStage = stage; });
+      })
+    );
+
+    // 💡 ДОДАНО: Якщо прилетів SignalR сигнал про зміну стану дашборда - "тихо" оновлюємо його
+    this.subs.push(
+      this.signalRService.dashboardStateChanged$.subscribe(() => {
+        if (this.userRole === 'participant' && this.hackathonId) {
+          this.dashboardService.getDashboardState(this.hackathonId).subscribe();
+        }
+      })
+    );
   }
 
   // Завантажує метадані хакатону (назва, тема, роль)
@@ -141,6 +161,7 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
       next: (detail: HackathonDetail) => {
         this.hackathonName = detail.name;
         this.themeColor = detail.themeColorHex || '#00FF66';
+        this.areResultsPublished = detail.areResultsPublished; // <-- ДОДАНО: для вкладки Judging
 
         const textOnTheme = this.getContrastColor(this.themeColor);
         document.documentElement.style.setProperty('--text-on-theme', textOnTheme);
@@ -149,6 +170,8 @@ export class WorkspaceLayoutComponent implements OnInit, OnDestroy {
         if (this.userRole === 'organizer' && this.hackathonId) {
           this.signalRService.joinOrganizerGroup(this.hackathonId);
           this.helpDeskService.fetchRequests(this.hackathonId).subscribe();
+        } else if (this.userRole === 'participant' && this.hackathonId) {
+          this.dashboardService.getDashboardState(this.hackathonId).subscribe();
         }
         },
       error: (err) => {
