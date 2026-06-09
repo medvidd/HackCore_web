@@ -1,0 +1,359 @@
+// Підтягуємо глобальні шрифти зі стилів проєкту
+$font-orbitron: var(--font-orbitron);
+$font-mono: var(--font-space-mono);
+
+// Змінні кольорів
+$bg-main: #0D0D12;
+$bg-card: #1A1A24;
+$text-primary: #FFFFFF;
+$text-secondary: #8B92A5;
+$color-green: #00FF66;
+$color-red: #FF3366;
+$color-yellow: #FFD700;
+$color-cyan: #00E5FF;
+$border-light: rgba(139, 146, 165, 0.2);
+
+.participant-dashboard-root {
+  width: 100%;
+  padding-bottom: 40px;
+  * { box-sizing: border-box; }
+}
+
+// Утиліти для фіксованих розмірів іконок
+svg {
+  &.w-4 { width: 16px !important; height: 16px !important; }
+  &.w-5 { width: 20px !important; height: 20px !important; }
+  &.w-6 { width: 24px !important; height: 24px !important; }
+  &.w-8 { width: 32px !important; height: 32px !important; }
+  flex-shrink: 0;
+}
+.flex-shrink { flex-shrink: 0; }
+
+// Кольори та текст
+.text-white { color: $text-primary; }
+.text-gray { color: $text-secondary; }
+.text-green { color: $color-green; }
+.text-red { color: $color-red; }
+.text-yellow { color: $color-yellow; }
+.text-cyan { color: $color-cyan; }
+
+.font-bold { font-weight: 700; }
+.font-mono { font-family: $font-mono; }
+.line-through { text-decoration: line-through; opacity: 0.7; }
+.uppercase { text-transform: uppercase; }
+
+.title-h2 { font-family: $font-orbitron; font-size: 24px; font-weight: 700; line-height: 1.2; margin: 0; }
+.title-h3 { font-family: $font-orbitron; font-size: 20px; font-weight: 700; margin: 0; }
+// ВИПРАВЛЕНО: Тепер використовує Space Mono замість Inter
+.description { font-family: $font-mono; color: $text-secondary; line-height: 1.5; margin: 0; }
+
+// Flex утиліти
+.flex-row { display: flex; flex-direction: row; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+
+// Відступи
+.mx-auto { margin-left: auto; margin-right: auto; }
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-5 { margin-bottom: 24px; }
+.mb-6 { margin-bottom: 32px; }
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.m-0 { margin: 0; }
+
+.w-full { width: 100%; }
+.flex-1 { flex: 1; }
+.text-center { text-align: center; }
+
+// Dev Switcher
+.dev-mode-bar {
+  background: $bg-card; border-bottom: 1px solid $border-light; padding: 16px; margin-bottom: 24px;
+  .dev-container { max-width: 1280px; margin: 0 auto; }
+  .dev-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .dev-label { font-family: $font-mono; font-size: 12px; color: $text-secondary; text-transform: uppercase; letter-spacing: 1px; }
+  .divider { color: $text-secondary; }
+  .btn-group { display: flex; gap: 8px; }
+
+  button {
+    padding: 6px 12px; border-radius: 4px; border: 1px solid $border-light;
+    background: $bg-main; color: $text-secondary; font-family: $font-mono; font-size: 14px; cursor: pointer; transition: all 0.2s;
+    &:hover { border-color: $text-primary; color: $text-primary; }
+    &.active {
+      font-weight: 700;
+      &.btn-stage { background: $color-green; color: $bg-main; border-color: $color-green; }
+      &.btn-status.approved { background: $color-green; color: $bg-main; border-color: $color-green; }
+      &.btn-status.rejected { background: $color-red; color: $text-primary; border-color: $color-red; }
+      &.btn-status.pending { background: $color-yellow; color: $bg-main; border-color: $color-yellow; }
+    }
+  }
+
+  .dev-checkbox {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; color: $text-secondary; font-family: $font-mono; font-size: 12px;
+    input { cursor: pointer; width: 16px; height: 16px; accent-color: $color-green; margin: 0; }
+  }
+}
+
+// Stage Containers Layout
+.stage-container {
+  display: flex; flex-direction: column; width: 100%; padding: 0 32px;
+  @media (max-width: 768px) { padding: 0 16px; }
+
+  &.align-top { justify-content: flex-start; }
+  &.lone-wolf {
+    align-items: center; justify-content: center;
+    min-height: calc(100vh - 200px);
+    padding: 32px;
+  }
+}
+
+// Ширина блоків
+.max-w-4xl { max-width: 896px; width: 100%; }
+.max-w-5xl { max-width: 1024px; width: 100%; }
+.max-w-7xl { max-width: 1280px; width: 100%; }
+
+/* =========================================================
+   STAGE 1 (LONE WOLF)
+   ========================================================= */
+.lone-wolf-card {
+  width: 100%;
+  max-width: 672px;
+  background: $bg-card;
+  border-radius: 12px;
+  border: 1px solid $border-light;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+
+  .icon-wrapper {
+    display: flex; flex-direction: column; align-items: center; width: 100%;
+  }
+
+  .icon-bubble {
+    width: 96px; height: 96px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, $color-green, #00CC52);
+    svg { width: 48px !important; height: 48px !important; color: $bg-main; }
+  }
+
+  .title-wrapper {
+    padding-top: 24px; display: flex; flex-direction: column; align-items: center; width: 100%;
+    h2 {
+      text-align: center; color: $text-primary; font-family: $font-orbitron;
+      font-size: 30px; font-weight: 700; line-height: 36px; margin: 0; word-wrap: break-word;
+    }
+  }
+
+  .desc-wrapper {
+    padding-top: 16px; display: flex; flex-direction: column; align-items: center; width: 100%;
+    p {
+      max-width: 575px; text-align: center; color: $text-secondary; font-family: $font-mono;
+      font-size: 18px; font-weight: 400; line-height: 29.25px; margin: 0; word-wrap: break-word;
+    }
+  }
+
+  .btn-wrapper {
+    padding-top: 32px; display: flex; flex-direction: column; align-items: center; width: 100%;
+  }
+
+  .btn-primary-large {
+    display: inline-flex; justify-content: center; align-items: center; gap: 12px;
+    height: 60px; padding: 16px 32px; background: $color-green; border-radius: 8px;
+    color: $bg-main; font-family: $font-mono; font-size: 18px; font-weight: 700;
+    line-height: 28px; text-decoration: none; border: none; cursor: pointer; transition: 0.3s;
+    svg { color: $bg-main; }
+    &:hover { box-shadow: 0 0 25px rgba(0,255,102,0.4); }
+  }
+
+  .footer-wrapper {
+    padding-top: 32px; display: flex; flex-direction: column; align-items: flex-start; width: 100%;
+    .footer-inner {
+      padding-top: 32px; border-top: 1px solid $border-light; display: flex; flex-direction: column; align-items: center; width: 100%;
+      // ВИПРАВЛЕНО: Тепер використовує Space Mono замість Inter
+      p {
+        max-width: 575px; text-align: center; color: $text-secondary; font-family: $font-mono;
+        font-size: 14px; font-weight: 400; line-height: 20px; margin: 0; word-wrap: break-word;
+      }
+    }
+  }
+}
+
+// Карточки
+.card {
+  background: $bg-card; border: 1px solid $border-light; border-radius: 12px; padding: 32px;
+  &.border-green { border-color: color-mix(in srgb, $color-green 30%, transparent); }
+  &.border-yellow { border-color: color-mix(in srgb, $color-yellow 30%, transparent); }
+}
+
+// Кнопки загальні
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 12px; padding: 16px 32px; background: $color-green;
+  color: $bg-main; border-radius: 8px; font-family: $font-mono; font-weight: 700; font-size: 16px;
+  cursor: pointer; text-decoration: none; border: none; transition: 0.3s;
+  &:hover:not(:disabled) { box-shadow: 0 0 25px rgba(0,255,102,0.4); }
+  &:disabled { background: $bg-main; color: $text-secondary; border: 1px solid $border-light; cursor: not-allowed; }
+}
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 12px; padding: 16px 32px; background: $bg-main; border: 1px solid $border-light;
+  color: $text-primary; border-radius: 8px; font-family: $font-mono; font-size: 16px; cursor: pointer; transition: 0.3s;
+  svg { color: $text-secondary; }
+  &:hover { border-color: $color-green; svg { color: $color-green; } }
+}
+
+// Stage 2: Qualification
+.header-row {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  @media (max-width: 640px) { flex-direction: column; align-items: flex-start; gap: 16px; }
+}
+
+.deadline-box {
+  text-align: right;
+  @media (max-width: 640px) { text-align: left; }
+  .label { font-family: $font-mono; font-size: 12px; color: $text-secondary; text-transform: uppercase; margin-bottom: 4px; }
+  .time { font-family: $font-orbitron; font-weight: 700; font-size: 24px; display: flex; align-items: center; gap: 8px; }
+}
+
+.markdown-content {
+  // ВИПРАВЛЕНО: Тепер використовує Space Mono замість Inter
+  font-family: $font-mono; color: $text-primary; line-height: 1.6;
+  ::ng-deep {
+    .md-h1 { font-family: $font-orbitron; font-weight: 700; font-size: 32px; margin-bottom: 16px; margin-top: 0; }
+    .md-h2 { font-family: $font-orbitron; font-weight: 700; font-size: 24px; margin-top: 32px; margin-bottom: 12px; }
+    .md-li { margin-left: 24px; margin-bottom: 8px; color: $text-secondary; display: list-item; list-style-type: disc; }
+  }
+}
+
+.input-field {
+  width: 100%; padding: 12px 16px; background: $bg-main; border: 1px solid $border-light; border-radius: 8px;
+  color: $text-primary; font-family: $font-mono; font-size: 16px; outline: none; transition: 0.2s;
+  &:focus { border-color: $color-green; }
+}
+
+.success-box {
+  background: $bg-main; border: 1px solid color-mix(in srgb, $color-green 30%, transparent); border-radius: 8px; padding: 24px;
+  .link-box {
+    background: $bg-card; border: 1px solid $border-light; border-radius: 6px; padding: 12px;
+    .link-green { color: $color-green; text-decoration: none; word-break: break-all; font-family: $font-mono; &:hover { color: $text-primary; } }
+  }
+}
+
+// Stage 3: Status Banners
+.status-banner {
+  border-radius: 12px; padding: 32px; display: flex; align-items: flex-start; gap: 16px;
+  .icon-circle {
+    width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    svg { width: 32px !important; height: 32px !important; }
+  }
+
+  &.banner-green { background: linear-gradient(to right, rgba(0,255,102,0.1), rgba(0,255,102,0.05)); border: 1px solid rgba(0,255,102,0.3); .icon-circle { background: $color-green; svg { color: $bg-main; } } }
+  &.banner-red { background: linear-gradient(to right, rgba(255,51,102,0.1), rgba(255,51,102,0.05)); border: 1px solid rgba(255,51,102,0.3); .icon-circle { background: $color-red; svg { color: $text-primary; } } }
+  &.banner-yellow { background: linear-gradient(to right, rgba(255,215,0,0.1), rgba(255,215,0,0.05)); border: 1px solid rgba(255,215,0,0.3); .icon-circle { background: $color-yellow; svg { color: $bg-main; } } }
+
+  .feedback-box, .loading-box { background: $bg-main; border: 1px solid $border-light; border-radius: 8px; padding: 16px; }
+  .dot-pulse { width: 12px; height: 12px; border-radius: 50%; display: inline-block; animation: pulse 1.5s infinite; &.bg-yellow { background: $color-yellow; } }
+
+  @media (max-width: 640px) { flex-direction: column; align-items: center; text-align: center; .feedback-box, .loading-box { text-align: left; } }
+}
+
+@keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+
+// Checklist Items
+.checklist-items {
+  display: flex; flex-direction: column; gap: 20px;
+
+  .check-item {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 4px 16px;
+    align-items: center;
+
+    .icon {
+      grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; height: 24px;
+      svg { width: 24px !important; height: 24px !important; }
+    }
+
+    .text-title {
+      grid-column: 2; grid-row: 1; font-family: $font-orbitron; font-size: 16px; font-weight: 700; margin: 0; line-height: 24px;
+    }
+
+    .text-desc {
+      // ВИПРАВЛЕНО: Тепер використовує Space Mono замість Inter
+      grid-column: 2; grid-row: 2; font-family: $font-mono; color: $text-secondary; font-size: 14px; margin: 0; line-height: 1.4;
+    }
+  }
+}
+.info-card { background: $bg-card; border: 1px solid $border-light; border-radius: 12px; padding: 20px; }
+
+// Stage 4: Active Dashboard
+.timer-widget {
+  background: linear-gradient(135deg, $bg-card, $bg-main); border: 1px solid rgba(0,255,102,0.3); border-radius: 16px; padding: 40px; position: relative; overflow: hidden;
+  .bg-pattern {
+    position: absolute; inset: 0; opacity: 0.05;
+    background-image: linear-gradient(rgba(0, 255, 102, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 102, 0.3) 1px, transparent 1px); background-size: 50px 50px;
+  }
+  .time-huge { font-family: $font-orbitron; font-size: 72px; font-weight: 700; line-height: 1; @media (max-width: 768px) { font-size: 48px; } }
+}
+
+.grid-layout {
+  display: grid; grid-template-columns: 2fr 1fr; gap: 24px;
+  @media (max-width: 1024px) { grid-template-columns: 1fr; }
+}
+
+.progress-bar-wrapper {
+  .bar-bg { height: 16px; background: $bg-main; border-radius: 8px; overflow: hidden; width: 100%; }
+  .bar-fill { height: 100%; background: linear-gradient(to right, $color-green, #00CC52); transition: width 0.5s ease; }
+}
+
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  @media (max-width: 640px) { grid-template-columns: repeat(2, 1fr); }
+  .stat-box {
+    background: $bg-main; border: 1px solid $border-light; border-radius: 8px; padding: 16px;
+    &.border-cyan { border-color: rgba(0, 229, 255, 0.3); }
+    &.border-green { border-color: rgba(0, 255, 102, 0.3); }
+    .value { font-family: $font-orbitron; font-weight: 700; font-size: 32px; line-height: 1.2; }
+  }
+}
+
+.deliverables-list {
+  display: flex; flex-direction: column; gap: 12px;
+  .deliv-item {
+    display: flex; align-items: center; gap: 16px; background: $bg-main; border: 1px solid $border-light; border-radius: 8px; padding: 16px;
+    .checkbox-ui {
+      width: 24px; height: 24px; border-radius: 4px; border: 2px solid $border-light; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      &.active { background: $color-green; border-color: $color-green; }
+    }
+  }
+}
+
+.badge {
+  padding: 2px 8px; border-radius: 4px; font-family: $font-mono; font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  &.badge-red { background: rgba(255,51,102,0.2); color: $color-red; }
+  &.badge-yellow { background: $color-yellow; color: $bg-main; }
+}
+
+.tip-box { background: rgba(0,255,102,0.05); border: 1px solid rgba(0,255,102,0.2); border-radius: 8px; padding: 16px; }
+
+.icon-circle {
+  width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  &.bg-yellow-light { background: rgba(255,215,0,0.2); }
+}
+
+.btn-stack {
+  display: flex; flex-direction: column; gap: 12px;
+  button { justify-content: flex-start; }
+}
+
+.schedule-box {
+  background: $bg-main; border: 1px solid $border-light; border-radius: 8px; padding: 16px;
+}
