@@ -97,6 +97,7 @@ namespace HackCoreBack.DTOs
         public DateTime Timestamp { get; set; }
         public string Type { get; set; } = null!;
         public bool IsResolved { get; set; } // Для HelpRequest
-        public bool IsImportant { get; set; } // Для підсвітки
+        public bool IsImportant { get; set; }
+        public string? Tag { get; set; } 
     }
 }

@@ -10,6 +10,7 @@ export interface ParticipantNotificationDto {
   type: string;      // 'Announcement' | 'HelpRequest'
   isResolved: boolean;
   isImportant: boolean;
+  tag?: string | null; // <--- ДОДАНО: Це вирішує вашу помилку компіляції
 }
 
 @Injectable({
@@ -21,7 +22,6 @@ export class InfoHelpService {
   private feedSubject = new BehaviorSubject<ParticipantNotificationDto[]>([]);
   public feed$ = this.feedSubject.asObservable();
 
-  // 💡 ДОДАНО: Стейт для лічильника дзвіночка
   private unreadCountSubject = new BehaviorSubject<number>(0);
   public unreadCount$ = this.unreadCountSubject.asObservable();
 
@@ -32,19 +32,16 @@ export class InfoHelpService {
     this.setupSignalRSubscriptions();
   }
 
-  // 💡 ДОДАНО: Читаємо з пам'яті браузера, коли юзер останній раз заходив
   private getLastReadTime(hackathonId: string): number {
     const stored = localStorage.getItem(`HackCore_LastRead_${hackathonId}`);
     return stored ? parseInt(stored, 10) : 0;
   }
 
-  // 💡 ДОДАНО: Скидаємо лічильник і запам'ятовуємо час
   public markAllAsRead(hackathonId: string): void {
     localStorage.setItem(`HackCore_LastRead_${hackathonId}`, Date.now().toString());
     this.unreadCountSubject.next(0);
   }
 
-  // 💡 ДОДАНО: Рахуємо скільки повідомлень прийшло ПІСЛЯ останнього візиту
   private recalculateUnreadCount(hackathonId: string, feed: ParticipantNotificationDto[]): void {
     const lastRead = this.getLastReadTime(hackathonId);
     // Рахуємо нові Анонси або вирішені запити
@@ -59,7 +56,7 @@ export class InfoHelpService {
     return this.http.get<ParticipantNotificationDto[]>(`${this.apiUrl}/${hackathonId}/info-help/feed`).pipe(
       tap(feed => {
         this.feedSubject.next(feed);
-        this.recalculateUnreadCount(hackathonId, feed); // <-- Рахуємо при завантаженні
+        this.recalculateUnreadCount(hackathonId, feed);
       })
     );
   }
@@ -70,14 +67,17 @@ export class InfoHelpService {
     return this.http.post<ParticipantNotificationDto>(`${this.apiUrl}/${hackathonId}/info-help/help-requests`, payload).pipe(
       tap((newRequest) => {
         const currentFeed = this.feedSubject.value;
-        this.feedSubject.next([newRequest, ...currentFeed]);
+        // Перевіряємо, чи немає вже такого запиту (захист від дублювання з SignalR)
+        if (!currentFeed.some(x => x.id === newRequest.id)) {
+          this.feedSubject.next([newRequest, ...currentFeed]);
+        }
       })
     );
   }
 
   // 3. Динамічне оновлення через SignalR
   private setupSignalRSubscriptions(): void {
-    // Коли приходить анонс
+    // Коли приходить анонс або ВІДПОВІДЬ
     this.signalR.newAnnouncement$.subscribe(announcement => {
       const newNotification: ParticipantNotificationDto = {
         id: announcement.id,
@@ -85,13 +85,23 @@ export class InfoHelpService {
         timestamp: announcement.createdAt,
         type: 'Announcement',
         isResolved: false,
-        isImportant: announcement.targetTeamId != null
+        isImportant: announcement.targetTeamId != null,
+        tag: announcement.tag // <--- Передаємо тег з SignalR до UI
       };
-      const currentFeed = this.feedSubject.value;
-      this.feedSubject.next([newNotification, ...currentFeed]);
 
-      // 💡 Збільшуємо лічильник для дзвіночка
-      this.unreadCountSubject.next(this.unreadCountSubject.value + 1);
+      const currentFeed = this.feedSubject.value;
+      if (!currentFeed.some(x => x.id === newNotification.id)) {
+        this.feedSubject.next([newNotification, ...currentFeed]);
+        this.unreadCountSubject.next(this.unreadCountSubject.value + 1);
+      }
+    });
+
+    // Коли ХТОСЬ ІЗ КОМАНДИ створив запит (динамічно з'являється у всіх в команді)
+    this.signalR.teamHelpRequestCreated$.subscribe(req => {
+      const currentFeed = this.feedSubject.value;
+      if (!currentFeed.some(x => x.id === req.id)) {
+        this.feedSubject.next([req, ...currentFeed]);
+      }
     });
 
     // Коли ментор вирішує ваш запит
@@ -101,8 +111,6 @@ export class InfoHelpService {
         item.id === requestId ? { ...item, isResolved: true } : item
       );
       this.feedSubject.next(updatedFeed);
-
-      // 💡 Збільшуємо лічильник, щоб юзер побачив відповідь
       this.unreadCountSubject.next(this.unreadCountSubject.value + 1);
     });
   }

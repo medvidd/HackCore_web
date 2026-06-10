@@ -13,7 +13,6 @@
     <button class="tab-btn" [class.active]="activeTab === 'announcements'" (click)="switchTab('announcements')">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
       Announcements
-      <!-- ЗВЕРНІТЬ УВАГУ: тут ми прибрали хардкод importantCount і покажемо просто червону крапку, якщо є нові -->
       <span class="badge important" *ngIf="(infoHelpService.unreadCount$ | async)! > 0">
         {{ infoHelpService.unreadCount$ | async }}
       </span>
@@ -76,15 +75,16 @@
 
       <div class="announcement-card" *ngFor="let ann of announcements"
            [class.is-important]="ann.isImportant"
-           [style.border-color]="getDisplayType(ann).includes('Request') && !ann.isResolved ? 'rgba(255, 215, 0, 0.3)' : null">
+           [style.border-color]="getDisplayType(ann).includes('Request') && !ann.isResolved ? 'rgba(255, 215, 0, 0.3)' : (ann.tag === 'Response' ? 'rgba(0, 229, 255, 0.3)' : null)">
 
         <div class="icon-box" [class.is-important]="ann.isImportant"
-             [style.background]="getDisplayType(ann).includes('Request') && !ann.isResolved ? 'rgba(255, 215, 0, 0.1)' : null"
-             [style.color]="getDisplayType(ann).includes('Request') && !ann.isResolved ? '#FFD700' : null">
+             [style.background]="getDisplayType(ann).includes('Request') && !ann.isResolved ? 'rgba(255, 215, 0, 0.1)' : (ann.tag === 'Response' ? 'rgba(0, 229, 255, 0.1)' : null)"
+             [style.color]="getDisplayType(ann).includes('Request') && !ann.isResolved ? '#FFD700' : (ann.tag === 'Response' ? '#00E5FF' : null)">
 
-          <!-- 💡 ВИПРАВЛЕНО: Іконки тепер з'являться -->
           @if (getDisplayType(ann).includes('Request')) {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          } @else if (ann.tag === 'Response') {
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg>
           } @else if (ann.isImportant) {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
           } @else {
@@ -97,7 +97,13 @@
             <h4 class="ann-title">
               {{ getDisplayType(ann) }}
 
-              <span class="badge danger" *ngIf="ann.isImportant && !getDisplayType(ann).includes('Request')">IMPORTANT</span>
+              <span class="badge" *ngIf="ann.tag === 'Response'"
+                    style="background: #00E5FF; color: #0D0D12; margin-left: 8px; font-size: 12px; padding: 2px 8px; border-radius: 4px;">
+                REPLY
+              </span>
+
+              <span class="badge danger" *ngIf="ann.isImportant && ann.tag !== 'Response' && !getDisplayType(ann).includes('Request')">IMPORTANT</span>
+
               <span class="badge" *ngIf="getDisplayType(ann).includes('Request')"
                     [style.background]="ann.isResolved ? 'var(--theme-color)' : '#FFD700'"
                     [style.color]="'#0D0D12'"

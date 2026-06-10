@@ -52,13 +52,16 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
         this.hackathonId = params.get('id') || '';
         if (this.hackathonId) {
           this.loadData();
+          // Одразу скидаємо лічильник, якщо зайшли на вкладку
+          if (this.activeTab === 'announcements') {
+            this.infoHelpService.markAllAsRead(this.hackathonId);
+          }
         }
       })
     );
 
     this.subs.push(
       this.infoHelpService.feed$.subscribe(data => {
-        // 💡 NgZone більше не потрібен!
         this.feed = data;
       })
     );
@@ -66,7 +69,6 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.signalR.scheduleUpdated$.subscribe(() => {
         if (this.hackathonId) {
-          console.log('[SignalR] Schedule updated, reloading...');
           this.scheduleService.getSchedule(this.hackathonId).subscribe((data: any) => {
             this.schedule = data;
           });
@@ -124,10 +126,17 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
 
   getDisplayType(item: ParticipantNotificationDto): string {
     const type = (item.type || '').toLowerCase();
+
     if (type === 'helprequest' || type === 'help_request') {
       return item.isResolved ? 'Request Resolved' : 'Request Sent';
     }
-    return item.isImportant ? 'Targeted Message' : 'Announcement';
+
+    // Якщо є конкретний тег від організатора
+    if (item.tag === 'Response') return 'Reply from Organizer';
+    if (item.tag) return `Announcement: ${item.tag}`;
+
+    // Дефолтні fallback-значення
+    return item.isImportant ? 'Targeted Message' : 'General Announcement';
   }
 
   get importantAnnouncementsCount(): number {
@@ -135,7 +144,7 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
   }
 
   get activeRequest(): ParticipantNotificationDto | undefined {
-    return this.feed.find(item => item.type === 'HelpRequest' && !item.isResolved);
+    return this.feed.find(item => (item.type === 'HelpRequest' || item.type === 'help_request') && !item.isResolved);
   }
 
   get groupedSchedule(): { date: string, events: ScheduleEventDto[] }[] {
@@ -158,6 +167,7 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
 
     this.infoHelpService.submitHelpRequest(this.hackathonId, this.helpRequestText).subscribe(() => {
       this.helpRequestText = '';
+      this.switchTab('announcements'); // Перекидаємо одразу в стрічку, щоб бачити створений запит
     });
   }
 

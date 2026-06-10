@@ -111,8 +111,26 @@ namespace HackCoreBack.Controllers
             // Відправляємо всім або конкретній команді
             if (dto.TargetTeamId.HasValue)
             {
-                // Для таргетованих - відправляємо лише групі цієї команди та організаторам
-                await _hubContext.Clients.Group($"team-{dto.TargetTeamId}").SendAsync("NewAnnouncement", payload);
+                var targetTeamId = dto.TargetTeamId.Value;
+
+                // 1. Відправляємо групі команди (страхуємося від case-sensitivity)
+                await _hubContext.Clients.Group($"team-{targetTeamId}").SendAsync("NewAnnouncement", payload);
+                await _hubContext.Clients.Group($"team-{targetTeamId.ToString().ToLower()}").SendAsync("NewAnnouncement", payload);
+
+                // 2. БЕЗВІДМОВНИЙ ФОЛБЕК: Відправляємо кожному учаснику команди напряму через user-group
+                // Фолбек через user-groups (шукаємо через Participants)
+                var teamMembers = await _context.Participants
+                    .Where(p => p.TeamId == targetTeamId)
+                    .Select(p => p.Member.UserId)
+                    .ToListAsync();
+
+                foreach (var memberId in teamMembers)
+                {
+                    await _hubContext.Clients.Group($"user-{memberId}").SendAsync("NewAnnouncement", payload);
+                    await _hubContext.Clients.Group($"user-{memberId.ToString().ToLower()}").SendAsync("NewAnnouncement", payload);
+                }
+
+                // 3. Відправляємо організаторам
                 await _hubContext.Clients.Group($"hackathon-{hackathonId}-organizers").SendAsync("NewAnnouncement", payload);
             }
             else
@@ -135,7 +153,7 @@ namespace HackCoreBack.Controllers
                 return Forbid("Only organizers can view help requests.");
 
             var requests = await _context.Notifications
-                .Include(n => n.TargetTeam) // Оскільки ми домовилися, що для запитів це команда-відправник
+                .Include(n => n.TargetTeam)
                 .Where(n => n.HackathonId == hackathonId && n.Type == NotificationType.HelpRequest)
                 .OrderByDescending(n => n.CreatedAt)
                 .Select(n => new HelpRequestDto
@@ -170,7 +188,26 @@ namespace HackCoreBack.Controllers
             await _hubContext.Clients.Group($"hackathon-{hackathonId}-organizers").SendAsync("HelpRequestResolved", id);
 
             // Також сповіщаємо саму команду, що їхній запит позначено як вирішений
-            await _hubContext.Clients.Group($"team-{request.TargetTeamId}").SendAsync("YourRequestResolved", id);
+            if (request.TargetTeamId.HasValue)
+            {
+                var targetTeamId = request.TargetTeamId.Value;
+
+                await _hubContext.Clients.Group($"team-{targetTeamId}").SendAsync("YourRequestResolved", id);
+                await _hubContext.Clients.Group($"team-{targetTeamId.ToString().ToLower()}").SendAsync("YourRequestResolved", id);
+
+                // Фолбек через user-groups
+                // Фолбек через user-groups (шукаємо через Participants)
+                var teamMembers = await _context.Participants
+                    .Where(p => p.TeamId == targetTeamId)
+                    .Select(p => p.Member.UserId)
+                    .ToListAsync();
+
+                foreach (var memberId in teamMembers)
+                {
+                    await _hubContext.Clients.Group($"user-{memberId}").SendAsync("YourRequestResolved", id);
+                    await _hubContext.Clients.Group($"user-{memberId.ToString().ToLower()}").SendAsync("YourRequestResolved", id);
+                }
+            }
 
             return Ok(new { message = "Request marked as resolved." });
         }

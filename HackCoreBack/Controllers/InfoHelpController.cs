@@ -55,9 +55,10 @@ namespace HackCoreBack.Controllers
                     Id = n.Id,
                     Message = n.Message ?? "",
                     Timestamp = n.CreatedAt,
-                    Type = n.Type.ToString(), // "Announcement" або "HelpRequest"
+                    Type = n.Type.ToString(),
                     IsResolved = n.IsResolved,
-                    IsImportant = n.TargetTeamId != null && n.Type == NotificationType.Announcement
+                    IsImportant = n.TargetTeamId != null && n.Type == NotificationType.Announcement,
+                    Tag = n.Tag // <-- ДОДАНО
                 })
                 .ToListAsync();
 
@@ -132,8 +133,15 @@ namespace HackCoreBack.Controllers
                 Timestamp = request.CreatedAt,
                 Type = NotificationType.HelpRequest.ToString(),
                 IsResolved = false,
-                IsImportant = false
+                IsImportant = false,
+                Tag = null
             };
+
+            if (teamId.HasValue)
+            {
+                await _hubContext.Clients.Group($"team-{teamId.Value}")
+                    .SendAsync("TeamHelpRequestCreated", responsePayload);
+            }
 
             return Ok(responsePayload);
         }

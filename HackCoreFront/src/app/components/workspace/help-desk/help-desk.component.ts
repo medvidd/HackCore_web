@@ -16,21 +16,18 @@ import { HackathonService } from '../../../services/hackathon.service';
 })
 export class HelpDeskComponent implements OnInit, OnDestroy {
   hackathonId: string = '';
-  themeColor: string = '#00FF66'; // Значення за замовчуванням
+  themeColor: string = '#00FF66';
   activeTab: 'requests' | 'announcements' = 'requests';
   requestFilter: 'active' | 'resolved' = 'active';
 
-  // Дані з бекенду
   teams: TeamSummaryDto[] = [];
   requests: HelpRequestDto[] = [];
   announcements: AnnouncementDto[] = [];
 
-  // Стейт форми анонсів
   announcementTag = "";
   announcementText = "";
   targetTeamId: string | null = null;
 
-  // Стейт модалки відповіді
   replyModalOpen = false;
   replyingToRequest: HelpRequestDto | null = null;
   replyText = "";
@@ -45,7 +42,6 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    // 1. Отримуємо ID хакатону з батьківського роута (workspace-layout)
     this.subs.push(
       this.route.parent?.paramMap.subscribe(params => {
         const id = params.get('id');
@@ -56,7 +52,6 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
       }) || new Subscription()
     );
 
-    // 2. Підписуємося на реактивний стейт із сервісу
     this.subs.push(
       this.helpDeskService.requests$.subscribe(data => this.requests = data),
       this.helpDeskService.announcements$.subscribe(data => this.announcements = data)
@@ -67,10 +62,8 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
     this.helpDeskService.fetchRequests(this.hackathonId).subscribe();
     this.helpDeskService.fetchAnnouncements(this.hackathonId).subscribe();
 
-    // Отримуємо список команд для випадаючого списку (targetTeam)
     this.teamService.getPeopleAndTeams(this.hackathonId).subscribe(res => this.teams = res.teams);
 
-    // Отримуємо колір теми з налаштувань Хакатону
     this.hackathonService.getHackathonDetails(this.hackathonId).subscribe(res => {
       this.themeColor = res.themeColorHex || '#00FF66';
     });
@@ -79,8 +72,6 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.subs.forEach(s => s.unsubscribe());
   }
-
-  // --- Гетери для відображення ---
 
   get filteredRequests() {
     return this.requestFilter === "active"
@@ -91,8 +82,6 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
   get openRequestsCount() {
     return this.requests.filter(r => !r.isResolved).length;
   }
-
-  // --- Дії ---
 
   handleResolveRequest(requestId: string) {
     this.helpDeskService.resolveRequest(this.hackathonId, requestId).subscribe();
@@ -106,7 +95,6 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
       message: this.announcementText,
       targetTeamId: this.targetTeamId
     }).subscribe(() => {
-      // Очищаємо форму після успішної відправки
       this.announcementText = "";
       this.announcementTag = "";
       this.targetTeamId = null;
@@ -123,10 +111,13 @@ export class HelpDeskComponent implements OnInit, OnDestroy {
     if (!this.replyText.trim() || !this.replyingToRequest) return;
 
     this.helpDeskService.sendAnnouncement(this.hackathonId, {
-      tag: "Response",
+      tag: "Response", // Тег, по якому фронт учасника відрізнить відповідь
       message: this.replyText,
       targetTeamId: this.replyingToRequest.teamId
     }).subscribe(() => {
+      // Автоматично закриваємо запит, оскільки ми відповіли
+      this.handleResolveRequest(this.replyingToRequest!.id);
+
       this.replyText = "";
       this.replyModalOpen = false;
       this.replyingToRequest = null;

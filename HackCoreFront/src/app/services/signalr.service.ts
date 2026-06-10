@@ -14,7 +14,6 @@ export interface TimerPayload {
 export class SignalrService {
   private hubConnection: signalR.HubConnection | undefined;
 
-  // 💡 Внутрішній стейт для надійної синхронізації груп при підключенні/реконнекті
   private currentHackathonId: string | null = null;
   private isOrganizer: boolean = false;
   private currentTeamId: string | null = null;
@@ -36,6 +35,7 @@ export class SignalrService {
   public newHelpRequest$ = new Subject<any>();
   public helpRequestResolved$ = new Subject<string>();
   public yourRequestResolved$ = new Subject<string>();
+  public teamHelpRequestCreated$ = new Subject<any>(); // <--- ДОДАНО
   public participantProfileUpdated$ = new Subject<{ memberId: string; description: string; skills: string[]; phoneNumber?: string }>();
   public workspaceResourcesUpdated$ = new Subject<any>();
   public workspaceTaskCreated$ = new Subject<any>();
@@ -76,7 +76,7 @@ export class SignalrService {
       .start()
       .then(async () => {
         console.log('SignalR Connection Started!');
-        await this.syncGroups(); // 💡 Синхронізуємо групи, якщо методи Join викличуться раніше готовності мережі
+        await this.syncGroups();
       })
       .catch(err => console.error('SignalR connection error:', err));
 
@@ -145,6 +145,11 @@ export class SignalrService {
       this.zone.run(() => this.yourRequestResolved$.next(id));
     });
 
+    // <--- ДОДАНО СЛУХАЧА --->
+    this.hubConnection.on('TeamHelpRequestCreated', (req: any) => {
+      this.zone.run(() => this.teamHelpRequestCreated$.next(req));
+    });
+
     this.hubConnection.on('ParticipantProfileUpdated', (data) => {
       this.zone.run(() => this.participantProfileUpdated$.next(data));
     });
@@ -206,7 +211,6 @@ export class SignalrService {
     });
   }
 
-  // 💡 Безпечна синхронізація груп на основі поточного стейту користувача
   private async syncGroups() {
     if (!this.hubConnection || this.hubConnection.state !== signalR.HubConnectionState.Connected) {
       return;
@@ -215,17 +219,13 @@ export class SignalrService {
     try {
       if (this.currentHackathonId) {
         await this.hubConnection.invoke('JoinHackathonGroup', this.currentHackathonId);
-        console.log(`Joined SignalR group: hackathon-${this.currentHackathonId}`);
-
         if (this.isOrganizer) {
           await this.hubConnection.invoke('JoinOrganizerGroup', this.currentHackathonId);
-          console.log(`Joined SignalR group: hackathon-${this.currentHackathonId}-organizers`);
         }
       }
 
       if (this.currentTeamId) {
         await this.hubConnection.invoke('JoinTeamGroup', this.currentTeamId);
-        console.log(`Joined SignalR group: team-${this.currentTeamId}`);
       }
     } catch (err) {
       console.error('Error syncing SignalR groups:', err);
@@ -289,7 +289,6 @@ export class SignalrService {
   public async joinUserGroup(userId: string): Promise<void> {
     if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
       await this.hubConnection.invoke('JoinUserGroup', userId);
-      console.log(`Joined SignalR group: user-${userId}`);
     }
   }
 
