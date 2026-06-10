@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -44,6 +44,7 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
     private scheduleService: TracksScheduleService,
     private hackathonService: HackathonService,
     private signalR: SignalrService,
+    private zone: NgZone
   ) {}
 
   ngOnInit() {
@@ -58,7 +59,10 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
 
     this.subs.push(
       this.infoHelpService.feed$.subscribe(data => {
-        this.feed = data;
+        // 💡 ВИПРАВЛЕНО: Примусово змушуємо Angular оновити UI після приходу даних від SignalR
+        this.zone.run(() => {
+          this.feed = data;
+        });
       })
     );
 
@@ -129,9 +133,20 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
   }
 
   get announcements(): ParticipantNotificationDto[] {
-    return this.feed
-      .filter(item => item.type !== 'HelpRequest')
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()); // Сортуємо від найновіших до найстаріших
+    // 💡 ВИПРАВЛЕНО: Додано [...this.feed] - копіюємо масив перед сортуванням!
+    // Інакше .sort() ламає Change Detection Angular.
+    return [...this.feed]
+      .filter(item => item.type !== 'HelpRequest' && item.type !== 'help_request') // Фільтруємо запити, якщо потрібно
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }
+
+  // 💡 ВИПРАВЛЕНО: Надійний метод визначення типу, незалежно від регістру
+  getDisplayType(item: ParticipantNotificationDto): string {
+    const type = (item.type || '').toLowerCase();
+    if (type === 'helprequest' || type === 'help_request') {
+      return item.isResolved ? 'Request Resolved' : 'Request Sent';
+    }
+    return item.isImportant ? 'Targeted Message' : 'Announcement';
   }
 
   get importantAnnouncementsCount(): number {
