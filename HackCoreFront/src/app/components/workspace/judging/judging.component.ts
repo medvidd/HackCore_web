@@ -34,7 +34,10 @@ export class JudgingComponent implements OnInit, OnDestroy {
   isManager = false;
   currentUserId: string = '';
 
-  activeTab = signal<'evaluate' | 'leaderboard' | 'criteria'>('evaluate');
+  activeTab = signal<'evaluate' | 'leaderboard' | 'criteria' | 'my-scores'>('evaluate');
+  myTeamId = signal<string | null>(null);
+  participantJudges = signal<JudgeInfoDto[]>([]);
+
   selectedTrackId = signal<string | null>(null);
   selectedTeamId = signal<string | null>(null);
   viewJudgeId = signal<string | null>(null);
@@ -114,11 +117,11 @@ export class JudgingComponent implements OnInit, OnDestroy {
         this.isManager = hackathon.userRole === 'Manager';
         this.themeColor = hackathon.themeColorHex || '#00FF66';
 
-        if (this.isAdmin || this.isManager) {
-          this.loadJudges();
-        } else {
-          // Якщо це учасник - одразу перемикаємо на лідерборд (бо інше йому недоступне)
-          this.switchTab('leaderboard');
+        // Тепер завантажуємо суддів для ВСІХ ролей
+        this.loadJudges();
+
+        if (!this.isAdmin && !this.isManager) {
+          this.switchTab('leaderboard'); // Залишаємо дефолтом
         }
       }
     });
@@ -133,31 +136,60 @@ export class JudgingComponent implements OnInit, OnDestroy {
     this.teamService.getPeopleAndTeams(this.hackathonId).subscribe({
       next: (res: any) => {
         this.teams.set(res.teams);
+
+        // Логіка пошуку власної команди для учасника
+        if (!this.isAdmin && !this.isManager) {
+          // УВАГА: Замініть 'members' на вашу реальну назву масиву учасників у TeamSummaryDto
+          const myTeam = res.teams.find((t: any) =>
+            t.members?.some((m: any) => m.id === this.currentUserId)
+          );
+
+          if (myTeam) {
+            this.myTeamId.set(myTeam.id);
+            // Встановлюємо трек, щоб відмалювалися правильні критерії
+            const track = this.tracks().find(tr => tr.name === myTeam.trackName);
+            if (track) this.selectedTrackId.set(track.id);
+          }
+        }
       }
     });
 
     this.loadCriteria();
   }
 
-  loadCriteria() {
-    this.judgingService.getCriteria(this.hackathonId).subscribe({
-      next: (res: any) => this.criteria.set(res)
-    });
-  }
-
   loadJudges() {
     this.judgingService.getJudges(this.hackathonId).subscribe({
       next: (res: any) => {
-        // Перевіряємо, чи є МИ в списку активних суддів (чи ми вже оцінювали)
-        const amIActive = res.some((j: any) => j.judgeId === this.currentUserId);
-        if (amIActive) {
-          this.isSystemInitialized.set(true);
+        if (this.isAdmin || this.isManager) {
+          const amIActive = res.some((j: any) => j.judgeId === this.currentUserId);
+          if (amIActive) {
+            this.isSystemInitialized.set(true);
+          }
+          const others = res.filter((j: any) => j.judgeId !== this.currentUserId);
+          this.activeOtherJudges.set(others);
+        } else {
+          // Зберігаємо всіх суддів для учасників
+          this.participantJudges.set(res);
         }
-
-        // Для випадного списку зберігаємо ТІЛЬКИ ІНШИХ суддів
-        const others = res.filter((j: any) => j.judgeId !== this.currentUserId);
-        this.activeOtherJudges.set(others);
       }
+    });
+  }
+
+// Новий метод для вкладки учасника
+  onParticipantJudgeChange(judgeId: string | null) {
+    this.viewJudgeId.set(judgeId);
+    if (judgeId && this.myTeamId()) {
+      // Перевикористовуємо існуючий метод завантаження балів
+      this.selectTeam(this.myTeamId()!);
+    } else {
+      this.currentEvaluationScores.set([]);
+      this.currentFeedback.set('');
+    }
+  }
+
+  loadCriteria() {
+    this.judgingService.getCriteria(this.hackathonId).subscribe({
+      next: (res: any) => this.criteria.set(res)
     });
   }
 
@@ -167,9 +199,11 @@ export class JudgingComponent implements OnInit, OnDestroy {
     });
   }
 
-  switchTab(tab: 'evaluate' | 'leaderboard' | 'criteria') {
+  switchTab(tab: 'evaluate' | 'leaderboard' | 'criteria' | 'my-scores') {
     this.activeTab.set(tab);
-    if (tab === 'leaderboard') this.loadLeaderboard();
+    if (tab === 'leaderboard') {
+      this.loadLeaderboard();
+    }
   }
 
   onTrackChange(trackId: string | null) {

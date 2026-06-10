@@ -6,6 +6,12 @@
         Evaluation Sheet
       </button>
     }
+    @if (!isAdmin && !isManager) {
+      <button class="tab-btn" [class.active-theme]="activeTab() === 'my-scores'" (click)="switchTab('my-scores')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        My Team Scores
+      </button>
+    }
     <button class="tab-btn" [class.active-red]="activeTab() === 'leaderboard'" (click)="switchTab('leaderboard')">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
       Leaderboard
@@ -139,6 +145,71 @@
               </div>
             }
           </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (activeTab() === 'my-scores') {
+    <div class="evaluate-content mt-4">
+      <div class="top-controls" style="margin-bottom: 24px;">
+        <div class="control-group view-judge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-theme"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <span class="label">Select Judge to View Feedback:</span>
+          <div class="select-wrapper">
+            <select class="custom-select" [ngModel]="viewJudgeId()" (ngModelChange)="onParticipantJudgeChange($event)">
+              <option [ngValue]="null" disabled>-- Choose a Judge --</option>
+              @for (judge of participantJudges(); track judge.judgeId) {
+                <option [value]="judge.judgeId">{{ judge.name }} ({{ judge.role }})</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+
+      @if (viewJudgeId() !== null) {
+        <div class="main-scoring mt-4" style="min-height: auto;">
+          <div class="scoring-panel">
+            <div class="scoring-header">
+              Feedback for <span class="team-name">{{ selectedTeamName() || 'Your Team' }}</span>
+              <span class="text-gray text-sm ml-4 font-normal">(Read Only Mode)</span>
+            </div>
+
+            <div class="criteria-list">
+              @if (activeCriteria().length === 0) {
+                <div class="text-gray border border-dashed border-[rgba(139,146,165,0.3)] rounded-lg p-6 text-center">No criteria configured for your track.</div>
+              }
+              @for (crit of activeCriteria(); track crit.id) {
+                <div class="criterion-score-card disabled-card">
+                  <div class="crit-head">
+                    <span class="crit-name">{{ crit.name }}</span>
+                    <div class="score-input-wrapper readonly-wrapper">
+                      <span class="score-value">{{ getScoreValue(crit.id) }}</span>
+                      <span class="max-score">/ {{ crit.maxPoints }}</span>
+                    </div>
+                  </div>
+                  <input type="range" class="hackcore-slider"
+                         [ngModel]="getScoreValue(crit.id)"
+                         min="0" [max]="crit.maxPoints" step="0.5" disabled>
+                </div>
+              }
+            </div>
+
+            <div class="feedback-area">
+              <div class="feedback-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                Judge's Comments
+              </div>
+              <textarea class="feedback-input readonly-input"
+                        [ngModel]="currentFeedback()" disabled></textarea>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="empty-state" style="background: var(--dark-card, #1A1A24); border-radius: 12px; padding: 48px; border: 1px solid rgba(139, 146, 165, 0.20);">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 16px;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <h3 style="color: #FFF; font-family: 'Orbitron', monospace; margin: 0 0 8px 0;">View Your Scores</h3>
+          <p style="font-size: 14px; margin: 0;">Select a judge from the dropdown above to see how they evaluated your project.</p>
         </div>
       }
     </div>

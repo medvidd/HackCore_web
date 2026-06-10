@@ -541,3 +541,26 @@ $border-light: rgba(139, 146, 165, 0.30);
   .col-avg { width: 120px; text-align: center; }
   .col-total { width: 100px; text-align: right; }
 }
+
+// Read-only modifiers for participants
+.readonly-wrapper {
+  background: rgba(139, 146, 165, 0.1) !important;
+  justify-content: center;
+  gap: 4px;
+  .score-value {
+    color: $text-white;
+    font-family: var(--font-space-mono, 'Space Mono', monospace);
+    font-weight: bold;
+  }
+}
+
+.readonly-input {
+  background: rgba(139, 146, 165, 0.05) !important;
+  color: rgba(255,255,255,0.7) !important;
+  cursor: not-allowed;
+}
+
+.disabled-card {
+  opacity: 0.8;
+  pointer-events: none; // Запобігає будь-якій взаємодії
+}
