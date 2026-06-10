@@ -1,11 +1,11 @@
-import { Component, OnInit, OnDestroy, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { InfoHelpService, ParticipantNotificationDto } from '../../../services/info-help.service';
 import { TracksScheduleService } from '../../../services/tracks-schedule.service';
-import { HackathonService, HackathonDetail } from '../../../services/hackathon.service'; // <-- ДОДАНО
+import { HackathonService, HackathonDetail } from '../../../services/hackathon.service';
 import { SignalrService } from '../../../services/signalr.service';
 
 export interface ScheduleEventDto {
@@ -43,8 +43,7 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
     public infoHelpService: InfoHelpService,
     private scheduleService: TracksScheduleService,
     private hackathonService: HackathonService,
-    private signalR: SignalrService,
-    private zone: NgZone
+    private signalR: SignalrService
   ) {}
 
   ngOnInit() {
@@ -59,10 +58,8 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
 
     this.subs.push(
       this.infoHelpService.feed$.subscribe(data => {
-        // 💡 ВИПРАВЛЕНО: Примусово змушуємо Angular оновити UI після приходу даних від SignalR
-        this.zone.run(() => {
-          this.feed = data;
-        });
+        // 💡 NgZone більше не потрібен!
+        this.feed = data;
       })
     );
 
@@ -77,7 +74,6 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
       })
     );
 
-    // 💡 ДОДАНО: Слухаємо загальні оновлення хакатону (наприклад, зміну кольору)
     this.subs.push(
       this.signalR.hackathonUpdated$.subscribe((updatedId) => {
         if (this.hackathonId === updatedId) {
@@ -97,15 +93,6 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
         if (params['tab']) {
           this.activeTab = params['tab'] as 'schedule' | 'announcements' | 'mentor';
         }
-      })
-    );
-
-    this.subs.push(
-      this.route.queryParams.subscribe(params => {
-        if (params['tab']) {
-          this.activeTab = params['tab'] as 'schedule' | 'announcements' | 'mentor';
-        }
-        // 💡 ДОДАНО: Скидаємо лічильник, якщо зайшли на вкладку Announcements
         if (this.activeTab === 'announcements' && this.hackathonId) {
           this.infoHelpService.markAllAsRead(this.hackathonId);
         }
@@ -114,7 +101,6 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
   }
 
   loadData() {
-    // 0. Завантажуємо деталі хакатону для отримання кольору теми
     this.hackathonService.getHackathonDetails(this.hackathonId).subscribe({
       next: (detail: HackathonDetail) => {
         if (detail.themeColorHex) {
@@ -123,24 +109,19 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
       }
     });
 
-    // 1. Завантажуємо розклад
     this.scheduleService.getSchedule(this.hackathonId).subscribe((data: any) => {
       this.schedule = data;
     });
 
-    // 2. Завантажуємо стрічку
     this.infoHelpService.fetchFeed(this.hackathonId).subscribe();
   }
 
   get announcements(): ParticipantNotificationDto[] {
-    // 💡 ВИПРАВЛЕНО: Додано [...this.feed] - копіюємо масив перед сортуванням!
-    // Інакше .sort() ламає Change Detection Angular.
     return [...this.feed]
-      .filter(item => item.type !== 'HelpRequest' && item.type !== 'help_request') // Фільтруємо запити, якщо потрібно
+      .filter(item => item.type !== 'HelpRequest' && item.type !== 'help_request')
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }
 
-  // 💡 ВИПРАВЛЕНО: Надійний метод визначення типу, незалежно від регістру
   getDisplayType(item: ParticipantNotificationDto): string {
     const type = (item.type || '').toLowerCase();
     if (type === 'helprequest' || type === 'help_request') {
@@ -214,7 +195,6 @@ export class InfoHelpComponent implements OnInit, OnDestroy {
     this.subs.forEach(s => s.unsubscribe());
   }
 
-  // 💡 ДОДАНО: Метод для безпечного перемикання вкладок і скидання дзвіночка
   switchTab(tab: 'schedule' | 'announcements' | 'mentor') {
     this.activeTab = tab;
     if (tab === 'announcements' && this.hackathonId) {

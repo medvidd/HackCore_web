@@ -59,7 +59,7 @@ export class HelpDeskService {
 
     this.signalR.helpRequestResolved$.subscribe(id => {
       const current = this.requestsSubject.value.map(req =>
-        req.id === id ? { ...req, isResolved: true } : req
+        req.id.toLowerCase() === id.toLowerCase() ? { ...req, isResolved: true } : req
       );
       this.requestsSubject.next(current);
       this.updateUnresolvedCount();
@@ -94,7 +94,16 @@ export class HelpDeskService {
   }
 
   resolveRequest(hackathonId: string, id: string): Observable<any> {
-    return this.http.patch(`${this.apiUrl}/${hackathonId}/help-desk/requests/${id}/resolve`, {});
+    return this.http.patch(`${this.apiUrl}/${hackathonId}/help-desk/requests/${id}/resolve`, {}).pipe(
+      // 💡 Оптимістичне оновлення для миттєвої зміни в UI
+      tap(() => {
+        const current = this.requestsSubject.value.map(req =>
+          req.id.toLowerCase() === id.toLowerCase() ? { ...req, isResolved: true } : req
+        );
+        this.requestsSubject.next(current);
+        this.updateUnresolvedCount();
+      })
+    );
   }
 
   sendAnnouncement(hackathonId: string, dto: SendAnnouncementDto): Observable<AnnouncementDto> {
