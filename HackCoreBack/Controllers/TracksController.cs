@@ -58,7 +58,6 @@ namespace HackCoreBack.Controllers
         {
             if (!await IsOrganizerAsync(hackathonId)) return Forbid("Only organizers can manage tracks.");
 
-            // Логіка роботи з глобальним словником категорій
             var categoryNameLower = dto.Name.Trim().ToLower();
             var category = await _context.Categories
                 .FirstOrDefaultAsync(c => c.Name.ToLower() == categoryNameLower);
@@ -102,7 +101,6 @@ namespace HackCoreBack.Controllers
                 _context.Categories.Add(category);
             }
 
-            // Переприв'язуємо трек до нової (або існуючої) категорії
             track.Category = category;
             await _context.SaveChangesAsync();
 

@@ -2,9 +2,6 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-// ==========================================
-// Інтерфейси (відповідають DTO з бекенду)
-// ==========================================
 
 export interface TeamHubCard {
   id: string;
@@ -31,7 +28,7 @@ export interface SentRequest {
   id: string;
   teamId: string;
   teamName: string;
-  status: string; // 'pending', 'approved_by_captain', 'rejected', 'canceled'
+  status: string;
   message?: string | null;
   createdAt: string;
 }
@@ -64,7 +61,7 @@ export interface IncomingJoinRequest {
 }
 
 export interface CreateJoinRequestPayload {
-  teamId: string; // Також використовується як memberId у випадку inviteHacker
+  teamId: string;
   message?: string | null;
 }
 
@@ -82,10 +79,6 @@ export interface UpdateHubTeamPayload {
   lookingForSkills: string[];
 }
 
-// ==========================================
-// Сервіс
-// ==========================================
-
 @Injectable({
   providedIn: 'root'
 })
@@ -93,8 +86,6 @@ export class TeamHubService {
   private apiUrl = 'http://localhost:5214/api/hackathons';
 
   constructor(private http: HttpClient) {}
-
-  // ─── 1. Отримання списків (GET) ────────────────────────────────────────
 
   getOpenTeams(hackathonId: string): Observable<TeamHubCard[]> {
     return this.http.get<TeamHubCard[]>(`${this.apiUrl}/${hackathonId}/team-hub/teams`);
@@ -112,39 +103,29 @@ export class TeamHubService {
     return this.http.get<IncomingJoinRequest[]>(`${this.apiUrl}/${hackathonId}/team-hub/incoming-requests`);
   }
 
-  // ─── 2. Дії із Запитами / Запрошеннями (Matchmaking) ─────────────────
-
-  // Одинак проситься в команду
   sendJoinRequest(hackathonId: string, payload: CreateJoinRequestPayload): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/team-hub/requests/send`, payload);
   }
 
-  // Капітан запрошує одинака (у payload.teamId передається ID одинака)
   inviteHacker(hackathonId: string, payload: CreateJoinRequestPayload): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/team-hub/requests/invite`, payload);
   }
 
-  // Капітан схвалює запит (він стає запрошенням для юзера)
   captainApproveRequest(hackathonId: string, requestId: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/team-hub/requests/${requestId}/captain-approve`, {});
   }
 
-  // Одинак приймає запрошення і вступає в команду
   hackerAcceptInvitation(hackathonId: string, requestId: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/team-hub/requests/${requestId}/hacker-accept`, {});
   }
 
-  // Капітан відхиляє запит
   captainRejectRequest(hackathonId: string, requestId: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/team-hub/requests/${requestId}/captain-reject`, {});
   }
 
-  // Скасування надісланого запиту або відхилення вхідного запрошення (Lone Wolf)
   cancelOrDeclineRequest(hackathonId: string, requestId: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${hackathonId}/team-hub/requests/${requestId}/cancel`);
   }
-
-  // ─── 3. Управління командою ────────────────────────────────────────────
 
   createTeam(hackathonId: string, payload: CreateHubTeamPayload): Observable<any> {
     return this.http.post(`${this.apiUrl}/${hackathonId}/team-hub/teams`, payload);

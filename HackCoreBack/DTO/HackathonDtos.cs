@@ -3,7 +3,6 @@ using HackCoreBack.Models;
 
 namespace HackCoreBack.DTOs
 {
-    // Віртуальний статус для відображення на Front-end
     public enum HackathonLifecycleStatus
     {
         Upcoming,
@@ -11,7 +10,6 @@ namespace HackCoreBack.DTOs
         Completed
     }
 
-    // DTO для списку хакатонів (Картка 1)
     public class HackathonCardDto
     {
         public Guid Id { get; set; }
@@ -19,11 +17,10 @@ namespace HackCoreBack.DTOs
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public int ParticipantsCount { get; set; }
-        public string UserRole { get; set; } = null!; // Admin, Manager, Participant
+        public string UserRole { get; set; } = null!; 
         public HackathonLifecycleStatus Status { get; set; }
     }
 
-    // DTO для модального вікна (Детальна інформація)
     public class HackathonDetailDto
     {
         public Guid Id { get; set; }
@@ -43,7 +40,6 @@ namespace HackCoreBack.DTOs
         public int ParticipantsCount { get; set; }
     }
 
-    // DTO для створення хакатону
     public class HackathonCreateDto
     {
         [Required, MaxLength(200)]
@@ -97,7 +93,6 @@ namespace HackCoreBack.DTOs
         [Required]
         public DateTime EndDate { get; set; }
 
-        // У Figma вказано "Coding Time (Days)", тому беремо дні
         [Range(0, 30)]
         public int AllocatedCodingDays { get; set; }
 
@@ -110,14 +105,13 @@ namespace HackCoreBack.DTOs
         public bool AreResultsPublished { get; set; }
     }
 
-    // DTO для додавання нового члена команди (Project Crew)
     public class AddCrewMemberDto
     {
         [Required, EmailAddress]
         public string Email { get; set; } = null!;
 
         [Required]
-        public string Role { get; set; } = null!; // "Admin" або "Manager"
+        public string Role { get; set; } = null!; 
     }
 
     public class CrewMemberDto
@@ -126,10 +120,9 @@ namespace HackCoreBack.DTOs
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public string Email { get; set; } = null!;
-        public string? PhoneNumber { get; set; } // <--- Додано
-
-        public string Role { get; set; } = null!; // "Admin" або "Manager"
-        public bool IsCreator { get; set; } // Для бейджа Creator
+        public string? PhoneNumber { get; set; } 
+        public string Role { get; set; } = null!; 
+        public bool IsCreator { get; set; } 
     }
 
     public class UpdateRoleDto 

@@ -39,13 +39,13 @@ namespace HackCoreBack.Controllers
         {
             var events = await _context.Schedules
                 .Where(s => s.HackathonId == hackathonId)
-                .OrderBy(s => s.Order) // Сортуємо за порядком, а не тільки за часом
+                .OrderBy(s => s.Order) 
                 .Select(s => new ScheduleEventDto
                 {
                     Id = s.Id,
                     Title = s.Title,
                     Description = s.Description,
-                    EventType = s.EventType.ToString().ToLower(), // Повертаємо як "general", "meal" тощо
+                    EventType = s.EventType.ToString().ToLower(), 
                     StartTime = s.StartTime,
                     EndTime = s.EndTime,
                     Order = s.Order
@@ -140,7 +140,6 @@ namespace HackCoreBack.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Сповіщаємо учасників, щоб у них теж перемалювався графік
             await _hubContext.Clients.Group($"hackathon-{hackathonId}").SendAsync("ScheduleUpdated");
 
             return Ok(new { message = "Schedule reordered successfully." });

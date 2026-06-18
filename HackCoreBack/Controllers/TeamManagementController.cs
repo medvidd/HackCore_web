@@ -1,4 +1,4 @@
-﻿using HackCoreBack.DTOs; // Твій файл TeamManagementDtos.cs
+﻿using HackCoreBack.DTOs; 
 using HackCoreBack.Hubs;
 using HackCoreBack.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -24,7 +24,6 @@ namespace HackCoreBack.Controllers
             _hubContext = hubContext;
         }
 
-        // --- ДОПОМІЖНИЙ МЕТОД: Перевірка чи є юзер організатором ---
         private async Task<bool> IsOrganizerAsync(Guid hackathonId)
         {
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
@@ -37,9 +36,6 @@ namespace HackCoreBack.Controllers
         }
 
 
-        // ======================================================================
-        // 1. GET: Отримати всі дані для вкладки (Teams + Lone Wolves)
-        // ======================================================================
         [HttpGet]
         public async Task<IActionResult> GetPeopleAndTeams(Guid hackathonId)
         {
@@ -49,7 +45,6 @@ namespace HackCoreBack.Controllers
             var hackathon = await _context.Hackathons.FindAsync(hackathonId);
             if (hackathon == null) return NotFound("Hackathon not found.");
 
-            // --- 1. Отримуємо Одинаків (Lone Wolves) ---
             var loneWolves = await _context.Participants
                 .Include(p => p.Member).ThenInclude(m => m.User)
                 .Where(p => p.TeamId == null &&
@@ -69,7 +64,6 @@ namespace HackCoreBack.Controllers
 
             }).ToList();
 
-            // --- 2. Отримуємо Команди (Teams) ---
             var teams = await _context.Teams
                 .Include(t => t.Track).ThenInclude(tr => tr.Category)
                 .Include(t => t.Participants).ThenInclude(p => p.Member).ThenInclude(m => m.User)
@@ -82,7 +76,6 @@ namespace HackCoreBack.Controllers
                 Name = t.Name,
                 TrackName = t.Track?.Category?.Name ?? "No Track",
 
-                // ВИПРАВЛЕНО: Перетворюємо Enum в текст ("pending", "approved", "rejected")
                 Status = t.Status.ToString().ToLower(),
 
                 IsLookingForMembers = t.IsLookingForMembers,
@@ -103,14 +96,10 @@ namespace HackCoreBack.Controllers
                 }).ToList()
             }).ToList();
 
-            // Повертаємо об'єкт з двома масивами
             return Ok(new { teams = teamsDto, loneWolves = loneWolvesDto });
         }
 
 
-        // ======================================================================
-        // 2. PATCH: Змінити статус команди (Approve / Reject)
-        // ======================================================================
         [HttpPatch("teams/{teamId}/status")]
         public async Task<IActionResult> UpdateTeamStatus(Guid hackathonId, Guid teamId, [FromBody] UpdateTeamStatusDto dto)
         {
@@ -120,7 +109,6 @@ namespace HackCoreBack.Controllers
             var team = await _context.Teams.FirstOrDefaultAsync(t => t.Id == teamId && t.HackathonId == hackathonId);
             if (team == null) return NotFound("Team not found.");
 
-            // ПЕРЕТВОРЮЄМО string -> Enum (ігноруючи регістр букв)
             if (!Enum.TryParse<TeamStatus>(dto.Status, true, out var newStatus))
             {
                 return BadRequest(new { message = "Invalid status value." });
@@ -129,17 +117,12 @@ namespace HackCoreBack.Controllers
             team.Status = newStatus;
             await _context.SaveChangesAsync();
 
-            // Відправляємо саме dto.Status, щоб Angular отримав правильний рядок
             await _hubContext.Clients.Group($"hackathon-{hackathonId}")
                 .SendAsync("TeamStatusUpdated", teamId, dto.Status);
 
             return Ok(new { message = "Team status updated successfully." });
         }
 
-
-        // ======================================================================
-        // 3. PATCH: Змінити статус чек-іну учасника (Present / Absent)
-        // ======================================================================
         [HttpPatch("members/{memberId}/checkin")]
         public async Task<IActionResult> ToggleCheckIn(Guid hackathonId, Guid memberId, [FromBody] UpdateCheckInStatusDto dto)
         {
@@ -155,7 +138,6 @@ namespace HackCoreBack.Controllers
             participant.IsPresent = dto.IsPresent;
             await _context.SaveChangesAsync();
 
-            // Відправляємо оновлення через SignalR
             await _hubContext.Clients.Group($"hackathon-{hackathonId}")
                 .SendAsync("ParticipantCheckInUpdated", memberId, dto.IsPresent);
 

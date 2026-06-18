@@ -22,8 +22,6 @@ namespace HackCoreBack.Controllers
             _hub = hub;
         }
 
-        // ─── GET: повертає поточний стан таймера ────────────────────────
-        // Використовується при ініціалізації воркспейсу
         [HttpGet]
         public async Task<IActionResult> GetTimerState(Guid hackathonId)
         {
@@ -40,7 +38,6 @@ namespace HackCoreBack.Controllers
             });
         }
 
-        // ─── POST: start ─────────────────────────────────────────────────
         [HttpPost("start")]
         public async Task<IActionResult> Start(Guid hackathonId)
         {
@@ -49,19 +46,16 @@ namespace HackCoreBack.Controllers
             var hackathon = await _db.Hackathons.FindAsync(hackathonId);
             if (hackathon == null) return NotFound();
 
-            // Якщо вже запущено — нічого не робимо
             if (hackathon.CodingTimerStatus == TimerStatus.Running)
                 return Ok(BuildBroadcastPayload(hackathon));
 
-            // Якщо таймер поставлено на паузу — відновлюємо з PausedRemainingSeconds
-            // Якщо таймер ще не запускався — встановлюємо повне значення AllocatedCodingMinutes
             if (hackathon.CodingTimerStatus != TimerStatus.Paused)
             {
                 hackathon.PausedRemainingSeconds = hackathon.AllocatedCodingMinutes * 60;
             }
 
             hackathon.CodingTimerStatus = TimerStatus.Running;
-            hackathon.ActiveFreezeTime = DateTime.UtcNow; // Час, з якого відлічуємо
+            hackathon.ActiveFreezeTime = DateTime.UtcNow; 
 
             await _db.SaveChangesAsync();
 
@@ -72,7 +66,6 @@ namespace HackCoreBack.Controllers
             return Ok(payload);
         }
 
-        // ─── POST: pause ─────────────────────────────────────────────────
         [HttpPost("pause")]
         public async Task<IActionResult> Pause(Guid hackathonId)
         {
@@ -84,10 +77,9 @@ namespace HackCoreBack.Controllers
             if (hackathon.CodingTimerStatus != TimerStatus.Running)
                 return Ok(BuildBroadcastPayload(hackathon));
 
-            // Зберігаємо точну кількість секунд, що залишилися
             hackathon.PausedRemainingSeconds = CalculateRemainingSeconds(hackathon);
             hackathon.CodingTimerStatus = TimerStatus.Paused;
-            hackathon.ActiveFreezeTime = null; // Зупиняємо відлік
+            hackathon.ActiveFreezeTime = null; 
 
             await _db.SaveChangesAsync();
 
@@ -98,7 +90,6 @@ namespace HackCoreBack.Controllers
             return Ok(payload);
         }
 
-        // ─── POST: stop ──────────────────────────────────────────────────
         [HttpPost("stop")]
         public async Task<IActionResult> Stop(Guid hackathonId)
         {
@@ -120,7 +111,6 @@ namespace HackCoreBack.Controllers
             return Ok(payload);
         }
 
-        // ─── POST: add-time ──────────────────────────────────────────────
         [HttpPost("add-time")]
         public async Task<IActionResult> AddTime(Guid hackathonId, [FromBody] AddTimeDto dto)
         {
@@ -133,10 +123,8 @@ namespace HackCoreBack.Controllers
 
             if (hackathon.CodingTimerStatus == TimerStatus.Running)
             {
-                // Поточний залишок + додатковий час
                 var currentRemaining = CalculateRemainingSeconds(hackathon);
                 hackathon.PausedRemainingSeconds = currentRemaining + secondsToAdd;
-                // Скидаємо freeze time, щоб новий відлік йшов від зараз
                 hackathon.ActiveFreezeTime = DateTime.UtcNow;
             }
             else if (hackathon.CodingTimerStatus == TimerStatus.Paused)
@@ -157,12 +145,6 @@ namespace HackCoreBack.Controllers
             return Ok(payload);
         }
 
-        // ─── Helpers ─────────────────────────────────────────────────────
-
-        /// <summary>
-        /// Якщо таймер запущено — рахуємо залишок динамічно від ActiveFreezeTime.
-        /// Якщо на паузі або зупинено — повертаємо збережене значення.
-        /// </summary>
         private static int CalculateRemainingSeconds(Hackathon hackathon)
         {
             if (hackathon.CodingTimerStatus == TimerStatus.Running && hackathon.ActiveFreezeTime.HasValue)
@@ -175,11 +157,6 @@ namespace HackCoreBack.Controllers
             return hackathon.PausedRemainingSeconds ?? hackathon.AllocatedCodingMinutes * 60;
         }
 
-        /// <summary>
-        /// Формує payload, який клієнти отримують через SignalR або HTTP.
-        /// Містить статус, залишок секунд і серверний UTC-час — щоб клієнт міг
-        /// скомпенсувати мережеву затримку.
-        /// </summary>
         private static TimerStateDto BuildBroadcastPayload(Hackathon hackathon)
         {
             return new TimerStateDto
@@ -199,12 +176,9 @@ namespace HackCoreBack.Controllers
             var member = await _db.HackathonMembers
                 .FirstOrDefaultAsync(m => m.HackathonId == hackathonId && m.UserId == userId);
 
-            // Admin і Manager вважаються організаторами
             return member?.Role is MemberRole.Admin or MemberRole.Manager;
         }
     }
-
-    // ─── DTOs ─────────────────────────────────────────────────────────────
 
     public class TimerStateDto
     {

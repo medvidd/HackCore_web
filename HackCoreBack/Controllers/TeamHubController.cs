@@ -23,9 +23,6 @@ namespace HackCoreBack.Controllers
             _hubContext = hubContext;
         }
 
-        // ======================================================================
-        // ДОПОМІЖНІ МЕТОДИ
-        // ======================================================================
         private async Task<Participant?> GetCurrentParticipantAsync(Guid hackathonId)
         {
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
@@ -38,9 +35,6 @@ namespace HackCoreBack.Controllers
 
         private bool IsCaptain(Participant p) => p.RoleInTeam != null && p.RoleInTeam.Equals("Captain", StringComparison.OrdinalIgnoreCase);
 
-        // ======================================================================
-        // 1. GET: Списки для Lone Wolf
-        // ======================================================================
 
         [HttpGet("teams")]
         public async Task<IActionResult> GetOpenTeams(Guid hackathonId)
@@ -89,10 +83,6 @@ namespace HackCoreBack.Controllers
             return Ok(hackers);
         }
 
-        // ======================================================================
-        // 2. GET: Мої запити (Double-Shake)
-        // ======================================================================
-
         [HttpGet("my-requests")]
         public async Task<IActionResult> GetMyRequests(Guid hackathonId)
         {
@@ -108,7 +98,6 @@ namespace HackCoreBack.Controllers
 
             foreach (var req in requests)
             {
-                // Надіслані заявки
                 if (req.SenderType == RequestSender.Candidate && (req.Status == RequestStatus.Pending || req.Status == RequestStatus.Rejected))
                 {
                     result.Sent.Add(new SentRequestDto
@@ -121,7 +110,6 @@ namespace HackCoreBack.Controllers
                         CreatedAt = req.CreatedAt
                     });
                 }
-                // Вхідні запрошення (якщо капітан схвалив запит АБО капітан сам надіслав запрошення)
                 else if (req.Status == RequestStatus.ApprovedByCaptain)
                 {
                     var captain = req.Team.Participants.FirstOrDefault(IsCaptain);
@@ -172,7 +160,6 @@ namespace HackCoreBack.Controllers
         {
             var participant = await GetCurrentParticipantAsync(hackathonId);
 
-            // Якщо юзер не знайшовся або в нього немає команди — повертаємо 404
             if (participant == null || participant.TeamId == null)
                 return NotFound(new { message = "You don't have a team yet." });
 
@@ -208,9 +195,6 @@ namespace HackCoreBack.Controllers
             return Ok(response);
         }
 
-        // ======================================================================
-        // 3. MATCHMAKING: ДІЇ З ЗАПИТАМИ (Send, Approve, Reject, Accept)
-        // ======================================================================
 
         [HttpPost("requests/send")]
         public async Task<IActionResult> SendJoinRequest(Guid hackathonId, [FromBody] CreateJoinRequestDto dto)
@@ -232,7 +216,6 @@ namespace HackCoreBack.Controllers
             _context.TeamJoinRequests.Add(request);
             await _context.SaveChangesAsync();
 
-            // Сповіщаємо команду про нову заявку
             await _hubContext.Clients.Group($"team-{dto.TeamId}").SendAsync("HubIncomingRequestReceived");
 
             return Ok(new { message = "Request sent successfully." });
@@ -253,7 +236,7 @@ namespace HackCoreBack.Controllers
                 TeamId = captain.TeamId.Value,
                 MemberId = targetParticipant.MemberId,
                 Message = dto.Message,
-                Status = RequestStatus.ApprovedByCaptain, // Одразу схвалено капітаном, бо він ініціатор
+                Status = RequestStatus.ApprovedByCaptain, 
                 SenderType = RequestSender.Team,
                 CreatedAt = DateTime.UtcNow
             };
@@ -275,11 +258,9 @@ namespace HackCoreBack.Controllers
             var request = await _context.TeamJoinRequests.Include(r => r.Member).ThenInclude(m => m.Member).FirstOrDefaultAsync(r => r.Id == requestId && r.TeamId == captain.TeamId);
             if (request == null) return NotFound();
 
-            // Змінюємо статус (Запит стає Запрошенням)
             request.Status = RequestStatus.ApprovedByCaptain;
             await _context.SaveChangesAsync();
 
-            // Сповіщаємо кандидата
             await _hubContext.Clients.Group($"user-{request.Member.Member.UserId}").SendAsync("HubInvitationReceived");
 
             return Ok(new { message = "Request approved. Awaiting candidate confirmation." });
@@ -294,17 +275,14 @@ namespace HackCoreBack.Controllers
             var request = await _context.TeamJoinRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.MemberId == participant.MemberId);
             if (request == null || request.Status != RequestStatus.ApprovedByCaptain) return NotFound();
 
-            // 1. Додаємо юзера в команду
             participant.TeamId = request.TeamId;
             participant.RoleInTeam = "Member";
 
-            // 2. Видаляємо всі інші незавершені запити цього юзера (бо він вже в команді)
             var otherRequests = await _context.TeamJoinRequests.Where(r => r.MemberId == participant.MemberId).ToListAsync();
             _context.TeamJoinRequests.RemoveRange(otherRequests);
 
             await _context.SaveChangesAsync();
 
-            // Сповіщаємо команду та оновлюємо загальну дошку
             await _hubContext.Clients.Group($"team-{request.TeamId}").SendAsync("HubTeamMemberJoined", participant.MemberId);
             await _hubContext.Clients.Group($"hackathon-{hackathonId}").SendAsync("HubTeamsListUpdated");
 
@@ -317,7 +295,6 @@ namespace HackCoreBack.Controllers
             var captain = await GetCurrentParticipantAsync(hackathonId);
             if (captain == null || captain.TeamId == null || !IsCaptain(captain)) return Forbid();
 
-            // Підтягуємо Member, щоб знати, кому відправити SignalR
             var request = await _context.TeamJoinRequests
                 .Include(r => r.Member).ThenInclude(m => m.Member)
                 .FirstOrDefaultAsync(r => r.Id == requestId && r.TeamId == captain.TeamId);
@@ -327,7 +304,6 @@ namespace HackCoreBack.Controllers
                 request.Status = RequestStatus.Rejected;
                 await _context.SaveChangesAsync();
 
-                // ВІДПРАВЛЯЄМО СИГНАЛ КАНДИДАТУ! (Використовуємо той самий івент, він змушує фронт оновити запити)
                 await _hubContext.Clients.Group($"user-{request.Member.Member.UserId}").SendAsync("HubInvitationReceived");
             }
             return Ok();
@@ -342,22 +318,16 @@ namespace HackCoreBack.Controllers
             var request = await _context.TeamJoinRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.MemberId == participant.MemberId);
             if (request != null)
             {
-                // Зберігаємо ID команди ПЕРЕД тим, як видалити запит
                 var targetTeamId = request.TeamId;
 
                 _context.TeamJoinRequests.Remove(request);
                 await _context.SaveChangesAsync();
 
-                // ВІДПРАВЛЯЄМО СИГНАЛ КОМАНДІ:
-                // Використовуємо той самий івент, він просто змусить капітана перезавантажити список заявок
                 await _hubContext.Clients.Group($"team-{targetTeamId}").SendAsync("HubIncomingRequestReceived");
             }
             return Ok();
         }
 
-        // ======================================================================
-        // 4. ДІЇ З КОМАНДОЮ (Створити, Змінити, Видалити, Вигнати, Покинути)
-        // ======================================================================
 
         [HttpPost("teams")]
         public async Task<IActionResult> CreateTeam(Guid hackathonId, [FromBody] CreateHubTeamDto dto)
@@ -378,7 +348,6 @@ namespace HackCoreBack.Controllers
 
             _context.Teams.Add(team);
 
-            // Робимо творця капітаном
             participant.TeamId = team.Id;
             participant.RoleInTeam = "Captain";
 
@@ -399,10 +368,9 @@ namespace HackCoreBack.Controllers
 
             team.Name = dto.Name;
             team.TrackId = dto.TrackId;
-            team.Description = dto.Description; // ТЕПЕР ЦЕ ПРАЦЮЄ
+            team.Description = dto.Description; 
             team.LookingForSkills = dto.LookingForSkills ?? new List<string>();
 
-            // ПРИМУСОВО вказуємо EF Core, що масив JSON змінився
             _context.Entry(team).Property(t => t.LookingForSkills).IsModified = true;
 
             await _context.SaveChangesAsync();
@@ -440,7 +408,6 @@ namespace HackCoreBack.Controllers
             target.TeamId = null;
             target.RoleInTeam = null;
 
-            // Відкриваємо пошук людей, якщо вигнали когось
             var team = await _context.Teams.FindAsync(captain.TeamId);
             if (team != null) team.IsLookingForMembers = true;
 
@@ -469,13 +436,11 @@ namespace HackCoreBack.Controllers
 
             if (!remainingMembers.Any())
             {
-                // Видаляємо команду, якщо вона порожня
                 var team = await _context.Teams.FindAsync(teamId);
                 if (team != null) _context.Teams.Remove(team);
             }
             else if (isCaptain)
             {
-                // Передаємо капітанство першому ліпшому
                 remainingMembers.First().RoleInTeam = "Captain";
             }
 

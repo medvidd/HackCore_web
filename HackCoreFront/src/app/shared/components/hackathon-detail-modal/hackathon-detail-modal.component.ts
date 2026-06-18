@@ -26,7 +26,6 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
   confirmMode: 'delete' | 'leave' | null = null;
   isActionLoading = false;
 
-  // ✅ FIX: зберігаємо userId для перевірки в кік-події
   private currentUserId: string | null = null;
 
   private updateSub!: Subscription;
@@ -40,7 +39,6 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
   ) {}
 
   ngOnInit() {
-    // ✅ FIX: завантажуємо свій userId
     this.authService.getMyProfile().subscribe({
       next: (profile) => { this.currentUserId = profile.id; }
     });
@@ -51,7 +49,6 @@ export class HackathonDetailModalComponent implements OnChanges, OnInit, OnDestr
       }
     });
 
-    // ✅ FIX: якщо юзера видалили поки відкрита модалка — закрити і перекинути на профіль
     this.kickSub = this.signalRService.userRemovedFromHackathon$.subscribe(({ hackathonId, userId }) => {
       if (this.isOpen && this.hackathonId === hackathonId && userId === this.currentUserId) {
         this.close.emit(false); // закриваємо без refresh списку (він вже не учасник)

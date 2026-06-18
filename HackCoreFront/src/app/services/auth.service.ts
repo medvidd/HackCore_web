@@ -54,19 +54,18 @@ export class AuthService {
 
   private handleAuthentication(token: string) {
     localStorage.setItem('token', token);
-    this.loggedIn.next(true); // Повідомляємо додаток, що користувач увійшов
+    this.loggedIn.next(true);
   }
 
   logout() {
     localStorage.removeItem('token');
-    this.loggedIn.next(false); // Повідомляємо додаток про вихід
-    this.router.navigate(['/login']); // Перенаправляємо на сторінку входу
+    this.loggedIn.next(false);
+    this.router.navigate(['/login']);
   }
 
   getMyProfile(): Observable<UserProfile> {
     return this.http.get<UserProfile>(`${this.apiUrl}/Users/me`).pipe(
       tap(profile => {
-        // Оскільки на бекенді поки немає аватарки, ми "змішуємо" дані з бекенду з локальними
         const savedAvatar = localStorage.getItem('userAvatar');
         if (savedAvatar) {
           profile.avatarGradient = savedAvatar;
@@ -78,7 +77,6 @@ export class AuthService {
   }
 
   updateProfile(profileData: any): Observable<any> {
-    // Зберігаємо аватарку локально перед відправкою решти даних на сервер
     if (profileData.avatarGradient) {
       localStorage.setItem('userAvatar', profileData.avatarGradient);
     }

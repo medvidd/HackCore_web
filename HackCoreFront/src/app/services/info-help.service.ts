@@ -7,10 +7,10 @@ export interface ParticipantNotificationDto {
   id: string;
   message: string;
   timestamp: string;
-  type: string;      // 'Announcement' | 'HelpRequest'
+  type: string;
   isResolved: boolean;
   isImportant: boolean;
-  tag?: string | null; // <--- ДОДАНО: Це вирішує вашу помилку компіляції
+  tag?: string | null;
 }
 
 @Injectable({
@@ -44,14 +44,12 @@ export class InfoHelpService {
 
   private recalculateUnreadCount(hackathonId: string, feed: ParticipantNotificationDto[]): void {
     const lastRead = this.getLastReadTime(hackathonId);
-    // Рахуємо нові Анонси або вирішені запити
     const unread = feed.filter(item =>
       new Date(item.timestamp).getTime() > lastRead
     ).length;
     this.unreadCountSubject.next(unread);
   }
 
-  // 1. Отримання стрічки
   public fetchFeed(hackathonId: string): Observable<ParticipantNotificationDto[]> {
     return this.http.get<ParticipantNotificationDto[]>(`${this.apiUrl}/${hackathonId}/info-help/feed`).pipe(
       tap(feed => {
@@ -61,7 +59,6 @@ export class InfoHelpService {
     );
   }
 
-  // 2. Відправка запиту
   public submitHelpRequest(hackathonId: string, message: string): Observable<ParticipantNotificationDto> {
     const payload = { message };
     return this.http.post<ParticipantNotificationDto>(`${this.apiUrl}/${hackathonId}/info-help/help-requests`, payload).pipe(
@@ -75,9 +72,7 @@ export class InfoHelpService {
     );
   }
 
-  // 3. Динамічне оновлення через SignalR
   private setupSignalRSubscriptions(): void {
-    // Коли приходить анонс або ВІДПОВІДЬ
     this.signalR.newAnnouncement$.subscribe(announcement => {
       const newNotification: ParticipantNotificationDto = {
         id: announcement.id,
@@ -86,7 +81,7 @@ export class InfoHelpService {
         type: 'Announcement',
         isResolved: false,
         isImportant: announcement.targetTeamId != null,
-        tag: announcement.tag // <--- Передаємо тег з SignalR до UI
+        tag: announcement.tag
       };
 
       const currentFeed = this.feedSubject.value;
@@ -96,7 +91,6 @@ export class InfoHelpService {
       }
     });
 
-    // Коли ХТОСЬ ІЗ КОМАНДИ створив запит (динамічно з'являється у всіх в команді)
     this.signalR.teamHelpRequestCreated$.subscribe(req => {
       const currentFeed = this.feedSubject.value;
       if (!currentFeed.some(x => x.id === req.id)) {
@@ -104,7 +98,6 @@ export class InfoHelpService {
       }
     });
 
-    // Коли ментор вирішує ваш запит
     this.signalR.yourRequestResolved$.subscribe(requestId => {
       const currentFeed = this.feedSubject.value;
       const updatedFeed = currentFeed.map(item =>

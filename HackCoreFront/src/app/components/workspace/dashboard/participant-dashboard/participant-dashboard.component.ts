@@ -8,7 +8,6 @@ import { takeUntil } from 'rxjs/operators';
 
 import { ParticipantDashboardService, ParticipantDashboardDto } from '../../../../services/participant-dashboard.service';
 import { SignalrService } from '../../../../services/signalr.service';
-// Додаємо TimerStatus в імпорт
 import { TimerStateService, TimerStatus } from '../../../../services/timer-state.service';
 import { HackathonService } from '../../../../services/hackathon.service';
 
@@ -26,7 +25,7 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
   qualificationLinkInput: string = '';
 
   timeRemaining: string = '00:00:00';
-  timerStatus: TimerStatus | string = 'WAITING'; // Змінна статусу таймера
+  timerStatus: TimerStatus | string = 'WAITING';
   themeColor: string = '#00FF66';
 
   private destroy$ = new Subject<void>();
@@ -51,12 +50,10 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Підписка на час
     this.timerState.display$.pipe(takeUntil(this.destroy$)).subscribe(time => {
       this.timeRemaining = time;
     });
 
-    // Підписка на статус (RUNNING, PAUSED, WAITING)
     this.timerState.status$.pipe(takeUntil(this.destroy$)).subscribe(status => {
       this.timerStatus = status;
     });
@@ -78,7 +75,7 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ─── ЗАВАНТАЖЕННЯ ДАНИХ ТА SIGNALR ───────────────────────────────────────
+  // DATA LOADING AND SIGNALR
 
   loadDashboard(): void {
     if (!this.hackathonId) return;
@@ -119,8 +116,6 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
     this.signalR.hubTeamsListUpdated$.pipe(takeUntil(this.destroy$)).subscribe(reload);
   }
 
-  // ─── ДІЇ КОРИСТУВАЧА ───────────────────────────────────────────────────
-
   handleQualificationSubmit(): void {
     if (!this.qualificationLinkInput.trim()) return;
 
@@ -135,8 +130,6 @@ export class ParticipantDashboardComponent implements OnInit, OnDestroy {
       error: (err) => console.error('Error submitting qualification:', err)
     });
   }
-
-  // ─── ФОРМАТУВАННЯ ДЛЯ HTML ───────────────────────────────────────────
 
   getTimeUntilDeadline(): string {
     if (!this.state?.qualificationDeadline) return 'No deadline set';

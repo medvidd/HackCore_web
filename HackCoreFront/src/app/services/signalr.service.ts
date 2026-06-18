@@ -3,9 +3,9 @@ import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 
 export interface TimerPayload {
-  status: string;          // 'NotStarted' | 'Running' | 'Paused' | 'Finished'
+  status: string;
   remainingSeconds: number;
-  serverUtcNow: string;    // ISO string — для компенсації мережевої затримки
+  serverUtcNow: string;
 }
 
 @Injectable({
@@ -80,7 +80,6 @@ export class SignalrService {
       })
       .catch(err => console.error('SignalR connection error:', err));
 
-    // Реєстрація слухачів подій від бекенду
     this.hubConnection.on('HackathonUpdated', (hackathonId: string) => {
       this.zone.run(() => this.hackathonUpdated$.next(hackathonId));
     });
@@ -145,7 +144,6 @@ export class SignalrService {
       this.zone.run(() => this.yourRequestResolved$.next(id));
     });
 
-    // <--- ДОДАНО СЛУХАЧА --->
     this.hubConnection.on('TeamHelpRequestCreated', (req: any) => {
       this.zone.run(() => this.teamHelpRequestCreated$.next(req));
     });

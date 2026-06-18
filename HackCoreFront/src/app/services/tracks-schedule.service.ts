@@ -2,12 +2,9 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-// ==========================================
-// Інтерфейси (відповідають DTO з бекенду)
-// ==========================================
 
 export interface TrackDto {
-  id: string; // Змінено з number на string (Guid)
+  id: string;
   name: string;
   qualificationGuidelines: string | null;
   mainTaskGuidelines: string | null;
@@ -17,7 +14,7 @@ export interface TrackDto {
 export type EventType = 'general' | 'deadline' | 'meal' | 'workshop' | 'checkpoint';
 
 export interface ScheduleEventDto {
-  id: string; // Змінено з number на string (Guid)
+  id: string;
   title: string;
   description: string | null;
   eventType: EventType | string;
@@ -31,9 +28,6 @@ export interface UpdateScheduleOrderDto {
   newOrder: number;
 }
 
-// ==========================================
-// Сервіс
-// ==========================================
 
 @Injectable({
   providedIn: 'root'
@@ -42,8 +36,6 @@ export class TracksScheduleService {
   private apiUrl = 'http://localhost:5214/api/hackathons';
 
   constructor(private http: HttpClient) {}
-
-  // ─── ТРЕКИ (TRACKS) ──────────────────────────────────────────────────
 
   getTracks(hackathonId: string): Observable<TrackDto[]> {
     return this.http.get<TrackDto[]>(`${this.apiUrl}/${hackathonId}/tracks`);
@@ -68,8 +60,6 @@ export class TracksScheduleService {
   deleteTrack(hackathonId: string, trackId: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${hackathonId}/tracks/${trackId}`);
   }
-
-  // ─── РОЗКЛАД (SCHEDULE) ──────────────────────────────────────────────
 
   getSchedule(hackathonId: string): Observable<ScheduleEventDto[]> {
     return this.http.get<ScheduleEventDto[]>(`${this.apiUrl}/${hackathonId}/schedule`);

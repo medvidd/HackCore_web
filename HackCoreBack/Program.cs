@@ -29,7 +29,6 @@ builder.Services.AddDbContext<DbConfig>(options =>
         dataSource, 
         npgsqlOptions =>
         {
-            // ЯВНО реєструємо всі Enum-и для PostgreSQL
             npgsqlOptions.MapEnum<EventType>("enm_event_type");
             npgsqlOptions.MapEnum<MemberRole>("enm_member_role");
             npgsqlOptions.MapEnum<NotificationType>("enm_notification_type");

@@ -2,11 +2,6 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-// ==========================================
-// Інтерфейси (відповідають DTO з бекенду)
-// ==========================================
-
-// --- Criteria Setup ---
 export interface JudgingCriterionDto {
   id: string;
   trackId: string;
@@ -20,7 +15,6 @@ export interface CreateCriterionDto {
   maxPoints: number;
 }
 
-// --- Evaluation Sheet ---
 export interface ScoreDto {
   criterionId: string;
   points: number;
@@ -45,7 +39,6 @@ export interface JudgeInfoDto {
   role: string;
 }
 
-// --- Leaderboard ---
 export interface LeaderboardTeamDto {
   teamId: string;
   teamName: string;
@@ -56,10 +49,6 @@ export interface LeaderboardTeamDto {
   evaluatedByJudgesCount: number;
 }
 
-// ==========================================
-// Сервіс
-// ==========================================
-
 @Injectable({
   providedIn: 'root'
 })
@@ -67,8 +56,6 @@ export class JudgingService {
   private apiUrl = 'http://localhost:5214/api/hackathons';
 
   constructor(private http: HttpClient) {}
-
-  // ─── 1. CRITERIA SETUP (Admin) ───────────────────────────────────────
 
   getCriteria(hackathonId: string): Observable<JudgingCriterionDto[]> {
     return this.http.get<JudgingCriterionDto[]>(`${this.apiUrl}/${hackathonId}/judging/criteria`);
@@ -81,8 +68,6 @@ export class JudgingService {
   deleteCriterion(hackathonId: string, criterionId: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${hackathonId}/judging/criteria/${criterionId}`);
   }
-
-  // ─── 2. EVALUATION SHEET (Judge) ─────────────────────────────────────
 
   getJudges(hackathonId: string): Observable<JudgeInfoDto[]> {
     return this.http.get<JudgeInfoDto[]>(`${this.apiUrl}/${hackathonId}/judging/judges`);
@@ -99,8 +84,6 @@ export class JudgingService {
   saveTeamEvaluation(hackathonId: string, data: SaveEvaluationDto): Observable<any> {
     return this.http.put(`${this.apiUrl}/${hackathonId}/judging/evaluations`, data);
   }
-
-  // ─── 3. LEADERBOARD ──────────────────────────────────────────────────
 
   getLeaderboard(hackathonId: string, trackId?: string | null): Observable<LeaderboardTeamDto[]> {
     let params = new HttpParams();

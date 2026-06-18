@@ -17,23 +17,18 @@ namespace HackCoreBack.Controllers
         private readonly DbConfig _context;
         private readonly IHubContext<HackathonHub> _hubContext;
 
-        // Інжектуємо DbConfig та SignalR Hub
         public InfoHelpController(DbConfig context, IHubContext<HackathonHub> hubContext)
         {
             _context = context;
             _hubContext = hubContext;
         }
 
-        // ======================================================================
-        // 1. Отримання стрічки (Анонси + Власні запити)
-        // ======================================================================
         [HttpGet("feed")]
         public async Task<IActionResult> GetFeed(Guid hackathonId)
         {
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
             if (!Guid.TryParse(userIdStr, out var userId)) return Unauthorized();
 
-            // Отримуємо мембера та його TeamId (якщо є)
             var member = await _context.HackathonMembers
                 .Include(m => m.Participant)
                 .FirstOrDefaultAsync(m => m.HackathonId == hackathonId && m.UserId == userId);
@@ -42,9 +37,6 @@ namespace HackCoreBack.Controllers
 
             var teamId = member.Participant?.TeamId;
 
-            // Витягуємо повідомлення: 
-            // 1. Усі Announcement (глобальні або для цієї команди)
-            // 2. HelpRequest (лише ті, які відправив цей конкретний юзер)
             var notifications = await _context.Notifications
                 .Where(n => n.HackathonId == hackathonId &&
                            ((n.Type == NotificationType.Announcement && (n.TargetTeamId == null || n.TargetTeamId == teamId)) ||
@@ -58,16 +50,13 @@ namespace HackCoreBack.Controllers
                     Type = n.Type.ToString(),
                     IsResolved = n.IsResolved,
                     IsImportant = n.TargetTeamId != null && n.Type == NotificationType.Announcement,
-                    Tag = n.Tag // <-- ДОДАНО
+                    Tag = n.Tag 
                 })
                 .ToListAsync();
 
             return Ok(notifications);
         }
 
-        // ======================================================================
-        // 2. Створення запиту про допомогу (від учасника до організаторів)
-        // ======================================================================
         [HttpPost("help-requests")]
         public async Task<IActionResult> CreateHelpRequest(Guid hackathonId, [FromBody] CreateHelpRequestDto dto)
         {
@@ -82,7 +71,6 @@ namespace HackCoreBack.Controllers
 
             var teamId = member.Participant?.TeamId;
 
-            // Отримуємо назву команди для того, щоб відправити організаторам гарне сповіщення
             string teamName = "Lone Wolf";
             if (teamId.HasValue)
             {
@@ -90,7 +78,6 @@ namespace HackCoreBack.Controllers
                 teamName = team?.Name ?? "Unknown Team";
             }
 
-            // 1. Зберігаємо запит у базу даних
             var request = new Notification
             {
                 Id = Guid.NewGuid(),
@@ -106,9 +93,6 @@ namespace HackCoreBack.Controllers
             _context.Notifications.Add(request);
             await _context.SaveChangesAsync();
 
-            // =====================================================
-            // ДИНАМІКА: ВІДПРАВЛЯЄМО SIGNALR ОРГАНІЗАТОРАМ
-            // =====================================================
             var organizerPayload = new HelpRequestDto
             {
                 Id = request.Id,
@@ -119,13 +103,10 @@ namespace HackCoreBack.Controllers
                 CreatedAt = request.CreatedAt
             };
 
-            // Надсилаємо тільки в групу організаторів (адміни/менеджери)
             await _hubContext.Clients.Group($"hackathon-{hackathonId}-organizers")
                 .SendAsync("NewHelpRequest", organizerPayload);
 
-            // =====================================================
 
-            // Повертаємо створений об'єкт самому учаснику, щоб фронтенд міг одразу додати його в стрічку
             var responsePayload = new ParticipantNotificationDto
             {
                 Id = request.Id,

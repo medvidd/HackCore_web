@@ -113,7 +113,7 @@ namespace HackCoreBack.Controllers
                 .Where(u => u.Email.ToLower().Contains(searchTerm) ||
                             u.FirstName.ToLower().Contains(searchTerm) ||
                             u.LastName.ToLower().Contains(searchTerm))
-                .Take(5) // Повертаємо лише 5 найкращих збігів для випадаючого списку
+                .Take(5) 
                 .Select(u => new {
                     id = u.Id,
                     email = u.Email,

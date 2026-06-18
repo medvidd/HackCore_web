@@ -23,7 +23,6 @@ export class EnterHackathonModalComponent implements OnChanges {
 
   codeArray: string[] = new Array(10).fill('');
 
-  // ─── Стан запиту ─────────────────────────────────────────────────────────
   joinState: JoinState = 'idle';
   errorMsg  = '';
   successMsg = '';
@@ -47,7 +46,6 @@ export class EnterHackathonModalComponent implements OnChanges {
 
   get isLoading(): boolean { return this.joinState === 'loading'; }
 
-  // ─── Статус рядок у футері ────────────────────────────────────────────────
   get statusText(): string {
     if (this.joinState === 'loading') return 'authenticating...';
     if (this.joinState === 'success') return 'access granted';
@@ -63,9 +61,7 @@ export class EnterHackathonModalComponent implements OnChanges {
     return '';
   }
 
-  // ─── Введення символів ───────────────────────────────────────────────────
   onInput(event: Event, index: number) {
-    // При будь-якому введенні скидаємо помилку
     if (this.joinState === 'error') {
       this.joinState = 'idle';
       this.errorMsg  = '';
@@ -104,7 +100,6 @@ export class EnterHackathonModalComponent implements OnChanges {
     }
   }
 
-  // ─── Submit ──────────────────────────────────────────────────────────────
   onSubmit() {
     if (!this.isComplete || this.isLoading) return;
 
@@ -116,7 +111,7 @@ export class EnterHackathonModalComponent implements OnChanges {
     this.hackathonService.enterHackathon(code).subscribe({
       next: () => {
         this.joinState  = 'success';
-        this.successMsg = 'OK: Ви успішно приєднались до хакатону!';
+        this.successMsg = 'OK: You were joined to the hackathon successfully!';
         this.joined.emit();
         setTimeout(() => this.onClose(), 1400);
       },
@@ -143,7 +138,6 @@ export class EnterHackathonModalComponent implements OnChanges {
   }
 
   private shakeInputs(): void {
-    // Додаємо клас shake — CSS анімація
     const container = document.querySelector('.inputs-container');
     if (container) {
       container.classList.add('shake');

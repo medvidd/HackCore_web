@@ -34,7 +34,6 @@ export interface SendAnnouncementDto {
 export class HelpDeskService {
   private apiUrl = 'http://localhost:5214/api/hackathons';
 
-  // State Management
   private requestsSubject = new BehaviorSubject<HelpRequestDto[]>([]);
   private announcementsSubject = new BehaviorSubject<AnnouncementDto[]>([]);
   private unresolvedCountSubject = new BehaviorSubject<number>(0);
@@ -75,8 +74,6 @@ export class HelpDeskService {
     const count = this.requestsSubject.value.filter(r => !r.isResolved).length;
     this.unresolvedCountSubject.next(count);
   }
-
-  // ─── HTTP Запити ──────────────────────────────────────────────────────
 
   fetchRequests(hackathonId: string): Observable<HelpRequestDto[]> {
     return this.http.get<HelpRequestDto[]>(`${this.apiUrl}/${hackathonId}/help-desk/requests`).pipe(

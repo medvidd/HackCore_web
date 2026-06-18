@@ -6,7 +6,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const token = authService.getToken();
 
-  // Якщо токен є, клонуємо запит і додаємо заголовок Authorization
   if (token) {
     req = req.clone({
       setHeaders: {

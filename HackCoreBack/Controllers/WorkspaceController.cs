@@ -23,9 +23,6 @@ namespace HackCoreBack.Controllers
             _hubContext = hubContext;
         }
 
-        // ======================================================================
-        // ДОПОМІЖНИЙ МЕТОД: Отримання поточного учасника та його команди
-        // ======================================================================
         private async Task<(Participant? participant, Team? team)> GetCurrentUserContextAsync(Guid hackathonId)
         {
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
@@ -38,16 +35,13 @@ namespace HackCoreBack.Controllers
             if (participant?.TeamId == null) return (participant, null);
 
             var team = await _context.Teams
-                .Include(t => t.Track) // Щоб дістати MainTaskGuidelines
+                .Include(t => t.Track) 
                 .FirstOrDefaultAsync(t => t.Id == participant.TeamId);
 
             return (participant, team);
         }
 
 
-        // ======================================================================
-        // 1. GET: Отримати весь стан дошки (Brief, Links, Tasks)
-        // ======================================================================
         [HttpGet]
         public async Task<IActionResult> GetWorkspaceBoard(Guid hackathonId)
         {
@@ -56,14 +50,12 @@ namespace HackCoreBack.Controllers
             if (participant == null) return Forbid("You are not a member of this hackathon.");
             if (team == null) return BadRequest(new { message = "You must be in a team to access the workspace." });
 
-            // Спочатку завантажуємо дані з бази в пам'ять сервера
             var tasksDb = await _context.KanbanTasks
                 .Include(t => t.Assignee).ThenInclude(a => a.User)
                 .Where(t => t.TeamId == team.Id)
                 .OrderBy(t => t.OrderIndex)
                 .ToListAsync();
 
-            // Тепер безпечно мапимо статуси у ті рядки, що очікує Angular
             var tasks = tasksDb.Select(t => new WorkspaceTaskDto
             {
                 Id = t.Id,
@@ -108,9 +100,6 @@ namespace HackCoreBack.Controllers
             return Ok(response);
         }
 
-        // ======================================================================
-        // 2. PUT: Оновити посилання проєкту (Resources)
-        // ======================================================================
         [HttpPut("resources")]
         public async Task<IActionResult> UpdateResources(Guid hackathonId, [FromBody] ProjectResourcesDto dto)
         {
@@ -122,16 +111,11 @@ namespace HackCoreBack.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Відправляємо оновлення ТІЛЬКИ учасникам цієї команди
             await _hubContext.Clients.Group($"team-{team.Id}").SendAsync("WorkspaceResourcesUpdated", dto);
 
             return Ok(new { message = "Resources updated successfully." });
         }
 
-
-        // ======================================================================
-        // 3. POST: Створити нове завдання
-        // ======================================================================
         [HttpPost("tasks")]
         public async Task<IActionResult> CreateTask(Guid hackathonId, [FromBody] SaveWorkspaceTaskDto dto)
         {
@@ -141,7 +125,6 @@ namespace HackCoreBack.Controllers
             if (!Enum.TryParse<KanbanTaskStatus>(dto.Status.Replace("_", ""), true, out var statusEnum))
                 return BadRequest("Invalid task status.");
 
-            // Знаходимо максимальний індекс у цій колонці, щоб додати таску в кінець
             var maxOrder = await _context.KanbanTasks
                 .Where(t => t.TeamId == team.Id && t.Status == statusEnum)
                 .MaxAsync(t => (int?)t.OrderIndex) ?? -1;
@@ -160,7 +143,6 @@ namespace HackCoreBack.Controllers
             _context.KanbanTasks.Add(newTask);
             await _context.SaveChangesAsync();
 
-            // Підтягуємо ім'я виконавця для відправки по SignalR
             string? assigneeName = null;
             if (newTask.AssigneeId.HasValue)
             {
@@ -189,9 +171,6 @@ namespace HackCoreBack.Controllers
         }
 
 
-        // ======================================================================
-        // 4. PUT: Редагувати існуюче завдання
-        // ======================================================================
         [HttpPut("tasks/{taskId}")]
         public async Task<IActionResult> UpdateTask(Guid hackathonId, Guid taskId, [FromBody] SaveWorkspaceTaskDto dto)
         {
@@ -211,16 +190,12 @@ namespace HackCoreBack.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Відправляємо SignalR івент. Фронтенд просто оновить дані цієї картки
             await _hubContext.Clients.Group($"team-{team.Id}").SendAsync("WorkspaceTaskUpdated", taskId, dto);
 
             return Ok(new { message = "Task updated successfully." });
         }
 
 
-        // ======================================================================
-        // 5. DELETE: Видалити завдання
-        // ======================================================================
         [HttpDelete("tasks/{taskId}")]
         public async Task<IActionResult> DeleteTask(Guid hackathonId, Guid taskId)
         {
@@ -239,9 +214,6 @@ namespace HackCoreBack.Controllers
         }
 
 
-        // ======================================================================
-        // 6. PATCH: Зберегти порядок карток (Drag & Drop)
-        // ======================================================================
         [HttpPatch("tasks/reorder")]
         public async Task<IActionResult> ReorderTasks(Guid hackathonId, [FromBody] ReorderTasksDto dto)
         {
@@ -267,7 +239,6 @@ namespace HackCoreBack.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Сповіщаємо інших учасників команди, щоб у них картки перемістилися
             await _hubContext.Clients.Group($"team-{team.Id}").SendAsync("WorkspaceTasksReordered", dto.Tasks);
 
             return Ok(new { message = "Tasks reordered successfully." });

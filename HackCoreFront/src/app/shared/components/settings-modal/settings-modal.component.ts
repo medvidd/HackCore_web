@@ -70,7 +70,6 @@ export class SettingsModalComponent implements OnInit, OnChanges {
   showPasswordSection = false;
   showDeleteSection   = false;
 
-  // ─── Повідомлення про успіх/помилку ──────────────────────────────────────
   passwordSuccessMsg = '';
   passwordServerErr  = '';
   saveServerErr      = '';
@@ -154,7 +153,6 @@ export class SettingsModalComponent implements OnInit, OnChanges {
     });
   }
 
-  // ─── Геттери для шаблону ─────────────────────────────────────────────────
   get sf() { return this.settingsForm.controls; }
   get pf() { return this.passwordForm.controls; }
 
@@ -188,7 +186,6 @@ export class SettingsModalComponent implements OnInit, OnChanges {
     return 'Invalid value';
   }
 
-  // Перевірка крос-поле помилок окремо для підсвічування полів
   isPasswordMismatch(): boolean {
     return !!(
       this.passwordForm.errors?.['passwordMismatch'] &&
@@ -211,7 +208,6 @@ export class SettingsModalComponent implements OnInit, OnChanges {
     };
   }
 
-  // ─── Strength ────────────────────────────────────────────────────────────
   get newPasswordStrength(): number {
     const val: string = this.pf['newPassword'].value || '';
     let score = 0;
@@ -231,7 +227,6 @@ export class SettingsModalComponent implements OnInit, OnChanges {
     return ['', 'strength-weak', 'strength-fair', 'strength-good', 'strength-strong'][this.newPasswordStrength] || '';
   }
 
-  // ─── Actions ─────────────────────────────────────────────────────────────
   selectGradient(gradient: string) { this.selectedGradient = gradient; }
 
   onClose() { this.close.emit(); }

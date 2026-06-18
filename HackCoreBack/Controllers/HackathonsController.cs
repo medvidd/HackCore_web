@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace HackCoreBack.Controllers
 {
@@ -397,7 +398,6 @@ namespace HackCoreBack.Controllers
             if (currentMember == null || currentMember.Role == MemberRole.Participant)
                 return Forbid("Only organizers can view the crew list.");
 
-            // ✅ FIX: визначаємо creator через надійне поле CreatorUserId
             var creatorId = hackathon.CreatorId;
 
             var crew = hackathon.HackathonMembers
@@ -436,7 +436,6 @@ namespace HackCoreBack.Controllers
             var targetMember = hackathon.HackathonMembers.FirstOrDefault(hm => hm.UserId == memberUserId);
             if (targetMember == null) return NotFound(new { message = "Member not found in this hackathon." });
 
-            // ✅ FIX: захищаємо creator від зміни ролі через надійне поле
             if (targetMember.UserId == hackathon.CreatorId)
                 return BadRequest(new { message = "You cannot change the role of the creator." });
 

@@ -31,7 +31,6 @@ public partial class Team
 
     public string? Description { get; set; }
 
-
     public virtual Hackathon Hackathon { get; set; } = null!;
 
     public virtual ICollection<KanbanTask> KanbanTasks { get; set; } = new List<KanbanTask>();

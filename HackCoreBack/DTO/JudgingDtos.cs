@@ -4,13 +4,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HackCoreBack.DTOs
 {
-    // ==========================================
-    // 1. CRITERIA SETUP (Admin)
-    // ==========================================
+    // CRITERIA SETUP
 
-    /// <summary>
-    /// DTO для виводу списку існуючих критеріїв (Read)
-    /// </summary>
     public class JudgingCriterionDto
     {
         public Guid Id { get; set; }
@@ -19,9 +14,6 @@ namespace HackCoreBack.DTOs
         public double MaxPoints { get; set; }
     }
 
-    /// <summary>
-    /// DTO для створення нового критерію (Write)
-    /// </summary>
     public class CreateCriterionDto
     {
         [Required]
@@ -30,18 +22,13 @@ namespace HackCoreBack.DTOs
         [Required, MaxLength(100)]
         public string Name { get; set; } = null!;
 
-        [Required, Range(0.5, 100)] // Дозволяємо дробові оцінки, наприклад від 0.5 до 100
+        [Required, Range(0.5, 100)] 
         public double MaxPoints { get; set; }
     }
 
 
-    // ==========================================
-    // 2. EVALUATION SHEET (Judge)
-    // ==========================================
+    // EVALUATION SHEET 
 
-    /// <summary>
-    /// DTO для однієї оцінки за один критерій
-    /// </summary>
     public class ScoreDto
     {
         [Required]
@@ -51,21 +38,14 @@ namespace HackCoreBack.DTOs
         public double Points { get; set; }
     }
 
-    /// <summary>
-    /// DTO для отримання поточних оцінок команди ВІД конкретного судді (Read)
-    /// Використовується, коли суддя (або адмін в режимі View Judge Sheet) відкриває команду.
-    /// </summary>
     public class TeamEvaluationDto
     {
         public Guid TeamId { get; set; }
         public Guid JudgeId { get; set; }
         public List<ScoreDto> Scores { get; set; } = new();
-        public string? Feedback { get; set; } // Відгук з таблиці JudgeFeedbacks
+        public string? Feedback { get; set; } 
     }
 
-    /// <summary>
-    /// DTO для ЗБЕРЕЖЕННЯ оцінок та відгуку суддею (Write)
-    /// </summary>
     public class SaveEvaluationDto
     {
         [Required]
@@ -74,45 +54,28 @@ namespace HackCoreBack.DTOs
         [Required]
         public List<ScoreDto> Scores { get; set; } = new();
 
-        [MaxLength(2000)] // Обмеження на довжину коментаря
+        [MaxLength(2000)] 
         public string? Feedback { get; set; }
     }
 
-    /// <summary>
-    /// DTO для випадного списку "View Judge Sheet" (тільки для Admin)
-    /// </summary>
     public class JudgeInfoDto
     {
-        public Guid JudgeId { get; set; } // HackathonMember.Id
-        public string Name { get; set; } = null!; // User.FirstName + User.LastName
-        public string Role { get; set; } = null!; // Admin або Manager
+        public Guid JudgeId { get; set; } 
+        public string Name { get; set; } = null!; 
+        public string Role { get; set; } = null!; 
     }
 
 
-    // ==========================================
-    // 3. LEADERBOARD
-    // ==========================================
+    // LEADERBOARD
 
-    /// <summary>
-    /// DTO для відображення команди в рейтинговій таблиці (Read)
-    /// </summary>
     public class LeaderboardTeamDto
     {
         public Guid TeamId { get; set; }
         public string TeamName { get; set; } = null!;
         public Guid TrackId { get; set; }
         public string TrackName { get; set; } = null!;
-
-        // Середнє арифметичне балів від усіх суддів, які оцінили команду
         public double RawAverage { get; set; }
-
-        // Наразі ми відмовились від таблиці штрафів/бонусів у БД, 
-        // тому FinalScore буде дорівнювати RawAverage. 
-        // Але ми залишаємо обидва поля в DTO, щоб фронтенд працював без помилок 
-        // і ми мали місце для маневру в майбутньому (напр. пряме редагування FinalScore).
         public double FinalScore { get; set; }
-
-        // Корисно для організаторів: скільки суддів вже оцінили цю команду
         public int EvaluatedByJudgesCount { get; set; }
     }
 }

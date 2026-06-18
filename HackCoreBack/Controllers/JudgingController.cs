@@ -33,10 +33,6 @@ namespace HackCoreBack.Controllers
                 .FirstOrDefaultAsync(m => m.HackathonId == hackathonId && m.UserId == userId);
         }
 
-        // ======================================================================
-        // 1. CRITERIA SETUP
-        // ======================================================================
-
         [HttpGet("criteria")]
         public async Task<IActionResult> GetCriteria(Guid hackathonId)
         {
@@ -104,24 +100,18 @@ namespace HackCoreBack.Controllers
             return Ok(new { message = "Criterion deleted successfully." });
         }
 
-        // ======================================================================
-        // 2. EVALUATION SHEET
-        // ======================================================================
-
         [HttpGet("judges")]
         public async Task<IActionResult> GetJudgesList(Guid hackathonId)
         {
             var member = await GetCurrentMemberAsync(hackathonId);
             if (member == null || member.Role == MemberRole.Participant) return StatusCode(403);
 
-            // 1. Отримуємо ID тільки тих, хто вже має хоча б один збережений бал
             var activeJudgesIds = await _context.Scores
                 .Where(s => s.Criterion.HackathonId == hackathonId)
                 .Select(s => s.JudgeId)
                 .Distinct()
                 .ToListAsync();
 
-            // Знаходимо тих, хто має хоча б один текстовий відгук
             var activeFeedbackJudgesIds = await _context.JudgeFeedbacks
                 .Where(f => f.Team.HackathonId == hackathonId)
                 .Select(f => f.JudgeId)
@@ -130,13 +120,12 @@ namespace HackCoreBack.Controllers
 
             var allActiveIds = activeJudgesIds.Union(activeFeedbackJudgesIds).Distinct().ToList();
 
-            // 2. Отримуємо організаторів, ЯКІ Є В СПИСКУ АКТИВНИХ (включаючи самого себе, щоб фронтенд знав, чи активні ми)
             var judges = await _context.HackathonMembers
                 .Include(m => m.User)
                 .Where(m => m.HackathonId == hackathonId && allActiveIds.Contains(m.Id) && m.Role != MemberRole.Participant)
                 .Select(m => new JudgeInfoDto
                 {
-                    JudgeId = m.UserId, // Важливо! Передаємо UserId, бо поточний користувач автентифікується по UserId
+                    JudgeId = m.UserId, 
                     Name = $"{m.User.FirstName} {m.User.LastName}",
                     Role = m.Role.ToString()
                 })
@@ -151,7 +140,6 @@ namespace HackCoreBack.Controllers
             var member = await GetCurrentMemberAsync(hackathonId);
             if (member == null || member.Role == MemberRole.Participant) return StatusCode(403);
 
-            // Якщо передано judgeId - шукаємо MemberId цього користувача. Якщо ні - беремо себе
             var targetMemberId = member.Id;
             if (judgeId.HasValue)
             {
@@ -189,7 +177,6 @@ namespace HackCoreBack.Controllers
             var team = await _context.Teams.FirstOrDefaultAsync(t => t.Id == dto.TeamId && t.HackathonId == hackathonId);
             if (team == null) return NotFound(new { message = "Team not found." });
 
-            // ЗАХИСТ ВІД 500: Беремо лише існуючі критерії
             var validCriterionIds = await _context.JudgingCriteria
                 .Where(c => c.HackathonId == hackathonId)
                 .Select(c => c.Id)
@@ -201,7 +188,6 @@ namespace HackCoreBack.Controllers
 
             foreach (var inputScore in dto.Scores)
             {
-                // Якщо критерію більше немає в БД - пропускаємо його і не падаємо
                 if (!validCriterionIds.Contains(inputScore.CriterionId)) continue;
 
                 var current = existingScores.FirstOrDefault(s => s.CriterionId == inputScore.CriterionId);
@@ -249,10 +235,6 @@ namespace HackCoreBack.Controllers
 
             return Ok(new { message = "Evaluation saved successfully." });
         }
-
-        // ======================================================================
-        // 3. LEADERBOARD
-        // ======================================================================
 
         [HttpGet("leaderboard")]
         public async Task<IActionResult> GetLeaderboard(Guid hackathonId, [FromQuery] Guid? trackId)

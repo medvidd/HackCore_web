@@ -53,11 +53,11 @@ export interface AddCrewMemberDto {
 }
 
 export interface CrewMemberDto {
-  id: string; // Це UserId
+  id: string;
   firstName: string;
   lastName: string;
   email: string;
-  phoneNumber?: string; // <--- Додано
+  phoneNumber?: string;
   role: string;
   isCreator?: boolean;
 }
@@ -121,28 +121,23 @@ export class HackathonService {
     return this.http.put(`${this.apiUrl}/${id}/settings`, settings);
   }
 
-  // Зміна Join Code
   regenerateJoinCode(id: string) {
     return this.http.post<{ message: string, joinCode: string }>(`${this.apiUrl}/${id}/regenerate-code`, {});
   }
 
-  // Отримання списку команди (Вам потрібно буде додати цей GET метод на бекенді, якщо його ще немає)
   getCrewMembers(id: string) {
     return this.http.get<CrewMemberDto[]>(`${this.apiUrl}/${id}/members`);
   }
 
-  // Додавання організатора
   addCrewMember(id: string, data: AddCrewMemberDto) {
     return this.http.post(`${this.apiUrl}/${id}/members/add`, data);
   }
 
-  // Видалення організатора
   removeCrewMember(hackathonId: string, memberUserId: string) {
     return this.http.delete(`${this.apiUrl}/${hackathonId}/members/${memberUserId}`);
   }
 
   searchUsers(query: string): Observable<any[]> {
-    // URL змініть на ваш, якщо UsersController знаходиться за іншим шляхом
     return this.http.get<any[]>(`http://localhost:5214/api/Users/search?query=${query}`);
   }
 
@@ -150,7 +145,6 @@ export class HackathonService {
     return this.http.put(`${this.apiUrl}/${hackathonId}/members/${memberUserId}/role`, {role});
   }
 
-  // --- Допоміжні методи для форматування ---
 
   private mapStatus(statusCode: number | string): string {
     if (statusCode === 0 || statusCode === 'Upcoming') return 'Upcoming';
@@ -178,7 +172,6 @@ export class HackathonService {
     }
   }
 
-  // Метод для форматування одиночної дати (наприклад: May 20, 2026)
   private formatSingleDate(dateISO: string): string {
     if (!dateISO) return '';
     const d = new Date(dateISO);

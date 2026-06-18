@@ -13,7 +13,7 @@ namespace HackCoreBack.Controllers
     public class ParticipantsController : ControllerBase
     {
         private readonly DbConfig _context;
-        private readonly IHubContext<HackathonHub> _hubContext; // <-- ДОДАНО ПОЛЕ ДЛЯ SIGNALR
+        private readonly IHubContext<HackathonHub> _hubContext; 
 
         public ParticipantsController(DbConfig context, IHubContext<HackathonHub> hubContext)
         {
@@ -21,20 +21,15 @@ namespace HackCoreBack.Controllers
             _hubContext = hubContext;
         }
 
-        /// <summary>
-        /// Отримання профілю поточного авторизованого учасника всередині хакатону
-        /// </summary>
         [HttpGet("me")]
         public async Task<ActionResult<ParticipantProfileDto>> GetMyProfile(Guid hackathonId)
         {
-            // Витягуємо ID користувача з токена (перевіряємо як стандартний NameIdentifier, так і оригінальний "sub")
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
             if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out Guid userId))
             {
                 return Unauthorized("User is not authenticated.");
             }
 
-            // Шукаємо членство користувача у конкретному хакатоні, підтягуючи глобальний профіль та профіль учасника
             var member = await _context.HackathonMembers
                 .Include(m => m.User)
                 .Include(m => m.Participant)
@@ -45,7 +40,6 @@ namespace HackCoreBack.Controllers
                 return NotFound("You are not a member of this hackathon.");
             }
 
-            // Формуємо DTO для відповіді
             var profileDto = new ParticipantProfileDto
             {
                 FirstName = member.User.FirstName,
@@ -60,15 +54,12 @@ namespace HackCoreBack.Controllers
             return Ok(profileDto);
         }
 
-        /// <summary>
-        /// Оновлення інформації "About Me" та списку навичок поточного учасника
-        /// </summary>
         [HttpPut("me")]
         public async Task<IActionResult> UpdateMyProfile(Guid hackathonId, [FromBody] UpdateParticipantProfileDto dto)
         {
             if (dto == null)
             {
-                return BadRequest("Некоректні дані запиту.");
+                return BadRequest("Incorrect request data.");
             }
 
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
@@ -77,7 +68,6 @@ namespace HackCoreBack.Controllers
                 return Unauthorized();
             }
 
-            // ДОДАНО .Include(m => m.User), щоб завантажити дані користувача (в т.ч. номер телефону)
             var member = await _context.HackathonMembers
                 .Include(m => m.User)
                 .Include(m => m.Participant)
@@ -85,10 +75,9 @@ namespace HackCoreBack.Controllers
 
             if (member == null)
             {
-                return NotFound("Учасника не знайдено у межах цього хакатону.");
+                return NotFound("No participant was found within this hackathon.");
             }
 
-            // Якщо запис у таблиці Participants для цього члена ще не існує, створюємо його
             if (member.Participant == null)
             {
                 member.Participant = new Participant
@@ -99,7 +88,6 @@ namespace HackCoreBack.Controllers
                 _context.Participants.Add(member.Participant);
             }
 
-            // Оновлюємо лише дозволені для редагування поля
             member.Participant.Description = dto.Description;
             member.Participant.Skills = dto.Skills;
 
@@ -109,10 +97,9 @@ namespace HackCoreBack.Controllers
             }
             catch (DbUpdateConcurrencyException)
             {
-                return StatusCode(500, "Помилка під час збереження даних. Спробуйте пізніше.");
+                return StatusCode(500, "Error saving data. Please try again later.");
             }
 
-            // Тепер member.User гарантовано існує в пам'яті, і NullReferenceException не виникне
             var profileUpdatePayload = new
             {
                 memberId = member.Id,
@@ -121,7 +108,6 @@ namespace HackCoreBack.Controllers
                 phoneNumber = member.User.PhoneNumber
             };
 
-            // Відправляємо подію всім у цьому хакатоні
             await _hubContext.Clients.Group($"hackathon-{hackathonId}")
                 .SendAsync("ParticipantProfileUpdated", profileUpdatePayload);
 

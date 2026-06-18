@@ -6,7 +6,6 @@ import {
 } from '@angular/forms';
 import { HackathonService } from '../../../services/hackathon.service';
 
-// ─── Валідатор: кінцева дата > початкова ─────────────────────────────────────
 function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
   const start = group.get('startDate')?.value;
   const end   = group.get('endDate')?.value;
@@ -16,20 +15,17 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
   return null;
 }
 
-// ─── Валідатор: початкова дата не в минулому ──────────────────────────────────
 function futureDateValidator(control: AbstractControl): ValidationErrors | null {
   if (!control.value) return null;
   return new Date(control.value) <= new Date() ? { pastDate: true } : null;
 }
 
-// ─── Валідатор: сумарний час кодингу > 0 ─────────────────────────────────────
 function codingTimeValidator(group: AbstractControl): ValidationErrors | null {
   const days  = Number(group.get('allocatedCodingDays')?.value  || 0);
   const hours = Number(group.get('allocatedCodingHours')?.value || 0);
   return days === 0 && hours === 0 ? { zeroCodingTime: true } : null;
 }
 
-// ─── Валідатор: coding time не перевищує тривалість події ────────────────────
 function codingExceedsDurationValidator(group: AbstractControl): ValidationErrors | null {
   const start = group.get('startDate')?.value;
   const end   = group.get('endDate')?.value;
@@ -114,7 +110,6 @@ export class CreateHackathonModalComponent implements OnInit, OnChanges {
 
   get f() { return this.createForm.controls; }
 
-  // ─── Хелпери для помилок полів ───────────────────────────────────────────
   getError(field: string): string {
     const ctrl = this.createForm.get(field);
     if (!ctrl?.invalid || !ctrl.touched) return '';
@@ -140,7 +135,6 @@ export class CreateHackathonModalComponent implements OnInit, OnChanges {
     );
   }
 
-  // ─── Coding time перевищує тривалість події ───────────────────────────────
   get codingExceedsDurationError(): boolean {
     return !!(
       this.createForm.errors?.['codingExceedsDuration'] &&
@@ -151,7 +145,6 @@ export class CreateHackathonModalComponent implements OnInit, OnChanges {
     );
   }
 
-  // ─── Форматує тривалість події для відображення у повідомленні ───────────
   get eventDurationLabel(): string {
     const start = this.f['startDate'].value;
     const end   = this.f['endDate'].value;
@@ -175,7 +168,6 @@ export class CreateHackathonModalComponent implements OnInit, OnChanges {
     };
   }
 
-  // ─── Колір ───────────────────────────────────────────────────────────────
   selectColor(color: string) {
     this.selectedColor = color;
     this.createForm.patchValue({ themeColorHex: color });
@@ -186,7 +178,6 @@ export class CreateHackathonModalComponent implements OnInit, OnChanges {
     if (val) this.selectColor(val);
   }
 
-  // ─── Submit ──────────────────────────────────────────────────────────────
   onSubmit() {
     this.serverError = '';
     if (this.createForm.invalid) {

@@ -10,19 +10,7 @@ interface TimerPayload {
   serverUtcNow: string;
 }
 
-/**
- * TimerStateService — єдине джерело правди про стан таймера на фронтенді.
- *
- * Логіка:
- * 1. При відкритті воркспейсу — WorkspaceLayoutComponent робить GET /timer
- *    і викликає syncFromServer() з отриманим payload.
- * 2. При будь-якій зміні від організатора — SignalR доставляє payload
- *    і WorkspaceLayoutComponent знову викликає syncFromServer().
- * 3. Якщо статус RUNNING — сервіс сам декрементує лічильник кожну секунду
- *    локально (щоб не навантажувати SignalR).
- * 4. Команди start/pause/stop/addTime надсилаються через HTTP на бекенд —
- *    відповідь з бекенду або SignalR-подія синхронізують всіх.
- */
+
 @Injectable({ providedIn: 'root' })
 export class TimerStateService {
   private readonly apiBase = 'http://localhost:5214/api/Hackathons';
@@ -39,15 +27,7 @@ export class TimerStateService {
 
   constructor(private http: HttpClient) {}
 
-  // ─── Синхронізація з сервером ─────────────────────────────────────────
-
-  /**
-   * Викликається при першому завантаженні та при кожній SignalR-події TimerUpdated.
-   * payload.serverUtcNow компенсує мережеву затримку — якщо таймер Running,
-   * ми одразу віднімаємо час, що минув з моменту формування payload на сервері.
-   */
   syncFromServer(payload: TimerPayload): void {
-    // Компенсація мережевої затримки
     let remaining = payload.remainingSeconds;
     if (payload.status === 'Running') {
       const serverTime = new Date(payload.serverUtcNow).getTime();
@@ -66,8 +46,6 @@ export class TimerStateService {
       this.startLocalTick();
     }
   }
-
-  // ─── HTTP-команди (викликаються з organizer-dashboard) ───────────────
 
   sendStart(hackathonId: string) {
     return this.http.post<TimerPayload>(
@@ -93,8 +71,6 @@ export class TimerStateService {
     );
   }
 
-  // ─── Приватні методи ──────────────────────────────────────────────────
-
   private startLocalTick(): void {
     this.timerSub = interval(1000).subscribe(() => {
       const current = this.secondsSubj.value;
@@ -103,7 +79,6 @@ export class TimerStateService {
         this.secondsSubj.next(next);
         this.updateDisplay(next);
       } else {
-        // Час вийшов локально — зупиняємо UI (сервер теж автоматично переводить у Finished)
         this.stopLocalTick();
         this.statusSubj.next('FINISHED');
         this.updateDisplay(0);
@@ -128,7 +103,7 @@ export class TimerStateService {
       case 'Running':  return 'RUNNING';
       case 'Paused':   return 'PAUSED';
       case 'Finished': return 'FINISHED';
-      default:         return 'WAITING';  // NotStarted
+      default:         return 'WAITING';
     }
   }
 }
